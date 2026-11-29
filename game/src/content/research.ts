@@ -8,6 +8,7 @@ export const RESEARCH: ResearchDef[] = [
   { id: 'whet', name: 'bone whetstones', branch: 'gravecraft', time: 120, cost: { gold: 500, bones: 40 }, desc: 'skeleton damage +30%.' },
   { id: 'haste', name: 'grave haste', branch: 'corpsecraft', time: 150, cost: { gold: 800, bones: 60 }, req: ['graves'], desc: 'respawn time -25%.' },
   { id: 'lens', name: 'soul lens', branch: 'sorcery', time: 180, cost: { gold: 1200, essence: 4 }, req: ['rote'], desc: 'soul burst damage +60%, radius +25%.' },
+  { id: 'rite', name: 'rite of succession', branch: 'dominion', time: 16 * 3600, cost: { gold: 2500, essence: 10 }, gw: 60, permanent: true, desc: 'sixteen hours of whispered rites bind the throne of night to you. needed once: then the throne can be built every reign. runs while you are away.' },
   { id: 'flesh', name: 'flesh binding', branch: 'fleshcraft', time: 240, cost: { gold: 2500, essence: 6 }, gw: 10, desc: 'flesh units health +35%.' },
   { id: 'robbing', name: 'grave robbing', branch: 'corpsecraft', time: 240, cost: { gold: 3000 }, req: ['graves'], desc: 'gold from the living +30%.' },
   { id: 'massgrave', name: 'mass grave', branch: 'corpsecraft', time: 300, cost: { gold: 6000, bones: 300 }, req: ['haste'], desc: 'raise dead raises 3 more thralls.' },

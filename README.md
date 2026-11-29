@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.11.0
+# Necro Imperium: Idle Defense · private Android alpha 0.12.0
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,21 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.12.0 (pacing cadence, painted world map)
+- **Pacing (owner's cadence: a big unlock on days 1, 3 and 5):**
+  - The throne now also needs the **rite of succession**, a research of 16 real hours. It runs while you're away, and library and sigil speed-ups don't apply. You perform it once, and it stays for later reigns. Older saves that already beat the lantern priest keep their throne path.
+  - Region rules start in **reign 3**.
+  - Eternal crypts start after the **4th succession**.
+  - Simulator, typical player: day 1 first region conquered, day 3 first succession, day 4 reign 3 with region rules, eternal crypts after week 1. Engaged players: first succession on day 2. The simulator now checks the CADENCE targets.
+- **World map is a painted world** (`art/world_map.py` → `assets/worldmap.png`). From the bottom up:
+  - your crypt
+  - Frostgrave Pass: snow, pines, a frozen stream, the last guard's tower
+  - Ashen Hamlet: burning farms, embers, smoke, Mother Mire's bog, the lantern chapel
+  - Greywall Barricades: tents, barricades, the wall and its keep
+  - fog beyond the wall
+
+  Live markers sit on top: landmarks, your legion on the road, banners (bright when held, faded "held in reign N"), crypt levels, and fog over regions you haven't reached. Tap a region's plaque to see its card.
 
 ## What changed in 0.11.0 (conquest and the world map)
 - **Conquest:** beating a region's last boss makes it yours for the reign. A ceremony card gives you a title (warden of the frozen dead, lord of cinders, breaker of the wall) and a tithe while you hold it: +10% souls, +15% corpses or +5% legion damage. It queues behind any open card, such as a relic drop.

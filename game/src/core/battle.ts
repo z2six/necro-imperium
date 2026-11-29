@@ -90,7 +90,7 @@ export class Battle {
     return e;
   }
 
-  /** the region's rule (from the second reign): applied when an entity spawns, and to the legion on region change */
+  /** the region's rule (from the third reign): applied when an entity spawns, and to the legion on region change */
   applyRule(e: Ent) {
     const r = activeRule(this.st); if (!r) return;
     if (r.speed) e.speed *= r.speed;

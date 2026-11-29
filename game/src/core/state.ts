@@ -78,7 +78,7 @@ export function migrate(raw: any): GameState {
     return out;
   };
   const st = merge(base, raw) as GameState;
-  if ((raw?.v ?? 0) < 4) backfillRealm(st);
+  if ((raw?.v ?? 0) < 4) { backfillRealm(st); if (st.codex.bosses.lantern || st.prestige.count > 0) st.research.done.rite = true; } // 0.11: earlier players keep their throne path
   st.v = SAVE_VERSION;
   for (const k of Object.keys(st.res) as Res[]) if (!isFinite(st.res[k]) || st.res[k] < 0) st.res[k] = 0;
   return st;

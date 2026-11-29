@@ -10,7 +10,7 @@ export interface RegionDef {
   title: string;
   /** reign bonus while the region is held, and per level of its eternal crypt */
   tithe: { stat: 'souls' | 'corpse' | 'dmg'; held: number; perCrypt: number; label: string };
-  /** the land's own rule, active from the second reign (the villagers fortified what they took back) */
+  /** the land's own rule, active from the third reign (the villagers fortified what they took back twice) */
   rule: RegionRule;
 }
 export interface RegionRule {
@@ -21,9 +21,9 @@ export interface RegionRule {
   foeHeal?: number;    // enemy healing
 }
 /** region rules start in this reign (1 = first reign) */
-export const RULES_FROM_REIGN = 2;
+export const RULES_FROM_REIGN = 3;
 /** eternal crypts (survive succession) unlock after this many successions */
-export const ETERNAL_AFTER = 3;
+export const ETERNAL_AFTER = 4;
 export const CRYPT_MAX = 10;
 export const cryptCost = (lvl: number) => Math.ceil(25 * Math.pow(lvl + 1, 1.5));
 export const WAVES_PER_REGION = 30;

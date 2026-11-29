@@ -6,6 +6,8 @@ import { live } from './live';
 import { Rng } from './rng';
 
 export const DT = 1 / 20;
+/** the rite of succession is a fixed night of real time: library and sigil speed-ups don't apply */
+const researchSpeed = (id: string, k: number) => id === 'rite' ? 1 : k;
 const RARITY_UP: Record<Rarity, number> = { common: 1, uncommon: 1.5, rare: 2, epic: 3, legendary: 4 };
 
 export interface OfflineReport { elapsed: number; used: number; gains: Partial<Record<Res, number>>; kills: number; research: string[]; exps: string[]; wave: number; region: number }
@@ -42,7 +44,7 @@ export class Game {
     if (gy) { const c = gy * 1.5 / 60 * dt * m.corpse; st.res.corpses += c; }
     // research desks
     if (st.research.active.length) {
-      for (const r of st.research.active) r.left -= dt * m.research;
+      for (const r of st.research.active) r.left -= dt * researchSpeed(r.id, m.research);
       const done = st.research.active.filter(r => r.left <= 0);
       if (done.length) {
         st.research.active = st.research.active.filter(r => r.left > 0);
@@ -86,7 +88,7 @@ export class Game {
     gains.bones = rates.bones * used * eff; gains.essence = rates.essence * used * eff;
     const research: string[] = [];
     const sim = st.research.active.map(a => ({ ...a }));
-    for (const a of sim) if (a.left - elapsed * m.research <= 0) research.push(a.id);
+    for (const a of sim) if (a.left - elapsed * researchSpeed(a.id, m.research) <= 0) research.push(a.id);
     const exps = st.exps.filter(e => e.end <= st.clock + elapsed).map(e => e.id);
     return { elapsed, used, gains, kills: Math.floor(rates.kps * used * eff), research, exps, wave: st.wave, region: st.region };
   }
@@ -96,7 +98,7 @@ export class Game {
     st.stats.kills += rep.kills;
     // timers advance by the full elapsed time (research and expeditions are not capped)
     st.clock += rep.elapsed;
-    for (const a of st.research.active) a.left -= rep.elapsed * this.m.research;
+    for (const a of st.research.active) a.left -= rep.elapsed * researchSpeed(a.id, this.m.research);
     this.economy(0);
     this.recompute();
   }
@@ -104,7 +106,7 @@ export class Game {
   // ---------------------------------------------------------------- unlock rules
   unitUnlocked(id: string) { return this.st.maxGw >= UNIT[id].unlockGw || this.st.units[id].n > 0; }
   structUnlocked(id: string) {
-    if (id === 'throne') return !!this.st.codex.bosses.lantern;
+    if (id === 'throne') return !!this.st.codex.bosses.lantern && !!this.st.research.done.rite;
     return this.st.maxGw >= STRUCT[id].unlockGw || (this.st.structs[id] ?? 0) > 0;
   }
   researchAvailable(id: string) {

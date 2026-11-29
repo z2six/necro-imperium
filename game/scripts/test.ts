@@ -83,12 +83,13 @@ await test('succession frees the land but keeps banners and eternal crypts', asy
   g.succession();
   assert.deepEqual(g.st.realm.held, {}); assert.deepEqual(g.st.realm.record, rec); assert.equal(g.st.realm.crypts.frost, 2);
 });
-await test('region rules start in the second reign and eternal crypts after the third succession', async () => {
+await test('region rules start in the third reign and eternal crypts after the fourth succession', async () => {
   const { activeRule, eternalUnlocked } = await import('../src/core/mods');
   const g = new Game(); assert.equal(activeRule(g.st), null); assert.equal(eternalUnlocked(g.st), false);
-  g.st.prestige.count = 1; assert.equal(activeRule(g.st)?.name, 'deep snow');
-  g.st.realm.record.frost = 1; g.st.res.shards = 1e4; assert.equal(g.upgradeCrypt('frost'), false, 'locked before the third succession');
-  g.st.prestige.count = 3; assert.equal(g.upgradeCrypt('frost'), true); assert.equal(g.st.realm.crypts.frost, 1);
+  g.st.prestige.count = 1; assert.equal(activeRule(g.st), null);
+  g.st.prestige.count = 2; assert.equal(activeRule(g.st)?.name, 'deep snow');
+  g.st.realm.record.frost = 1; g.st.res.shards = 1e4; assert.equal(g.upgradeCrypt('frost'), false, 'locked before the fourth succession');
+  g.st.prestige.count = 4; assert.equal(g.upgradeCrypt('frost'), true); assert.equal(g.st.realm.crypts.frost, 1);
   assert.equal(g.upgradeCrypt('ash'), false, 'only regions you once ruled');
 });
 console.log('gift codes');

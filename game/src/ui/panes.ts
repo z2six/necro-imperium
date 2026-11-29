@@ -44,7 +44,7 @@ export function paneCrypt(ui: UI) {
     let h = `<div class="ph"><span>crypt structures</span><span class="mute">crypt hp ${fmt(g.battle.crypt.max)}</span></div>`;
     for (const s of STRUCTS) {
       const l = st.structs[s.id] ?? 0; const unl = g.structUnlocked(s.id);
-      if (!unl) { h += `<div class="row locked"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(s.icon)}</div><div class="mid"><span class="nm">${s.name}</span><span class="mute">${s.id === 'throne' ? 'defeat the lantern priest' : 'reach wave ' + ((s.unlockGw % 30) + 1) + ' of ' + REGIONS[Math.floor(s.unlockGw / 30)].name}</span></div><div class="cta"><span class="l">locked</span></div></div>`; continue; }
+      if (!unl) { h += `<div class="row locked"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(s.icon)}</div><div class="mid"><span class="nm">${s.name}</span><span class="mute">${s.id === 'throne' ? (g.st.codex.bosses.lantern ? 'complete the rite of succession (research)' : 'defeat the lantern priest') : 'reach wave ' + ((s.unlockGw % 30) + 1) + ' of ' + REGIONS[Math.floor(s.unlockGw / 30)].name}</span></div><div class="cta"><span class="l">locked</span></div></div>`; continue; }
       const c = structCost(s.id, l); const max = l >= s.max;
       h += `<div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(s.icon)}</div><div class="mid"><span class="nm">${s.name} <span class="jade">lv ${l}</span></span>
         <span class="mute">${l ? s.effect(l) : s.desc}</span>${s.id === 'well' && l ? `<span data-a="refine" class="${st.refine ? 'jade' : 'mute'}">[${st.refine ? 'x' : ' '}] refine 30% of souls into essence</span>` : ''}</div>
@@ -127,7 +127,7 @@ export function paneThrone(ui: UI) {
     const gain = sigilsForSuccession(st, m); const built = (st.structs.throne ?? 0) > 0;
     let h = `<div class="ph"><span>throne succession</span><span>${ui.ico('crown')}${fmt(st.res.sigils)} sigils</span></div>
       <div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico('crown')}</div><div class="mid"><span class="nm">seal your power into the throne</span>
-      <span class="mute">${built ? `furthest wave ui reign: ${st.maxGw}. succession now grants <span class="jade">${gain} sigils</span>.` : st.codex.bosses.lantern ? 'build the throne of night in the crypt tab.' : 'defeat the lantern priest (ashen hamlet, wave 30), then build the throne of night.'}</span>
+      <span class="mute">${built ? `furthest wave ui reign: ${st.maxGw}. succession now grants <span class="jade">${gain} sigils</span>.` : !st.codex.bosses.lantern ? 'defeat the lantern priest (ashen hamlet, wave 30), then perform the rite of succession and build the throne of night.' : !st.research.done.rite ? 'perform the rite of succession in the research tab (16 hours, runs while you are away), then build the throne of night.' : 'build the throne of night in the crypt tab.'}</span>
       <span class="ds">resets gold, souls, corpses, bones, essence, legion, structures, regions and non-permanent research. keeps sigils, relics, shards, permanent research, codex and purchases.</span></div>
       <button class="cta amb ${g.canSucceed() ? 'ok' : ''}" data-a="succeed"><span class="l">succeed</span><span class="c">+${gain}</span></button></div>
       <div class="sec"><span>sigil tree</span><span>reigns: ${st.prestige.count}</span></div>`;

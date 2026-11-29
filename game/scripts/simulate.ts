@@ -25,7 +25,8 @@ const MILESTONES: [string, (g: any) => boolean][] = [
   ['region 2', g => g.st.regionUnlocked >= 1],
   ['region 3', g => g.st.regionUnlocked >= 2],
   ['first succession', g => g.st.prestige.count >= 1],
-  ['second succession', g => g.st.prestige.count >= 2],
+  ['second succession (reign 3: region rules)', g => g.st.prestige.count >= 2],
+  ['eternal crypts (4th succession)', g => g.st.prestige.count >= 4],
 ];
 
 function run(p: Profile, days: number) {
@@ -85,12 +86,19 @@ if (!smoke) {
   const d = (id: string, m: string) => by[id]?.hit[m]?.day ?? 99;
   const T = (ok: boolean, txt: string) => targets.push(`- ${ok ? 'MET ' : 'MISS'} ${txt}`);
   const a = (id: string, m: string) => by[id]?.hit[m]?.active ?? 99;
+  // owner's cadence (2026-11-30): a big unlock on days 1, 3 and 5 for a typical player
+  const tp = (m: string) => d('typical', m);
+  T(tp('wave 30 (region 1 boss)') === 1, `CADENCE typical: day 1 = first region conquered (now day ${tp('wave 30 (region 1 boss)')})`);
+  T(tp('first succession') === 3, `CADENCE typical: day 3 = first succession and the sigil tree (now day ${tp('first succession')})`);
+  T(Math.abs(tp('second succession (reign 3: region rules)') - 5) <= 1, `CADENCE typical: day 5 (±1) = third reign, region rules (now day ${tp('second succession (reign 3: region rules)')})`);
+  T(tp('eternal crypts (4th succession)') >= 7, `CADENCE typical: eternal crypts after week 1 (now day ${tp('eternal crypts (4th succession)')})`);
+  T(d('free-engaged', 'first succession') >= 2, `CADENCE free engaged: first succession not on day 1 (now day ${d('free-engaged', 'first succession')})`);
   T(a('free-engaged', 'first succession') >= 2, `free engaged: first succession after ≥ 2 active hours (concept §26 "mid game 2–20 h"; now ${a('free-engaged', 'first succession')} h)`);
   T(a('free-engaged', 'wave 30 (region 1 boss)') <= 2, `free engaged: first boss within the first 2 active hours (concept §26 "early game 0–2 h"; now ${a('free-engaged', 'wave 30 (region 1 boss)')} h)`);
   T(d('free-engaged', 'first succession') >= 3 && d('free-engaged', 'first succession') <= 5, `free engaged: first succession on day 3–5 (now day ${d('free-engaged', 'first succession')})`);
   T(d('free-casual', 'first succession') >= 5 && d('free-casual', 'first succession') <= 8, `free casual: first succession on day 5–8 (now day ${d('free-casual', 'first succession')})`);
   T(d('free-engaged', 'region 3') >= 3, `free engaged: region 3 not before day 3 (now day ${d('free-engaged', 'region 3')})`);
-  T(d('payer-large', 'second succession') >= 5, `payer large: launch content lasts ≥ 7 days, second succession not before day 5 (now day ${d('payer-large', 'second succession')})`);
+  T(d('payer-large', 'second succession (reign 3: region rules)') >= 3, `payer large: second succession not before day 3 (now day ${d('payer-large', 'second succession (reign 3: region rules)')})`);
   console.log('\npacing targets:\n' + targets.join('\n'));
 }
 console.log(`simulate: ${bad ? 'FAILED' : 'OK'} — ${list.length} profile(s) × ${days} day(s) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);

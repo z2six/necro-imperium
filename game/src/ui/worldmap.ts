@@ -1,47 +1,71 @@
 // World map (vertical, scrolls up) and the conquest ceremony.
 import { REGIONS, ENEMY, WAVES_PER_REGION, CRYPT_MAX, cryptCost, RULES_FROM_REIGN, ETERNAL_AFTER } from '../content';
 import { eternalUnlocked } from '../core/mods';
+import { WORLDMAP } from '../content/worldmap';
 import { track } from '../platform/telemetry';
 import type { UI } from './ui';
 
 const pct = (x: number) => `+${Math.round(x * 100)}%`;
 
-export function worldMap(ui: UI) {
+export function worldMap(ui: UI, sel?: number) {
   const g = ui.g, st = g.st, reign = st.prestige.count + 1, cur = st.region * WAVES_PER_REGION + st.wave - 1;
   const rulesOn = reign >= RULES_FROM_REIGN, eternal = eternalUnlocked(st);
-  let body = '';
+  const keep = (document.querySelector('.wmv') as HTMLElement | null)?.scrollTop;
+  const pick = sel ?? (ui as any).mapSel ?? st.region; (ui as any).mapSel = pick;
+  const at = (x: number, y: number) => `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`;
+  let over = '';
   REGIONS.forEach((r, i) => {
-    const base = i * WAVES_PER_REGION;
-    const nodes: [number, string][] = [[0, 'the gate'], [14, ENEMY[r.midBoss].name], [WAVES_PER_REGION - 1, ENEMY[r.boss].name]];
-    // the legion between two landmarks gets its own marker on the road
-    if (st.region === i && !nodes.some(([w]) => w === Math.min(st.wave, WAVES_PER_REGION) - 1)) nodes.push([Math.min(st.wave, WAVES_PER_REGION) - 1, 'your legion']);
-    nodes.sort((a, b) => a[0] - b[0]);
-    nodes.forEach(([w, label], k) => {
-      const gw = base + w;
-      const s = st.region === i && Math.min(st.wave, WAVES_PER_REGION) - 1 === w ? 'cur' : st.maxGw > gw ? 'done' : 'lock';
-      const wave = st.region === i && s === 'cur' && st.wave > WAVES_PER_REGION ? `endless · wave ${st.wave}` : `wave ${w + 1}`;
-      body += `<div class="wm-n s-${s} ${k % 2 ? 'r' : 'l'}${s === 'cur' ? ' wm-cur' : ''}"><i></i><span>${s === 'lock' && w ? '???' : label}${s === 'cur' ? ' · you are here' : ''}<br><b class="mute">${wave}</b></span></div>`;
+    const ns = WORLDMAP.nodes[r.id], band = WORLDMAP.bands[r.id]; if (!ns || !band) return;
+    const held = !!st.realm.held[r.id], rec = st.realm.record[r.id], crypt = st.realm.crypts[r.id] ?? 0, reached = i <= st.regionUnlocked;
+    if (!reached && !rec) over += `<div class="wm-fogband" style="top:${band.top * 100}%;height:${(band.bottom - band.top) * 100}%"></div>`;
+    ns.forEach(n => {
+      const gw = i * WAVES_PER_REGION + n.w - 1;
+      const s = st.maxGw > gw ? 'done' : 'lock';
+      const label = n.w === 1 ? '' : (s === 'lock' && !rec ? '???' : ENEMY[n.w === 15 ? r.midBoss : r.boss].name);
+      over += `<div class="wm-pin s-${s}${n.w === 30 ? ' boss' : ''}" style="${at(n.x, n.y)}"><i></i>${label ? `<span>${label}</span>` : ''}</div>`;
     });
-    // between bosses the marker sits on the path when the legion is mid-region
-    const held = !!st.realm.held[r.id], rec = st.realm.record[r.id], crypt = st.realm.crypts[r.id] ?? 0;
-    const reached = i <= st.regionUnlocked;
-    const status = held ? `<div class="jade">${ui.ico('crown')} ruled · ${r.title} · ${pct(r.tithe.held)} ${r.tithe.label}</div>`
-      : rec ? `<div class="wm-faded">${ui.ico('crown')} held in reign ${rec} · the villagers took it back</div>`
-      : `<div class="dim">unconquered</div>`;
-    const rule = !reached && !rec ? '' : rulesOn ? `<div><span class="amber">${r.rule.name}:</span> <span class="mute">${r.rule.desc}</span></div>`
-      : `<div class="dim">from your second reign the land fights back: ${r.rule.name}</div>`;
-    const crow = eternal && rec ? `<div class="kv"><span>eternal crypt lv ${crypt}/${CRYPT_MAX}${crypt ? ` · ${pct(crypt * r.tithe.perCrypt)} ${r.tithe.label}, every reign` : ''}</span>${crypt < CRYPT_MAX
-        ? `<button class="cta sm amb ${st.res.shards >= cryptCost(crypt) ? 'ok' : ''}" data-a="crypt:${r.id}"><span>${crypt ? 'deepen' : 'raise'}</span>${ui.ico('relic')}${cryptCost(crypt)}</button>` : '<span class="jade">max</span>'}</div>`
-      : rec && st.prestige.count > 0 ? `<div class="dim">eternal crypts survive succession. they wake after your ${ETERNAL_AFTER}${ETERNAL_AFTER === 3 ? 'rd' : 'th'} succession.</div>` : '';
-    const go = reached && st.region !== i ? `<div class="btns"><button class="cta sm ok" data-a="travel:${i}"><span>march here</span></button></div>` : '';
-    body += `<div class="wm-r ${held ? 'held' : rec ? 'faded' : ''}"><div class="wm-h"><span class="${reached ? '' : 'dim'}">${r.name}</span></div>
-      <div class="mute">${r.desc}</div>${status}${rule}${crow}${go}</div>`;
+    const b = ns[2];
+    if (held) over += `<div class="wm-flag held" style="${at(b.x, b.y)}">${ui.ico('crown')}<span>${r.title}</span></div>`;
+    else if (rec) over += `<div class="wm-flag faded" style="${at(b.x, b.y)}">${ui.ico('crown')}<span>held in reign ${rec}</span></div>`;
+    if (crypt) over += `<div class="wm-crypt" style="${at(b.x, b.y + .012)}">crypt ${crypt}</div>`;
+    const py = (band.top + band.bottom) / 2, px = ns[1].x > .5 ? .06 : .56;
+    over += `<button class="wm-plaque ${i === pick ? 'sel' : ''} ${held ? 'held' : rec ? 'faded' : ''}" style="${at(px, py)}" data-a="wmreg:${i}"><b>${reached || rec ? r.name : '???'}</b><span>${held ? 'ruled' : rec ? `held in reign ${rec}` : reached ? 'unconquered' : 'unexplored'}</span></button>`;
   });
-  body += `<div class="wm-fog">beyond the wall · uncharted</div>`;
-  ui.modalCard(`<h2>the world</h2><div class="mute">reign ${reign} · ${Object.keys(st.realm.held).length} of ${REGIONS.length} regions ruled</div>
-    <div class="wm">${body}</div><div class="btns"><button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);
-  const c = document.querySelector('.wm-cur') as HTMLElement | null; c?.scrollIntoView({ block: 'center' });
-  track('map_open', { reign, gw: cur });
+  // the legion: on the road between the landmarks of its region
+  const ns = WORLDMAP.nodes[REGIONS[st.region].id];
+  if (ns) {
+    const w = Math.min(st.wave, WAVES_PER_REGION); let a = ns[0], b = ns[1];
+    if (w >= 15) { a = ns[1]; b = ns[2]; }
+    const t = Math.max(0, Math.min(1, (w - a.w) / Math.max(1, b.w - a.w)));
+    over += `<div class="wm-you" style="${at(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)}"><i></i><span>your legion · wave ${st.wave}</span></div>`;
+  }
+  over += `<div class="wm-home" style="${at(WORLDMAP.crypt.x, WORLDMAP.crypt.y - .012)}">your crypt</div>`;
+  over += `<div class="wm-beyond" style="top:${(WORLDMAP.wallY - .08) * 100}%">beyond the wall · uncharted</div>`;
+
+  // the selected region's card
+  const r = REGIONS[pick], i = pick;
+  const held = !!st.realm.held[r.id], rec = st.realm.record[r.id], crypt = st.realm.crypts[r.id] ?? 0, reached = i <= st.regionUnlocked;
+  const status = held ? `<div class="jade">${ui.ico('crown')} ruled · ${r.title} · ${pct(r.tithe.held)} ${r.tithe.label}</div>`
+    : rec ? `<div class="wm-faded">${ui.ico('crown')} held in reign ${rec} · the villagers took it back</div>`
+    : `<div class="dim">${reached ? 'unconquered' : 'not yet reached'}</div>`;
+  const rule = !reached && !rec ? '' : rulesOn ? `<div><span class="amber">${r.rule.name}:</span> <span class="mute">${r.rule.desc}</span></div>`
+    : `<div class="dim">from your ${['', 'first', 'second', 'third', 'fourth'][RULES_FROM_REIGN as number]} reign the land fights back: ${r.rule.name}</div>`;
+  const crow = eternal && rec ? `<div class="kv"><span>eternal crypt lv ${crypt}/${CRYPT_MAX}${crypt ? ` · ${pct(crypt * r.tithe.perCrypt)} ${r.tithe.label}, every reign` : ''}</span>${crypt < CRYPT_MAX
+      ? `<button class="cta sm amb ${st.res.shards >= cryptCost(crypt) ? 'ok' : ''}" data-a="crypt:${r.id}"><span>${crypt ? 'deepen' : 'raise'}</span>${ui.ico('relic')}${cryptCost(crypt)}</button>` : '<span class="jade">max</span>'}</div>`
+    : rec && st.prestige.count > 0 ? `<div class="dim">eternal crypts survive succession. they wake after your ${['', 'first', 'second', 'third', 'fourth', 'fifth'][ETERNAL_AFTER as number] ?? ETERNAL_AFTER + 'th'} succession.</div>` : '';
+  const go = reached && st.region !== i ? `<div class="btns"><button class="cta sm ok" data-a="travel:${i}"><span>march here</span></button></div>` : '';
+  const card = `<div class="wm-r ${held ? 'held' : rec ? 'faded' : ''}"><div class="wm-h"><span>${reached || rec ? r.name : '???'}</span></div>
+    ${reached || rec ? `<div class="mute">${r.desc}</div>` : ''}${status}${rule}${crow}${go}</div>`;
+
+  ui.modalCard(`<h2>the world</h2><div class="mute">reign ${reign} · ${Object.keys(st.realm.held).length} of ${REGIONS.length} regions ruled · tap a region</div>
+    <div class="wmv"><div class="wmi" style="aspect-ratio:${WORLDMAP.w}/${WORLDMAP.h}"><img src="assets/worldmap.png" alt="">${over}</div></div>
+    ${card}<div class="btns"><button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);
+  const v = document.querySelector('.wmv') as HTMLElement | null, you = document.querySelector('.wm-you') as HTMLElement | null;
+  if (v) {
+    if (keep !== undefined) v.scrollTop = keep;
+    else if (you) { const img = v.querySelector('img') as HTMLImageElement; const place = () => { v.scrollTop = you.offsetTop - v.clientHeight / 2; }; if (img.complete) place(); else img.onload = place; }
+  }
+  if (sel === undefined) track('map_open', { reign, gw: cur });
 }
 
 export function conquest(ui: UI, i: number) {

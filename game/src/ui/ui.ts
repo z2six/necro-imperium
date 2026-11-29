@@ -263,8 +263,9 @@ export class UI {
         if (v === 'reminders' && s.reminders) native.notify.request();
         this.applySettings(); this.settings(); break; }
       case 'travel': g.travel(Number(v)); this.closeModal(); break;
-      case 'map': W.worldMap(this); break;
-      case 'crypt': if (g.upgradeCrypt(v)) { audio.play('relic'); track('eternal_crypt', { region: v, level: st.realm.crypts[v] }); W.worldMap(this); } else this.toast('not enough relic shards'); break;
+      case 'map': (this as any).mapSel = undefined; W.worldMap(this); break;
+      case 'wmreg': W.worldMap(this, Number(v)); break;
+      case 'crypt': if (g.upgradeCrypt(v)) { audio.play('relic'); track('eternal_crypt', { region: v, level: st.realm.crypts[v] }); W.worldMap(this, (this as any).mapSel); } else this.toast('not enough relic shards'); break;
       case 'raisecrypt': this.closeModal(); this.banner(`crypt raised · ${REGIONS[Number(v)].name}`, 'amber'); audio.play('summon'); break;
       case 'offline': this.claimOffline(Number(v)); break;
       case 'skiptut': st.tut.done = true; this.coach(null); break;

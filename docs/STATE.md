@@ -1,4 +1,4 @@
-# State (rewritten each session) · 2026-11-29 · source 0.11.0 (versionCode 17)
+# State (rewritten each session) · 2026-11-29 · source 0.12.0 (versionCode 18)
 
 **Stage:** 2 · Foundation, in progress. Gate 2 is **not ready** (rows below). Process docs adopted today; checklist tailored with retro entries.
 
@@ -10,7 +10,8 @@
 
 ## In progress
 - Audience 13+ (owner decision): 0.10.5 built; operator trip 4 `docs/OPERATOR_REQUEST_4.md` (target audience, AdMob T rating, privacy Children section).
-- Conquest, region rules, eternal crypts and the world map are built in 0.11.0 (owner test build). Pacing is unchanged by them; the simulator doesn't spend shards on crypts yet.
+- 0.12.0: pacing cadence (days 1/3/5 for the typical player) and the painted world map. Systems audit: many design-doc systems missing (doc 'Necro Imperium: systems audit'); next is building them one per build, starting with daily/weekly objectives.
+- Known: engaged players chain many short reigns after the first (15 reigns in 7 days in the simulator). Dominion (Prestige II) is the planned answer.
 
 ## Next three actions
 1. Done: 0.10.3 live on internal testing; rating now PEGI 7 / IARC 7+ (return 2b).

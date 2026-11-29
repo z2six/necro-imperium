@@ -25,12 +25,12 @@ await p.screenshot({ path: 'shots/map-reign1.png' });
 const m1 = await p.evaluate(() => document.querySelector('.wm')?.innerText);
 await p.evaluate(() => window.__necro.ui.closeModal());
 // 3) after three successions: banners faded, rules on, eternal crypts
-await p.evaluate(() => { const { g } = window.__necro; const st = g.st; st.prestige.count = 3; st.realm.held = {}; st.realm.record = { frost: 3, ash: 3, eclipse: 2 }; st.realm.held.frost = true; st.realm.record.frost = 4; st.res.shards = 200; st.region = 1; st.wave = 5; st.maxGw = 34; g.recompute(); });
+await p.evaluate(() => { const { g } = window.__necro; const st = g.st; st.prestige.count = 4; st.realm.held = {}; st.realm.record = { frost: 4, ash: 4, eclipse: 3 }; st.realm.held.frost = true; st.realm.record.frost = 5; st.res.shards = 200; st.region = 1; st.wave = 5; st.maxGw = 34; g.recompute(); });
 await p.click('#mapb'); await p.waitForTimeout(300);
 await p.click('[data-a="crypt:ash"]'); await p.waitForTimeout(300);
 const crypt = await p.evaluate(() => window.__necro.g.st.realm.crypts);
 await p.screenshot({ path: 'shots/map-reign4.png' });
-await p.evaluate(() => { document.querySelector('.wm').scrollTop = 0; }); await p.waitForTimeout(100);
+await p.evaluate(() => { document.querySelector('.wmv').scrollTop = 0; }); await p.waitForTimeout(100);
 await p.screenshot({ path: 'shots/map-reign4-top.png' });
 const ev = await p.evaluate(() => (window.__ev || []).filter(e => /map_open|region_conquered|eternal_crypt/.test(e)));
 console.log(JSON.stringify({ first, second, crypt, ev, errs }, null, 1)); console.log(m1);
