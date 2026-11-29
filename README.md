@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.10.4
+# Necro Imperium: Idle Defense · private Android alpha 0.10.5
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,10 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.10.5 (audience 13+)
+- **Target audience 13+** (13–15, 16–17, 18+), decided by the owner. Ad requests no longer claim players are over the age of consent (tag unspecified) and ads are capped at teen rating (T). Still not child-directed; under 13 stays excluded (Families policy).
+- **Feedback screenshot off by default:** players tick the box if they want to attach one.
 
 ## What changed in 0.10.4 (studio console integration, GAME_INTEGRATION.md)
 - **Gift codes:** Menu → "redeem a code" (`/v1/codes/redeem`). Rewards the game understands: `theme_moonlit`, `vfx_spectral`, `shards_N` (1–500), `essence_N` (1–2000), `corpses_N`, `bones_N` (1–5000), `chest_N` (1–5), `surge_N` (5–240 minutes). Each code is granted once per install and kept on succession. Unknown rewards are refused.
@@ -47,7 +51,7 @@ Copy the APK to the phone and open it (allow "install unknown apps" for your fil
 ## What changed in 0.9.0
 - **Play Billing Library 8.0.0** (Play rejected 0.8.0 for using 7.1.1). versionCode 10.
 - **Android 16:** targetSdk/compileSdk 36, AGP 8.9.1. Back button uses the new predictive-back callback (Android 16 no longer calls onBackPressed); with nothing open, back sends the game to the background.
-- **Real AdMob IDs** in the store build; DEV keeps Google's test ads and registers the owner's test device. Ad requests are tagged as not child-directed and not under the age of consent.
+- **Real AdMob IDs** in the store build; DEV keeps Google's test ads and registers the owner's test device. Ad requests are tagged as not child-directed, age of consent unspecified (audience 13+), and capped at teen-rated (T) ad content.
 - Menu: **privacy settings** (Google's consent options, shown where required), **privacy policy** link, and how to request data deletion (privacy@z2six.dev).
 
 ## What changed in 0.8.0

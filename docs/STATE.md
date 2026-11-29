@@ -1,4 +1,4 @@
-# State (rewritten each session) · 2026-11-29 · source 0.10.4 (versionCode 15)
+# State (rewritten each session) · 2026-11-29 · source 0.10.5 (versionCode 16)
 
 **Stage:** 2 · Foundation, in progress. Gate 2 is **not ready** (rows below). Process docs adopted today; checklist tailored with retro entries.
 
@@ -9,11 +9,12 @@
 - Firebase Analytics, Crashlytics and Remote Config in the build, with config files from the operator.
 
 ## In progress
-- Operator trip 2: `docs/OPERATOR_REQUEST_2.md`.
+- Audience 13+ (owner decision): 0.10.5 built; operator trip 4 `docs/OPERATOR_REQUEST_4.md` (target audience, AdMob T rating, privacy Children section).
+- First-week pacing and world map: in discussion with the owner, nothing built.
 
 ## Next three actions
 1. Done: 0.10.3 live on internal testing; rating now PEGI 7 / IARC 7+ (return 2b).
-2. Operator: OPERATOR_REQUEST_3 (studio console hand-back, 0.10.4 upload, test gift codes).
+2. Operator: OPERATOR_REQUEST_4 (13+ audience, 0.10.5 upload). Trip 3 done.
 3. Owner: docs/DEVICE_TEST.md on the phone, then paste the log to the operator (trip 2 Part 2) → E3 evidence for P4, P5, B2–B6, D3, M2, M3, S1, S2, V4, V5.
 4. Balance pass proposal for the owner: pacing misses in ECONOMY.md §3 (first succession on day 1). This must be fixed before a market test.
 

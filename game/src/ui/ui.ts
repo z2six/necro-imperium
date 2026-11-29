@@ -370,7 +370,7 @@ export class UI {
   settings() { return M.settings(this); }
 
   // ------------------------------------------------------------------ feedback / bug report (studio hub)
-  fbKind: 'bug' | 'feedback' = 'bug'; fbMsg = ''; fbMail = ''; fbShot = true; fbNote = ''; fbBusy = false;
+  fbKind: 'bug' | 'feedback' = 'bug'; fbMsg = ''; fbMail = ''; fbShot = false; fbNote = ''; fbBusy = false;
   feedback(keep = false) { return M.feedback(this, keep); }
   fbKeep() { return M.fbKeep(this); }
   async feedbackSend() { return M.feedbackSend(this); }

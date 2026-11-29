@@ -78,7 +78,8 @@ final class Ads {
         if (!started.compareAndSet(false, true)) return;
         RequestConfiguration.Builder rc = new RequestConfiguration.Builder()
             .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_FALSE)
-            .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED);
+            .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED)
+            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_T); // teens 13-15 are in the audience: no mature (MA) ads
         if (BuildConfig.ADMOB_TEST) rc.setTestDeviceIds(java.util.Arrays.asList(TEST_DEVICES));
         MobileAds.setRequestConfiguration(rc.build());
         new Thread(() -> MobileAds.initialize(act, status -> act.runOnUiThread(() -> { for (String p : PLACEMENTS) load(p); })), "ads-init").start();
