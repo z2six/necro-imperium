@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Hub.installCrashNotes(this); // a fatal crash leaves a short note that goes to the studio inbox on the next start
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
         if (Build.VERSION.SDK_INT >= 28) {
@@ -103,6 +104,8 @@ public class MainActivity extends Activity {
         billing = new Billing(this, web);
         ads = new Ads(this, web);
         tel = new Telemetry(this);
+        ads.onConsent = () -> tel.consentFromUmp(this);
+        hub.flushQueued();
         Notify.channel(this);
         // Play Games v2 signs the player in automatically at start (store build only; DEV has no Play Games credential)
         if (BuildConfig.PLAY_GAMES) { try { PlayGamesSdk.initialize(this); } catch (Exception ignored) { } }
@@ -178,6 +181,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void billingConnect(String skuCsv) { billing.connect(skuCsv); }
         @JavascriptInterface public void billingBuy(String sku) { billing.purchase(sku); }
         @JavascriptInterface public void billingRestore() { billing.restore(); }
+        @JavascriptInterface public void billingAck(String token) { billing.ack(token); }
+        @JavascriptInterface public String installId() { return hub.installId(); }
+        @JavascriptInterface public void crashKeys(String json) { tel.keys(json); }
         @JavascriptInterface public boolean hasAds() { return true; }
         @JavascriptInterface public boolean adsTest() { return BuildConfig.ADMOB_TEST; }
         @JavascriptInterface public void adsInit() { ads.init(); }

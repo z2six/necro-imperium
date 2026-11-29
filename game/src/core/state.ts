@@ -25,6 +25,7 @@ export interface GameState {
   ads: { day: string; used: Partial<Record<AdPlacement, number>> };
   surgeUntil: number;
   ent: Record<string, boolean>;           // entitlements (supporter, bundles, cosmetics)
+  gifts: Record<string, string>;          // redeemed gift codes (normalised code → reward string)
   cosmetic: { crypt: string; vfx: string };
   settings: Settings;
   tut: { step: number; done: boolean; seen: Record<string, boolean> };
@@ -52,7 +53,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     codex: { kills: {}, bosses: {} },
     stats: { kills: 0, play: 0, spells: 0, raised: 0, deaths: 0, retreats: 0 },
     ads: { day: '', used: {} }, surgeUntil: 0,
-    ent: {}, cosmetic: { crypt: 'default', vfx: 'jade' },
+    ent: {}, gifts: {}, cosmetic: { crypt: 'default', vfx: 'jade' },
     settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
     daily: { day: '', claimed: false, streak: 0 },

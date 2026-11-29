@@ -48,20 +48,52 @@ export async function loadConfig() { applyConfig(await native.fetchConfig()); re
 
 // ------------------------------------------------------------------ progress milestones (polled, so no game code changes)
 import type { Game } from '../core/game';
-let prev: { gw: number; region: number; step: number; done: boolean; reign: number } | null = null;
-export function watchProgress(g: Game) {
-  const st = g.st, cur = { gw: st.maxGw, region: st.regionUnlocked, step: st.tut.step, done: st.tut.done, reign: st.prestige.count };
-  if (!prev) { prev = cur; return; }
+let prev: { gw: number; region: number; step: number; done: boolean; reign: number; retreats: number } | null = null;
+let levelT = 0, lastKeys = '';
+/** polled every 2 s from main.ts. `screen` is the open drawer tab or 'battle' (Crashlytics key only). */
+export function watchProgress(g: Game, screen = 'battle') {
+  const st = g.st, cur = { gw: st.maxGw, region: st.regionUnlocked, step: st.tut.step, done: st.tut.done, reign: st.prestige.count, retreats: st.stats.retreats };
+  const keys = JSON.stringify({ screen, wave: cur.gw, region: st.region + 1, reign: cur.reign + 1, save_version: st.v });
+  if (keys !== lastKeys) { lastKeys = keys; native.crashKeys(JSON.parse(keys)); }
+  if (!prev) { prev = cur; levelT = st.stats.play; resetEconomy(g); track('level_start', { level: cur.gw + 1 }); return; }
+  const mins = Math.round(st.stats.play / 60), dur = () => Math.max(0, Math.round(st.stats.play - levelT));
   if (cur.step > prev.step && !cur.done) track('tutorial_step', { step: cur.step });
-  if (cur.done && !prev.done) track('tutorial_complete', { play_min: Math.round(st.stats.play / 60) });
-  if (Math.floor(cur.gw / 5) > Math.floor(prev.gw / 5)) track('wave_reached', { wave: cur.gw, reign: cur.reign + 1, play_min: Math.round(st.stats.play / 60) });
-  if (cur.region > prev.region) track('region_unlocked', { region: cur.region, play_min: Math.round(st.stats.play / 60) });
-  if (cur.reign > prev.reign) track(cur.reign === 1 ? 'first_succession' : 'succession', { reign: cur.reign + 1, play_min: Math.round(st.stats.play / 60) });
+  if (cur.done && !prev.done) track('tutorial_complete', { play_min: mins });
+  if (cur.reign > prev.reign) {
+    // studio standard name, plus our own milestone for the funnel
+    track('prestige', { layer: 1, count: cur.reign });
+    track(cur.reign === 1 ? 'first_succession' : 'succession', { reign: cur.reign + 1, play_min: mins });
+    resetEconomy(g); levelT = st.stats.play; track('level_start', { level: cur.gw + 1 });
+  } else {
+    // a "level" is the next new wave: it ends with success when the best wave goes up, with failure on a retreat
+    if (cur.gw > prev.gw) { track('level_end', { level: cur.gw, success: true, duration_s: dur() }); levelT = st.stats.play; track('level_start', { level: cur.gw + 1 }); }
+    if (cur.retreats > prev.retreats) { track('level_end', { level: cur.gw + 1, success: false, duration_s: dur() }); levelT = st.stats.play; }
+    if (Math.floor(cur.gw / 5) > Math.floor(prev.gw / 5)) track('wave_reached', { wave: cur.gw, reign: cur.reign + 1, play_min: mins });
+  }
+  if (cur.region > prev.region) track('region_unlocked', { region: cur.region, play_min: mins });
   // first use of each system (once per install)
   const firsts: [string, boolean][] = [['research', st.research.active.length > 0 || Object.keys(st.research.done).length > 0],
     ['expedition', st.exps.length > 0], ['relic_equip', Object.keys(st.relics.equipped).length > 0], ['structure', Object.values(st.structs).some(v => (v ?? 0) > 0)]];
-  for (const [sys, used] of firsts) if (used && !firstSeen.has(sys)) { firstSeen.add(sys); if (!firstInit) track('first_use', { system: sys, play_min: Math.round(st.stats.play / 60) }); }
+  for (const [sys, used] of firsts) if (used && !firstSeen.has(sys)) { firstSeen.add(sys); if (!firstInit) track('first_use', { system: sys, play_min: mins }); }
   firstInit = false;
+  if (Date.now() - econT > 10 * 60 * 1000) flushEconomy(g);
   prev = cur;
+}
+
+// ------------------------------------------------------------------ currencies, batched (earn/spend_virtual_currency every 10 min and on pause)
+const CURRENCIES = ['souls', 'gold', 'corpses', 'bones', 'essence', 'shards', 'sigils'] as const;
+let econSnap: Record<string, number> = {}, econT = Date.now();
+function resetEconomy(g: Game) { econSnap = Object.fromEntries(CURRENCIES.map(c => [c, (g.st.res as any)[c] ?? 0])); g.spent = {}; econT = Date.now(); }
+export function flushEconomy(g: Game) {
+  const spentBy: Record<string, number> = {};
+  for (const [item, by] of Object.entries(g.spent)) for (const [res, v] of Object.entries(by)) {
+    spentBy[res] = (spentBy[res] ?? 0) + v;
+    if (v >= 1) track('spend_virtual_currency', { virtual_currency_name: res, value: Math.round(v), item_name: item });
+  }
+  for (const c of CURRENCIES) {
+    const earned = ((g.st.res as any)[c] ?? 0) - (econSnap[c] ?? 0) + (spentBy[c] ?? 0);
+    if (earned >= 1 && Number.isFinite(earned)) track('earn_virtual_currency', { virtual_currency_name: c, value: Math.round(earned) });
+  }
+  resetEconomy(g);
 }
 const firstSeen = new Set<string>(); let firstInit = true;

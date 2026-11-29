@@ -91,7 +91,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 | V2 ★ `[OP]` | Data safety form from the inventory, incl. deletion | Core | ✓ | DONE | Saved from app-content-answers.md; delete URL https://z2six.dev/en/apps/necro-imperium/privacy#delete. Goes for review with the first reviewed release |
 | V3 `[OP]` | Rating, audience, ads declaration, app access | Core | ✓ | DONE | All saved. Rating after resubmission (20:53 CET): IARC 7+, PEGI 7, ESRB E10+, USK 12, Google Play 7+ (return 2b) |
 | V4 ★ | Account deletion: in-app + web link; data really deleted | If: accounts | E3 | DOING (E1) | Web URL live (#delete). In-app path browser-tested. Device run against real Firebase pending (DEVICE_TEST.md step 10 + operator check) |
-| V5 ★ | Consent before analytics/ad IDs in EEA/UK/CH; changeable | If: ads/analytics | E3 | DOING (E0) | UMP before ad load; analytics consent mirrors it; Menu entry. **Not observed on device with an EEA test geography** |
+| V5 ★ | Consent before analytics/ad IDs in EEA/UK/CH; changeable | If: ads/analytics | E3 | DOING (E0) | 0.10.4: Consent Mode v2: manifest defaults deny all; analytics granted only when UMP says not required or TCF purpose 1 is consented; ad types always denied for analytics; privacy options form re-applies. **Before 0.10.4 analytics was granted by default.** Device check pending |
 | V6 `[OWNER]` | Trader declaration, public contact | If: EU earnings | ✓ | DOING | Declared **Non-trader** (return 2). Selling in-app products as a business usually makes you a trader under EU rules. Owner to check before earning money |
 | V7 | US age-signal rules checked | If: US | ✓ | TODO | Recheck at Gate R (appendix A) |
 
@@ -111,7 +111,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 |---|---|---|---|---|---|
 | B1 `[OP]` | Products created; licence testers | If: purchases | ✓ | DONE | 4 products active; owner's account on the licence-tester list, RESPOND_NORMALLY (return 2) |
 | B2 ★ | Licence-tester purchase: success, pending, cancel, decline; granted once; survives restart | If: purchases | E3 | DOING (E1) | billtest.mjs + test.ts. **Device run with a licence tester needed** (test cards, no money) |
-| B3 ★ | Every purchase acknowledged | If: purchases | E3 | DOING (E0) | Billing.java acknowledges. Proof = order shows "acknowledged" in the Order management / verify response |
+| B3 ★ | Every purchase acknowledged | If: purchases | E3 | DOING (E1) | 0.10.4: acknowledged only after the backend confirms and the item is granted (studio guide 5a); browser test codetest.mjs shows ack of token after verify. Device order record pending |
 | B4 ★ | Server-side verification; reuse rejected; server grants | If: purchases with value | E3 | DOING (E3 backend) | Backend: token bound to the first signed-in uid; another uid → 409 token_already_used, live-tested by the operator (Worker ead8c984). Client: fail closed (0.10.2), 409 → "linked to another account", no grant, no retry (0.10.3, test.ts). Device purchase pending |
 | B5 ★ | Refund removes the entitlement | If: purchases | E3 | DOING (E1) | `/voided` → `revokeEntitlement` (test.ts, foundtest). Device + console refund of a licence-tester order needed |
 | B6 | Restore after reinstall | If: purchases | E3 | DOING (E1) | Restore on start + button. Device run needed |
@@ -121,9 +121,9 @@ Honesty note: this project started before the process docs existed. Rows marked 
 | ID | Requirement | Class | Needs | Status | Evidence / note |
 |---|---|---|---|---|---|
 | M1 `[OP]` | Analytics project, config file | If: commercial | ✓ | DONE | Firebase necro-imperium, GA4 566179385, google-services.json for both flavors |
-| M2 | Events arrive with version/cohort; funnel visible | If: commercial | E3 | TODO | Needs a DebugView check (trip 2) |
+| M2 | Events arrive with version/cohort; funnel visible | If: commercial | E3 | DOING (E1) | Studio event names since 0.10.4 (ECONOMY.md §6); foundtest/codetest record them. Console arrival pending (device log) |
 | M3 | Forced test crash appears with readable stack; alert | If: commercial | E3 | DOING (E0) | Alerts configured for prod and DEV (return 2). Dev-menu "force native crash" in 0.10.3; device run pending (DEVICE_TEST.md D5) |
-| M4 | In-app feedback arrives in the dashboard | If: dashboard | E3 | DONE (E3) | Report sent from the dev build reached the hub earlier (thread); recheck in trip 2 |
+| M4 | In-app feedback arrives in the dashboard | If: dashboard | E3 | DONE (E3) | Report reached the hub earlier. 0.10.4 adds an offline retry queue and crash notes (kind crash); recheck with request 3 G4/G5 |
 | M5 | Telemetry to the owner's backend; app works when it is down | If: backend | E3 | N/A (no telemetry to the studio backend; Firebase only) | |
 | M6 | Remote config validated, cached, defaults, outage | If: live tuning | E3 | DOING (E1) | applyConfig bounds tested; Firebase caches; defaults built in. Console-side fetch on device not observed |
 | M7 ★ | Backend: per-app key, rate limit, validation, cost cap, alerts | If: server | E3 | DOING | Per-app key ✓; verify 60 per 10 min per IP; reuse rejected. **No alerts** (Workers logs only); cost cap = Workers free limit 100k requests/day. Alerts still needed |
@@ -155,7 +155,8 @@ Honesty note: this project started before the process docs existed. Rows marked 
 |---|---|---|---|---|---|
 | 1 · Setup | Start of Phase 2 | (done in four unplanned rounds, see below) | Play app, Firebase, PGS, AdMob, products, hub, verify routes, Remote Config, GA4 | 2026-11-28/29 | 2026-11-29 |
 | 2 · Verify + gaps | Now (0.10.2) | OPERATOR_REQUEST_2.md with test script | Listing draft, app content, closed test, app-ads.txt, licence testers, links, console evidence | 2026-11-29 | Part 1: 2026-11-29 (update 2). Follow-up 2b: 2026-11-29. Part 2: waiting on the owner's device log |
-| 3 · Release | Gate R | | | | |
+| 3 · Studio console | 0.10.4 | OPERATOR_REQUEST_3.md (GAME_INTEGRATION.md hand-back) | catalog, key events, test gift codes, privacy additions, alerts | 2026-11-29 | |
+| 4 · Release | Gate R (not planned: owner) | | | | |
 
 Unplanned trips
 | Date | What was missing | Fix for the request template |

@@ -29,10 +29,11 @@ import java.util.Map;
  * Every event goes to the game as window.__onBilling(json):
  *   {t:'ready', products:[{sku, price}]}   connected, with localized prices
  *   {t:'owned', skus:[...]}                owned products (restore)
- *   {t:'purchased', sku}                   a purchase completed and was acknowledged
+ *   {t:'purchased', sku, item}             a purchase completed (item = {sku, token, orderId, acked})
  *   {t:'pending', sku}                     payment pending (e.g. cash); granted later via 'owned'
  *   {t:'result', sku, code}                cancel / error / unavailable for a launched purchase
- * No server-side receipt check yet (alpha): see README.
+ * With VERIFY_PURCHASES the game acknowledges through ack(token) only after the studio backend confirmed the purchase
+ * (fail closed: an unconfirmed purchase is never acknowledged, so Play refunds it after 3 days). Without it, acknowledged here.
  */
 final class Billing implements PurchasesUpdatedListener {
     private final Activity act;
@@ -41,6 +42,7 @@ final class Billing implements PurchasesUpdatedListener {
     private final Map<String, ProductDetails> details = new HashMap<>();
     private List<String> skus = new ArrayList<>();
     private String pendingSku = null;
+    private final boolean ackAfterVerify = BuildConfig.VERIFY_PURCHASES;
 
     Billing(Activity act, WebView web) { this.act = act; this.web = web; }
 
@@ -83,7 +85,7 @@ final class Billing implements PurchasesUpdatedListener {
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(), (r, purchases) -> {
             JSONArray owned = new JSONArray(), items = new JSONArray();
             for (Purchase p : purchases) if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
-                acknowledge(p);
+                if (!ackAfterVerify) acknowledge(p);
                 for (String s : p.getProducts()) { owned.put(s); items.put(item(s, p)); }
             }
             emit(new JSONObjectB().put("t", "owned").put("skus", owned).put("items", items).o);
@@ -118,13 +120,19 @@ final class Billing implements PurchasesUpdatedListener {
 
     private void handle(Purchase p) {
         for (String s : p.getProducts()) {
-            if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) { acknowledge(p); emit(new JSONObjectB().put("t", "purchased").put("sku", s).put("item", item(s, p)).o); }
+            if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) { if (!ackAfterVerify) acknowledge(p); emit(new JSONObjectB().put("t", "purchased").put("sku", s).put("item", item(s, p)).o); }
             else if (p.getPurchaseState() == Purchase.PurchaseState.PENDING) emit(new JSONObjectB().put("t", "pending").put("sku", s).o);
         }
     }
 
     private static JSONObject item(String sku, Purchase p) {
-        return new JSONObjectB().put("sku", sku).put("token", p.getPurchaseToken()).put("orderId", p.getOrderId() == null ? "" : p.getOrderId()).o;
+        return new JSONObjectB().put("sku", sku).put("token", p.getPurchaseToken()).put("orderId", p.getOrderId() == null ? "" : p.getOrderId()).put("acked", p.isAcknowledged()).o;
+    }
+
+    /** called by the game after the backend confirmed the purchase and the item was granted */
+    void ack(String token) {
+        if (client == null || !client.isReady() || token == null || token.isEmpty()) return;
+        client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(token).build(), r -> { });
     }
 
     /** non-consumables must be acknowledged within 3 days or Play refunds them */

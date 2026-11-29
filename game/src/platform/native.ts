@@ -6,7 +6,8 @@ interface NativeBridge { vibrate(ms: number): void; flavor(): string; version():
   telemetry?(): boolean; track?(n: string, p: string): void; jsError?(m: string, s: string): void; setUser?(u: string): void; fetchConfig?(): void; versionCode?(): number;
   notifyAllowed?(): boolean; notifyRequest?(): void; notifySchedule?(j: string): void; notifyCancel?(): void;
   verifyPurchases?(): boolean; hubPost?(path: string, json: string, id: string): void;
-  hasBilling?(): boolean; billingConnect?(csv: string): void; billingBuy?(sku: string): void; billingRestore?(): void }
+  hasBilling?(): boolean; billingConnect?(csv: string): void; billingBuy?(sku: string): void; billingRestore?(): void; billingAck?(token: string): void;
+  installId?(): string; crashKeys?(json: string): void }
 const N: NativeBridge | undefined = (window as any).NecroNative;
 export const native = {
   present: !!N,
@@ -75,7 +76,11 @@ export const native = {
     connect(skus: string[]) { try { N?.billingConnect?.(skus.join(',')); } catch { /* ignore */ } },
     buy(sku: string) { N!.billingBuy!(sku); },
     restore() { try { N?.billingRestore?.(); } catch { /* ignore */ } },
+    /** acknowledge after the backend confirmed the purchase (fail closed: unconfirmed purchases are never acknowledged) */
+    ack(token: string) { try { if (token) N?.billingAck?.(token); } catch { /* ignore */ } },
   },
+  installId() { try { return N?.installId?.() ?? ''; } catch { return ''; } },
+  crashKeys(keys: Record<string, string | number>) { try { N?.crashKeys?.(JSON.stringify(keys)); } catch { /* ignore */ } },
   hasHub() { try { return !!N?.hasHub?.(); } catch { return false; } },
   /** feedback / bug report to the studio hub (sent natively: the hub has no CORS) */
   hubSend(payload: object): Promise<{ ok: boolean; v: string }> {

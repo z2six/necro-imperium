@@ -1,5 +1,5 @@
 import { GameState, newGame } from './state';
-import { UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH } from './content';
+import { UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH, parseGift } from './content';
 import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats } from './mods';
 import { Battle, grantRandomRelic } from './battle';
 import { live } from './live';
@@ -123,10 +123,13 @@ export class Game {
     if (mult !== 0 && n < mult) { let c = 0; for (let i = 0; i < mult; i++) c += lvlCost(u, s.lvl + i); return { n: mult, cost: c, ok: false }; }
     return { n, cost, ok: true };
   }
+  /** currency spent since the last analytics flush, by resource then item (platform/telemetry.ts reads and clears it) */
+  spent: Record<string, Record<string, number>> = {};
+  note(c: Partial<Record<Res, number>>, item: string) { for (const [r, v] of Object.entries(c)) if (v) { const b = (this.spent[item] ??= {}); b[r] = (b[r] ?? 0) + v; } }
   levelUp(id: string) {
     const r = this.levelUpCount(id);
     if (!r.ok || !this.unitUnlocked(id) || this.st.units[id].n <= 0) return false;
-    this.st.res.souls -= r.cost; this.st.units[id].lvl += r.n;
+    this.st.res.souls -= r.cost; this.note({ souls: r.cost }, 'unit_level'); this.st.units[id].lvl += r.n;
     this.recompute(); this.notify('levelup', id); return true;
   }
   /** a brand-new unit type joins the legion at 85% of your best legion level */
@@ -141,7 +144,7 @@ export class Game {
     if (this.capFree() < unitCap(this.m, u)) return 'capacity';
     const c = summonCost(this.st, this.m, u);
     if (!canAfford(this.st, c)) return 'cost';
-    pay(this.st, c);
+    pay(this.st, c); this.note(c, 'summon');
     const us = this.st.units[id];
     if (us.n === 0 && us.lvl === 1) us.lvl = this.joinLevel(id);
     us.n++;
@@ -156,7 +159,7 @@ export class Game {
     if (lvl >= d.max || !this.structUnlocked(id)) return false;
     const c = structCost(id, lvl);
     if (!canAfford(this.st, c)) return false;
-    pay(this.st, c); this.st.structs[id] = lvl + 1;
+    pay(this.st, c); this.note(c, 'structure'); this.st.structs[id] = lvl + 1;
     if (id === 'heart') this.battle.resetCrypt();
     this.recompute(); this.notify('struct', id); return true;
   }
@@ -164,14 +167,14 @@ export class Game {
     const d = RESEARCH_BY[id];
     if (!this.researchAvailable(id) || this.st.research.active.length >= this.m.desks) return false;
     if (!canAfford(this.st, d.cost)) return false;
-    pay(this.st, d.cost); this.st.research.active.push({ id, left: d.time, total: d.time });
+    pay(this.st, d.cost); this.note(d.cost, 'research'); this.st.research.active.push({ id, left: d.time, total: d.time });
     this.notify('change'); return true;
   }
   relicUpCost(id: string) { const l = this.st.relics.owned[id] ?? 1; return Math.ceil(4 * l * RARITY_UP[RELIC[id].rarity]); }
   upgradeRelic(id: string) {
     if (!this.st.relics.owned[id]) return false;
     const c = this.relicUpCost(id); if (this.st.res.shards < c || this.st.relics.owned[id] >= 20) return false;
-    this.st.res.shards -= c; this.st.relics.owned[id]++; this.recompute(); return true;
+    this.st.res.shards -= c; this.note({ shards: c }, 'relic_upgrade'); this.st.relics.owned[id]++; this.recompute(); return true;
   }
   equipRelic(id: string) {
     const d = RELIC[id]; if (!this.st.relics.owned[id] || this.m.slots <= 0) return false;
@@ -231,7 +234,7 @@ export class Game {
     const hoard = st.prestige.nodes.hoard ?? 0;
     const fresh = newGame(st.created, {
       prestige: { count: st.prestige.count + 1, nodes: st.prestige.nodes, earned: st.prestige.earned + gain, best: st.prestige.best },
-      relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, cosmetic: st.cosmetic, settings: st.settings, tut: st.tut,
+      relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts, cosmetic: st.cosmetic, settings: st.settings, tut: st.tut,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });
     fresh.research.done = keepResearch;
@@ -252,7 +255,7 @@ export class Game {
   buySigil(id: string) {
     const l = this.st.prestige.nodes[id] ?? 0; if (l >= SIGIL[id].max) return false;
     const c = sigilNodeCost(id, l); if (this.st.res.sigils < c) return false;
-    this.st.res.sigils -= c; this.st.prestige.nodes[id] = l + 1; this.recompute(); return true;
+    this.st.res.sigils -= c; this.note({ sigils: c }, 'sigil'); this.st.prestige.nodes[id] = l + 1; this.recompute(); return true;
   }
   cast(id: SpellId) { const ok = this.battle.cast(id); if (ok) this.notify('cast', id); return ok; }
   advance() { this.st.farming = false; this.st.wave++; this.battle.advanceTo(this.st.region, this.st.wave); this.notify('change'); }
@@ -284,10 +287,21 @@ export class Game {
     if (st.cosmetic.vfx === id) st.cosmetic.vfx = 'jade';
     this.recompute();
   }
+  /** gift code reward; false when the string isn't one this version understands (nothing is granted then) */
+  grantGift(code: string, reward: string) {
+    const r = parseGift(reward); if (!r) return false;
+    const st = this.st;
+    if (r.kind === 'ent') { if (!st.ent[r.id]) { st.ent[r.id] = true; this.recompute(); } }
+    else if (r.kind === 'res') st.res[r.res] += r.n;
+    else if (r.kind === 'chest') { for (let i = 0; i < r.n; i++) this.grant(this.chestReward()); }
+    else this.st.surgeUntil = Math.max(this.st.clock, this.st.surgeUntil) + r.minutes * 60, this.recompute();
+    st.gifts[code] = reward; this.notify('change'); return true;
+  }
+  /** returns true when the item was newly granted */
   grantEntitlement(id: string) {
-    const st = this.st; if (st.ent[id]) return; st.ent[id] = true;
+    const st = this.st; if (st.ent[id]) return false; st.ent[id] = true;
     if (id === 'coffin') { st.relics.owned.bloodvial = Math.max(1, st.relics.owned.bloodvial ?? 0); st.res.shards += 30; st.res.essence += 60; st.res.corpses += 400; }
-    this.recompute();
+    this.recompute(); return true;
   }
 }
 

@@ -9,6 +9,8 @@ final class Telemetry {
     void event(String name, String paramsJson) { }
     void error(String message, String stack) { }
     void setUser(String uid) { }
+    void consentFromUmp(Activity a) { }
+    void keys(String json) { }
     void fetchConfig(Runnable done) { done.run(); }
     String config() { return "{}"; }
 }

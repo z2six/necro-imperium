@@ -10,3 +10,4 @@ export * from './relics';
 export * from './expeditions';
 export * from './sigils';
 export * from './store';
+export * from './gifts';

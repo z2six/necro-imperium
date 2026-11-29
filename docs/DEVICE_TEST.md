@@ -1,5 +1,7 @@
 # Device test for the owner (about 30 minutes, no money spent)
 
+Use the newest internal build (0.10.4 once the operator has uploaded it) and add the gift-code and offline-report steps G1–G5 from OPERATOR_REQUEST_3.md.
+
 Write down the time of each step (your phone's clock), then paste the filled-in log to the Play operator. Purchases use Google's **test cards**, because your account is a licence tester. Nothing is charged. Never tap a real ad. The store build's ads are real, so ads are tested only in the DEV app.
 
 ## Update test (only if a Play-installed older version is still on your phone)

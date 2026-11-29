@@ -1,4 +1,4 @@
-# State (rewritten each session) · 2026-11-29 · source 0.10.3 (versionCode 14)
+# State (rewritten each session) · 2026-11-29 · source 0.10.4 (versionCode 15)
 
 **Stage:** 2 · Foundation, in progress. Gate 2 is **not ready** (rows below). Process docs adopted today; checklist tailored with retro entries.
 
@@ -13,8 +13,9 @@
 
 ## Next three actions
 1. Done: 0.10.3 live on internal testing; rating now PEGI 7 / IARC 7+ (return 2b).
-2. Owner: docs/DEVICE_TEST.md on the phone, then paste the log to the operator (trip 2 Part 2) → E3 evidence for P4, P5, B2–B6, D3, M2, M3, S1, S2, V4, V5.
-3. Balance pass proposal for the owner: pacing misses in ECONOMY.md §3 (first succession on day 1). This must be fixed before a market test.
+2. Operator: OPERATOR_REQUEST_3 (studio console hand-back, 0.10.4 upload, test gift codes).
+3. Owner: docs/DEVICE_TEST.md on the phone, then paste the log to the operator (trip 2 Part 2) → E3 evidence for P4, P5, B2–B6, D3, M2, M3, S1, S2, V4, V5.
+4. Balance pass proposal for the owner: pacing misses in ECONOMY.md §3 (first succession on day 1). This must be fixed before a market test.
 
 ## Known defects and risks
 - Pacing: content lasts about one day for engaged players (simulator). Blocks R1 and a meaningful market test.

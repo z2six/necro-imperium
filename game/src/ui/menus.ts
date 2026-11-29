@@ -13,6 +13,7 @@ import { native } from '../platform/native';
 import { cloud, CLOUD_CONFIG } from '../platform/cloud';
 import { SAVE_NS } from '../core/save';
 import { track } from '../platform/telemetry';
+import { parseGift, giftText, normCode } from '../content';
 import type { UI } from './ui';
 import { $, RES_ICON, TABS } from './shared';
 import type { Tab } from './shared';
@@ -28,7 +29,7 @@ export function settings(ui: UI) {
       ${providers.ads instanceof AdMobAds && providers.ads.privacyRequired ? `<div class="toggle" data-a="adprivacy"><span>privacy settings</span><b>open</b></div>` : ''}
       <div class="toggle" data-a="privpolicy"><span>privacy policy</span><b>open</b></div>
       <div class="note">want your data deleted? email <span data-a="privmail" style="text-decoration:underline">privacy@z2six.dev</span> and we'll remove it.</div>
-      ${native.hasHub() ? `<div class="toggle" data-a="feedback"><span>feedback / bug report</span><b>send</b></div>` : ''}
+      ${native.hasHub() ? `<div class="toggle" data-a="feedback"><span>feedback / bug report</span><b>send</b></div><div class="toggle" data-a="redeem"><span>redeem a code</span><b>enter</b></div>` : ''}
       <div class="sec"><span>regions</span></div><div class="btns" style="justify-content:flex-start">${regions}</div>
       <div class="note">necro imperium private alpha · ${__BUILD_FLAVOR__} build · ${native.version()}</div>
       <div class="btns"><button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);
@@ -65,13 +66,15 @@ export async function feedbackSend(ui: UI) {
     if (ui.fbMail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ui.fbMail)) { ui.fbNote = 'that email address looks wrong'; return ui.feedback(); }
     ui.fbBusy = true;
     const st = ui.g.st;
-    const payload = { kind: ui.fbKind, message: msg, contact_email: ui.fbMail, attach: ui.fbShot, firebase_uid: cloud.s?.uid ?? '',
+    const payload = { kind: ui.fbKind, message: msg, contact_email: ui.fbMail, attach: ui.fbShot,
       extra: { screen: 'settings', flavor: __BUILD_FLAVOR__, built: __BUILD_TIME__, region: st.region, wave: st.wave, best_wave: st.maxGw, reign: st.prestige.count + 1, play_s: Math.round(st.stats.play), webview: navigator.userAgent } };
     // hide the form so the screenshot shows the battlefield, then bring it back
     if (ui.fbShot) { ui.closeModal(); await new Promise(r => setTimeout(r, 250)); }
     const r = await native.hubSend(payload);
     ui.fbBusy = false;
-    if (r.ok) { ui.fbMsg = ''; ui.closeModal(); ui.toast(`thanks. report #${r.v} sent`); return; }
+    if (r.ok) { ui.fbMsg = ''; ui.closeModal(); ui.toast(`thanks. report #${r.v} sent`); track('feedback_sent', { kind: ui.fbKind }); return; }
+    // offline or busy: the shell keeps the report and sends it on a later start
+    if (r.v === 'queued') { ui.fbMsg = ''; ui.closeModal(); ui.toast('no connection right now. your report is saved and will be sent automatically.'); track('feedback_sent', { kind: ui.fbKind, queued: 1 }); return; }
     ui.fbNote = r.v === 'rate_limited' ? 'too many reports right now. please try again in a few minutes.'
       : r.v === 'bad_email' ? 'that email address looks wrong' : r.v === 'network' ? 'could not reach the server. check your connection and try again.'
       : `could not send (${r.v}). your text is kept, try again later.`;
@@ -151,4 +154,39 @@ export function cloudOffer(ui: UI, st: GameState, meta: { savedAt: number; maxGw
       ${row('ui device', l.prestige.best, l.stats.play, l.prestige.count)}
       <div class="mute">the save you don't pick is replaced.</div>
       <div class="btns"><button class="cta" data-a="ckeep"><span class="l">keep ui device</span></button><button class="cta ok" data-a="cuse"><span class="l">use cloud</span></button></div>`);
+}
+
+// ------------------------------------------------------------------ gift codes (studio console → POST /v1/codes/redeem)
+export function redeem(ui: UI, note = '') {
+    ui.modalCard(`<h2>redeem a code</h2>
+      <input id="giftcode" type="text" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40">
+      <div class="mute" id="giftnote">${note}</div>
+      <div class="btns"><button class="cta" data-a="settings"><span class="l">back</span></button><button class="cta ok" data-a="redeemsend"><span class="l">redeem</span></button></div>`);
+}
+
+export async function redeemSend(ui: UI) {
+    const raw = (document.getElementById('giftcode') as HTMLInputElement | null)?.value ?? '';
+    const n = normCode(raw);
+    if (n.length < 4) return redeem(ui, 'type the code first');
+    const code = n.length === 12 ? `${n.slice(0, 4)}-${n.slice(4, 8)}-${n.slice(8)}` : n;
+    const st = ui.g.st;
+    const r = await native.hubPost('/v1/codes/redeem', { app: 'necro-imperium', code, install_id: native.installId() });
+    if (r.code === 200 && r.body?.ok) {
+      const reward = String(r.body.reward ?? '');
+      const gift = parseGift(reward);
+      if (!gift) return redeem(ui, "this code isn't valid for this version of the game. try again after updating.");
+      // same install redeeming again: make sure the reward exists (save lost), never stack it
+      if (st.gifts[n]) return redeem(ui, `already redeemed: ${giftText(gift)}.`);
+      ui.g.grantGift(n, reward); ui.onSave?.();
+      track('code_redeemed', { reward });
+      ui.closeModal(); ui.toast(`code redeemed: ${giftText(gift)}`); audio.play('victory'); ui.renderPane(true);
+      return;
+    }
+    const e = r.body?.error;
+    const msg = r.code === 0 ? 'no connection. check your internet and try again.'
+      : e === 'invalid_code' ? "that code doesn't exist. check for typos."
+      : e === 'expired' ? 'that code has expired.' : e === 'revoked' ? 'that code is no longer active.'
+      : e === 'used_up' ? 'that code has been used up.' : r.code === 429 ? 'too many tries. wait a few minutes and try again.'
+      : 'could not redeem the code right now. please try again later.';
+    redeem(ui, msg);
 }

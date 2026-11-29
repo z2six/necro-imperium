@@ -12,6 +12,8 @@ Derived from the data inventory below and the shipped build (0.10.2). Verified a
 | App interactions | Firebase Analytics events (docs/ECONOMY.md §6) | Google Analytics | analytics | consent-gated in EEA/UK/CH |
 | Crash logs, diagnostics | Crashlytics; device model, OS and locale in feedback | Firebase; studio backend | stability | no |
 | Other user content | feedback text and optional screenshot | studio backend | support | yes |
+| Crash notes | after a fatal crash: exception type, message, top of the stack trace, app version, device model (next start) | studio backend (reports, kind crash) | stability | no |
+| Gift code redemption | the code and the random install ID | studio backend `/v1/codes/redeem` | granting the reward once per install | yes (only when a code is entered) |
 | Device or other IDs | advertising ID (AdMob), Firebase installation ID, random install ID (feedback) | Google AdMob, Firebase, studio backend | advertising, analytics, fraud prevention | ads personalisation per UMP consent |
 | Approximate location | IP address seen by AdMob and the studio backend (country) | Google AdMob, studio backend | advertising, fraud prevention, analytics | no |
 Not collected: name, phone, address, contacts, precise location, photos (except a screenshot the player chooses to attach to feedback), files, messages, health, financial account details.

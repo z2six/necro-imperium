@@ -54,28 +54,17 @@ final class Hub {
                 JSONObject extra = p.optJSONObject("extra"); if (extra == null) extra = new JSONObject();
                 extra.put("package", act.getPackageName());
                 extra.put("build", BuildConfig.BUILD_TYPE + "/" + BuildConfig.FLAVOR);
-                String uid = p.optString("firebase_uid", "");
-                extra.put("firebase_uid", uid.isEmpty() ? JSONObject.NULL : uid);
+                extra.remove("firebase_uid"); // studio guide: no account ids in reports
                 body.put("extra", extra);
                 if (p.optBoolean("attach")) {
                     String b64 = screenshot();
                     if (b64 != null) body.put("attachment", new JSONObject().put("type", "image/jpeg").put("base64", b64));
                 }
-                HttpURLConnection c = (HttpURLConnection) new URL(URL_REPORTS).openConnection();
-                c.setRequestMethod("POST"); c.setDoOutput(true);
-                c.setConnectTimeout(15000); c.setReadTimeout(30000);
-                c.setRequestProperty("Content-Type", "application/json");
-                c.setRequestProperty("X-App-Key", BuildConfig.HUB_KEY);
-                c.setRequestProperty("User-Agent", "NecroImperium/" + BuildConfig.VERSION_NAME + " (Android " + Build.VERSION.RELEASE + ")");
-                byte[] out = body.toString().getBytes(StandardCharsets.UTF_8);
-                try (OutputStream os = c.getOutputStream()) { os.write(out); }
-                int code = c.getResponseCode();
-                InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-                String txt = in == null ? "" : read(in);
-                JSONObject j = null; try { j = new JSONObject(txt); } catch (Exception ignored) { }
-                ok = code == 201;
-                result = j != null ? j.optString(ok ? "id" : "error", "http_" + code) : "http_" + code;
-                c.disconnect();
+                String[] r = postReport(body);
+                ok = "201".equals(r[0]);
+                result = r[1];
+                // offline or rate limited: keep the report (without the screenshot) and send it on a later start
+                if ("0".equals(r[0]) || "429".equals(r[0])) { body.remove("attachment"); enqueue(body); result = "queued"; }
             } catch (Exception e) { result = "network"; }
             reply(ok, result);
         }, "hub-report").start();
@@ -103,7 +92,94 @@ final class Hub {
         }, "hub-post").start();
     }
 
-    private String installId() {
+    /** POST /v1/reports. Returns {httpCode ("0" = no connection), id or error code}. */
+    private static String[] postReport(JSONObject body) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(URL_REPORTS).openConnection();
+            c.setRequestMethod("POST"); c.setDoOutput(true);
+            c.setConnectTimeout(15000); c.setReadTimeout(30000);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setRequestProperty("X-App-Key", BuildConfig.HUB_KEY);
+            c.setRequestProperty("User-Agent", "NecroImperium/" + BuildConfig.VERSION_NAME + " (Android " + Build.VERSION.RELEASE + ")");
+            byte[] out = body.toString().getBytes(StandardCharsets.UTF_8);
+            try (OutputStream os = c.getOutputStream()) { os.write(out); }
+            int code = c.getResponseCode();
+            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            String txt = in == null ? "" : read(in);
+            JSONObject j = null; try { j = new JSONObject(txt); } catch (Exception ignored) { }
+            c.disconnect();
+            return new String[]{ String.valueOf(code), j != null ? j.optString(code == 201 ? "id" : "error", "http_" + code) : "http_" + code };
+        } catch (Exception e) { return new String[]{ "0", "network" }; }
+    }
+
+    // ---------------------------------------------------------------- retry queue and crash notes
+    private static final int QUEUE_MAX = 10;
+    private synchronized void enqueue(JSONObject body) {
+        SharedPreferences sp = act.getSharedPreferences("necro", Activity.MODE_PRIVATE);
+        try {
+            org.json.JSONArray q = new org.json.JSONArray(sp.getString("hub_queue", "[]"));
+            if (q.length() >= QUEUE_MAX) q.remove(0);
+            q.put(body);
+            sp.edit().putString("hub_queue", q.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** start of the app: send queued reports and the note of a crash from the last session (background thread) */
+    void flushQueued() {
+        new Thread(() -> {
+            SharedPreferences sp = act.getSharedPreferences("necro", Activity.MODE_PRIVATE);
+            try {
+                String note = sp.getString("crash_note", null);
+                if (note != null) {
+                    JSONObject n = new JSONObject(note);
+                    JSONObject body = baseBody("crash", "Crash: " + n.optString("type") + ": " + n.optString("message"));
+                    body.put("app_version", n.optString("version", BuildConfig.VERSION_NAME));
+                    body.put("version_code", n.optInt("code", BuildConfig.VERSION_CODE));
+                    body.getJSONObject("extra").put("stack", n.optString("stack"));
+                    String[] r = postReport(body);
+                    if (!"0".equals(r[0]) && !"429".equals(r[0])) sp.edit().remove("crash_note").apply();
+                }
+                org.json.JSONArray q = new org.json.JSONArray(sp.getString("hub_queue", "[]")), keep = new org.json.JSONArray();
+                for (int i = 0; i < q.length(); i++) {
+                    String[] r = postReport(q.getJSONObject(i));
+                    if ("0".equals(r[0]) || "429".equals(r[0])) keep.put(q.getJSONObject(i)); // try again next start; other errors are dropped
+                }
+                synchronized (this) { sp.edit().putString("hub_queue", keep.toString()).apply(); }
+            } catch (Exception ignored) { }
+        }, "hub-flush").start();
+    }
+
+    private JSONObject baseBody(String kind, String message) throws org.json.JSONException {
+        JSONObject b = new JSONObject();
+        b.put("app", "necro-imperium"); b.put("kind", kind); b.put("message", message.length() > 8000 ? message.substring(0, 8000) : message);
+        b.put("app_version", BuildConfig.VERSION_NAME); b.put("version_code", BuildConfig.VERSION_CODE);
+        b.put("device", Build.MANUFACTURER + " " + Build.MODEL); b.put("os_version", Build.VERSION.RELEASE);
+        b.put("locale", Locale.getDefault().toLanguageTag()); b.put("install_id", installId());
+        b.put("extra", new JSONObject().put("package", act.getPackageName()).put("build", BuildConfig.BUILD_TYPE + "/" + BuildConfig.FLAVOR));
+        return b;
+    }
+
+    /** keeps a short note of a fatal crash (type, message, top of the stack; no personal data), then lets Crashlytics handle it */
+    static void installCrashNotes(Activity a) {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        final SharedPreferences sp = a.getApplicationContext().getSharedPreferences("necro", Activity.MODE_PRIVATE);
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                StringBuilder st = new StringBuilder();
+                StackTraceElement[] els = e.getStackTrace();
+                for (int i = 0; i < Math.min(els.length, 40); i++) st.append("at ").append(els[i]).append('\n');
+                Throwable cause = e.getCause();
+                if (cause != null) st.append("caused by ").append(cause).append('\n');
+                JSONObject n = new JSONObject().put("type", e.getClass().getName()).put("message", String.valueOf(e.getMessage()))
+                    .put("stack", st.length() > 12000 ? st.substring(0, 12000) : st.toString())
+                    .put("version", BuildConfig.VERSION_NAME).put("code", BuildConfig.VERSION_CODE);
+                sp.edit().putString("crash_note", n.toString()).commit();
+            } catch (Exception ignored) { }
+            if (prev != null) prev.uncaughtException(t, e);
+        });
+    }
+
+    String installId() {
         SharedPreferences sp = act.getSharedPreferences("necro", Activity.MODE_PRIVATE);
         String id = sp.getString("install_id", null);
         if (id == null) { id = UUID.randomUUID().toString(); sp.edit().putString("install_id", id).apply(); }

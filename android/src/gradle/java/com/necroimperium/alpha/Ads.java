@@ -43,6 +43,8 @@ final class Ads {
     private ConsentInformation consent;
     private final Handler main = new Handler(Looper.getMainLooper());
 
+    /** analytics consent (Consent Mode v2) follows the same consent form; MainActivity points this at Telemetry */
+    Runnable onConsent;
     Ads(Activity act, WebView web) { this.act = act; this.web = web; }
 
     static String unit(String p) {
@@ -64,8 +66,8 @@ final class Ads {
                     emitPrivacy();
                     if (consent.canRequestAds()) start();
                 }),
-                err -> { if (consent.canRequestAds()) start(); });
-            if (consent.canRequestAds()) start(); // consent from an earlier session
+                err -> { if (onConsent != null) onConsent.run(); if (consent.canRequestAds()) start(); });
+            if (consent.canRequestAds()) { if (onConsent != null) onConsent.run(); start(); } // consent from an earlier session
         });
     }
 
@@ -116,7 +118,7 @@ final class Ads {
         act.runOnUiThread(() -> UserMessagingPlatform.showPrivacyOptionsForm(act, err -> { emitPrivacy(); if (consent.canRequestAds()) start(); }));
     }
 
-    private void emitPrivacy() { send("{\"t\":\"privacy\",\"required\":" + privacyRequired() + "}"); }
+    private void emitPrivacy() { if (onConsent != null) onConsent.run(); send("{\"t\":\"privacy\",\"required\":" + privacyRequired() + "}"); }
     private void emit(String t, String p, boolean ok) { send("{\"t\":\"" + t + "\",\"p\":" + JSONObject.quote(p) + ",\"ok\":" + ok + "}"); }
     private void done(String p, boolean earned) { send("{\"t\":\"done\",\"p\":" + JSONObject.quote(p) + ",\"earned\":" + earned + "}"); }
     private void send(final String json) { act.runOnUiThread(() -> web.evaluateJavascript("window.__onAds && window.__onAds(" + json + ")", null)); }

@@ -8,14 +8,15 @@ import { native } from './native';
 import { cloud } from './cloud';
 import { live } from '../core/live';
 
-export interface PurchaseItem { sku: string; token: string; orderId: string }
+export interface PurchaseItem { sku: string; token: string; orderId: string; acked?: boolean }
 export type Verdict = 'ok' | 'pending' | 'invalid' | 'retry' | 'taken';
 const PKG = 'com.necroimperium.game';
 
 export const verifyOn = () => native.verifyPurchases();
 
 export async function verifyPurchase(it: PurchaseItem): Promise<Verdict> {
-  if (!verifyOn() || !it?.token) return 'ok';
+  if (!verifyOn()) return 'ok';
+  if (!it?.token) return 'pending'; // e.g. ITEM_ALREADY_OWNED without a token: the restore that follows carries it
   const r = await native.hubPost('/v1/purchases/verify', { app: 'necro-imperium', packageName: PKG, productId: it.sku, purchaseToken: it.token, firebase_uid: cloud.s?.uid ?? null });
   if (r.code === 200 && r.body?.ok) { recheckSucceeded(); return r.body.state === 'purchased' ? 'ok' : r.body.state === 'pending' ? 'pending' : 'invalid'; }
   if (r.code === 404 && r.body?.error === 'not_found') return 'invalid';

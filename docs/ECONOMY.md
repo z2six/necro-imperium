@@ -64,23 +64,23 @@ Limits: the bot is greedy and near-optimal, sessions are evenly spaced, and it d
 ## 5. Market test (stage M): proposal, nothing approved
 Tier M → market test strongly recommended before mass content. Proposed shape for the owner to decide: a limited release in 1–2 cheap Play markets, budget cap €150–300, 2 weeks, thresholds per guidelines 6.7 (Scale D1 ≥ 30 % and D7 ≥ 10 %; Iterate D1 22–30 %; Park D1 < 22 % and D7 < 5 %), at most 2 iterate rounds. Precondition: about 7 days of intended play (section 3), which today needs a balance pass first.
 
-## 6. Event plan (analytics, Firebase; all events carry app version, and cohort = first-open date)
-Retention = calendar-day return from first open, UTC.
+## 6. Event plan (Firebase / GA4 property 566179385; names follow the studio guide GAME_INTEGRATION.md §6)
+Retention = calendar-day return from first open, UTC. Firebase adds first_open, session_start, user_engagement, app_update, in_app_purchase and ad_impression (once AdMob is linked). No user id, no personal data in parameters. Collected only with analytics consent where it is required (Consent Mode v2).
 | Event | When | Params | Key event |
 |---|---|---|---|
-| `first_open`, `session_start` | automatic (Firebase) | n/a | |
-| `tutorial_step` | each tutorial step | step | |
-| `tutorial_complete` | tutorial done | play_min | ✓ |
-| `wave_reached` | every 5th wave | wave, reign, play_min | |
+| `tutorial_step` / `tutorial_complete` | tutorial | step / play_min | ✓ (complete) |
+| `level_start` / `level_end` | the next new wave begins / is beaten (success) or lost (retreat) | level, success, duration_s | |
+| `wave_reached` | every 5th best wave | wave, reign, play_min | |
 | `region_unlocked` | new region | region, play_min | |
-| `first_succession` / `succession` | prestige | reign, play_min | ✓ (first) |
-| `offline_claim` | offline report claimed | hours, doubled | |
-| `ad_start` / `ad_reward_earned` | rewarded ad by placement | placement | ✓ (reward) |
-| `patron_claim` | patron skips a video | placement | |
-| `purchase_start` / `purchase_result` | store flow | sku, result | |
-| `purchase` | completed purchase | sku, value, currency | ✓ |
-| `purchase_revoked` | refund detected | sku | |
-| `tab_open` | drawer tab opened (tab = shop is the store funnel) | tab | |
+| `prestige` (+ `first_succession` / `succession`) | throne succession | layer = 1, count / reign, play_min | ✓ (first_succession) |
+| `earn_virtual_currency` / `spend_virtual_currency` | batched every 10 min and on pause | virtual_currency_name, value (+ item_name: summon, unit_level, structure, research, relic_upgrade, sigil) | |
+| `offline_claim` | offline report claimed | away_min, mult | |
+| `ad_start` / `ad_reward_granted` / `patron_claim` | rewarded ad by placement | placement | ✓ (ad_reward_granted) |
+| `tab_open` | drawer tab opened (shop = store funnel) | tab | |
+| `purchase_start` / `purchase_result` | store flow | product_id, result | |
+| `purchase_granted` | a verified purchase was granted (new or restored) | product_id | ✓ |
+| `purchase_revoked` | refund detected | product_id | |
+| `code_redeemed` | gift code granted | reward | |
+| `feedback_sent` | report sent or queued | kind | |
 | `first_use` | first research, expedition, relic equip, structure | system, play_min | |
 | `reminders_on`, `account_deleted` | settings | n/a | |
-Not tracked: `ad_offered` (buttons are always visible; `ad_start` ÷ DAU is the opt-in rate).

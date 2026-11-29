@@ -277,6 +277,8 @@ export class UI {
       case 'restore': providers.billing.owned().then(skus => { const n = PRODUCTS.filter(p => skus.includes(p.sku)).length; this.toast(n ? `restored ${n} purchase${n > 1 ? 's' : ''}` : 'no purchases found on this google account'); this.renderPane(true); }); break;
       case 'fbkind': this.fbKind = v === 'feedback' ? 'feedback' : 'bug'; this.feedback(true); break;
       case 'fbsend': this.feedbackSend(); break;
+      case 'redeem': M.redeem(this); break;
+      case 'redeemsend': M.redeemSend(this); break;
       case 'creset': this.cloudDo(async () => { await cloud.resetPassword(this.inp('cmail')); return 'password reset email sent'; }); break;
       case 'cup': this.cloudDo(async () => { await cloud.upload(st); return 'uploaded to the cloud'; }); break;
       case 'cdown': this.cloudDo(async () => { const r = await cloud.download(); if (!r) return 'no cloud save yet'; this.cloudOffer(r.st, r.meta, true); return ''; }); break;
@@ -304,7 +306,7 @@ export class UI {
   async rewarded(p: AdPlacement, action: string) {
     const g = this.g; if (g.adLeft(p) <= 0) return;
     let ok = !!g.st.ent.patronage;
-    if (!ok) { track('ad_start', { placement: p }); ok = await providers.ads.show(p); if (ok) track('ad_reward_earned', { placement: p }); }
+    if (!ok) { track('ad_start', { placement: p }); ok = await providers.ads.show(p); if (ok) track('ad_reward_granted', { placement: p }); }
     else track('patron_claim', { placement: p });
     if (!ok) { this.toast('no video available right now'); return; }
     g.useAd(p);
@@ -316,10 +318,11 @@ export class UI {
   }
   pendingIdx = 0;
   async purchase(id: string) {
-    const p = PRODUCTS.find(x => x.id === id)!; track('purchase_start', { sku: p.sku }); const r = await providers.billing.purchase(p.sku);
-    track('purchase_result', { sku: p.sku, result: r });
-    if (r === 'ok') track('purchase', { sku: p.sku, product: p.id, price: providers.billing.price(p.sku) ?? p.price });
-    if (r === 'ok') { this.g.grantEntitlement(id); audio.play('victory'); this.toast(`${p.name}: thank you`); this.renderPane(true); }
+    const p = PRODUCTS.find(x => x.id === id)!; track('purchase_start', { product_id: p.sku }); const r = await providers.billing.purchase(p.sku);
+    track('purchase_result', { product_id: p.sku, result: r });
+    // prod: main.ts grants (and logs purchase_granted) after the backend confirmed it; this covers the DEV fake store
+    if (r === 'ok' && this.g.grantEntitlement(id)) track('purchase_granted', { product_id: p.sku });
+    if (r === 'ok') { audio.play('victory'); this.toast(`${p.name}: thank you`); this.renderPane(true); }
     else if (r === 'pending') this.toast('payment pending. it unlocks as soon as google play confirms it.');
     else if (r === 'taken') this.modalCard(`<h2>linked to another account</h2><div class="mute">this purchase is linked to another account. sign in to cloud save with the account that bought it, then use restore purchases.</div><div class="btns"><button class="cta ok" data-a="close"><span class="l">ok</span></button></div>`);
     else if (r === 'refused') this.modalCard(`<h2>purchase not confirmed</h2><div class="mute">google play could not confirm this purchase, so nothing was unlocked. if you were charged, try restore purchases later or write to privacy@z2six.dev and we'll sort it out.</div><div class="btns"><button class="cta ok" data-a="close"><span class="l">ok</span></button></div>`);

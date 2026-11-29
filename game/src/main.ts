@@ -8,7 +8,7 @@ import { UI } from './ui/ui';
 import { native } from './platform/native';
 import { cloud, CLOUD_CONFIG, NOAUTO } from './platform/cloud';
 import { scheduleReminders, clearReminders } from './platform/reminders';
-import { installErrorReporting, watchProgress, loadConfig, track } from './platform/telemetry';
+import { installErrorReporting, watchProgress, flushEconomy, loadConfig, track } from './platform/telemetry';
 import { verifyPurchase, voidedOrders, recheck } from './platform/verify';
 import { providers, PlayBilling, AdMobAds } from './platform/monetization';
 import { PRODUCTS } from './core/content';
@@ -80,7 +80,8 @@ async function boot() {
   clearReminders(); // the player is here: drop anything still pending
   // analytics, crash reports, remote config (no-ops until the build carries the Firebase config)
   installErrorReporting();
-  setInterval(() => watchProgress(g), 2000);
+  setInterval(() => watchProgress(g, ui.open ? ui.tab : 'battle'), 2000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushEconomy(g); });
   loadConfig().then(l => {
     const vc = native.versionCode();
     if (vc && l.minVersion > vc) ui.modalCard(`<h2>update available</h2><div class="mute">this version of necro imperium is too old for the latest content. please update from google play.</div><div class="btns"><button class="cta" data-a="close"><span class="l">later</span></button><button class="cta ok" data-a="update"><span class="l">update</span></button></div>`);
@@ -99,12 +100,15 @@ async function boot() {
         for (const p of PRODUCTS) {
           const mine = items.filter(i => i.sku === p.sku);
           if (!mine.length) continue;
-          if (mine.every(i => voided.has(i.orderId))) { if (g.st.ent[p.id]) { g.revokeEntitlement(p.id); ui.toast(`${p.name} was refunded`); track('purchase_revoked', { sku: p.sku }); } continue; }
-          if (g.st.ent[p.id]) continue;
-          const v = await verifyPurchase(mine[0]);
+          if (mine.every(i => voided.has(i.orderId))) { if (g.st.ent[p.id]) { g.revokeEntitlement(p.id); ui.toast(`${p.name} was refunded`); track('purchase_revoked', { product_id: p.sku }); } continue; }
+          const unacked = mine.filter(i => i.token && i.acked === false);
+          if (g.st.ent[p.id] && !unacked.length) continue;
+          const v = await verifyPurchase(unacked[0] ?? mine[0]);
           if (v === 'taken' && !takenShown.has(p.id)) { takenShown.add(p.id); ui.toast(`${p.name} belongs to another account. sign in with the account that bought it.`); }
           if (v !== 'ok') continue;
-          g.grantEntitlement(p.id); ui.toast(`${p.name} unlocked`);
+          // grant first, then acknowledge (studio guide 5a); an unconfirmed purchase is never acknowledged
+          if (g.grantEntitlement(p.id)) { ui.toast(`${p.name} unlocked`); track('purchase_granted', { product_id: p.sku }); }
+          for (const i of unacked) native.billing.ack(i.token);
         }
         persist(); ui.renderPane(true);
       },

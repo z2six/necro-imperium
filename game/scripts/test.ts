@@ -67,6 +67,22 @@ await test('succession keeps purchases and permanent progress', async () => {
   assert.equal(g.st.prestige.count, reign + 1); assert.equal(g.st.res.sigils, sig + gain);
   assert.ok(g.st.ent.patronage && g.st.ent.moonlit); assert.equal(g.st.cosmetic.crypt, 'moonlit'); assert.equal(g.st.maxGw < 5, true);
 });
+console.log('gift codes');
+const { parseGift, normCode } = await import('../src/content');
+await test('known reward strings parse, unknown and out-of-range ones do not', () => {
+  assert.deepEqual(parseGift('theme_moonlit'), { kind: 'ent', id: 'moonlit' }); assert.deepEqual(parseGift('SHARDS_50'), { kind: 'res', res: 'shards', n: 50 });
+  assert.deepEqual(parseGift('chest_2'), { kind: 'chest', n: 2 }); assert.deepEqual(parseGift('surge_60'), { kind: 'surge', minutes: 60 });
+  for (const bad of ['premium_30d', 'sigils_10', 'shards_0', 'shards_9999', 'chest_6', 'surge_1', '', 'patronage']) assert.equal(parseGift(bad), null, bad);
+});
+await test('codes normalise case, dashes and spaces', () => { assert.equal(normCode(' abcd-efgh jklm '), 'ABCDEFGHJKLM'); });
+await test('a gift grants once per code and survives succession', () => {
+  const g = new Game(); const s0 = g.st.res.shards;
+  assert.equal(g.grantGift('ABCDEFGHJKLM', 'shards_40'), true); assert.equal(g.st.res.shards, s0 + 40); assert.equal(g.st.gifts.ABCDEFGHJKLM, 'shards_40');
+  assert.equal(g.grantGift('X', 'premium_30d'), false); assert.equal(g.st.gifts.X, undefined);
+  g.grantGift('MOON', 'theme_moonlit'); assert.ok(g.st.ent.moonlit);
+});
+await test('spend ledger records what each action cost', () => { const g = new Game(); g.st.res.gold = 1e9; g.st.res.souls = 1e9; g.st.res.corpses = 1e9; g.spent = {}; g.summon('thrall'); g.levelUp('thrall'); assert.ok(g.spent.summon && g.spent.unit_level?.souls! > 0); });
+
 console.log('remote config bounds');
 await test('out-of-range values are ignored, in-range kept', () => {
   applyConfig({ live_config: JSON.stringify({ chest_mult: 100, offline_mult: 2, surge_minutes: 1, ad_limits: { surge: 99, chest: 2 }, verify_fail_open: 'yes' }) });
@@ -78,6 +94,7 @@ await test('garbage config falls back to defaults', () => { applyConfig({ live_c
 console.log('purchase verification (fail closed)');
 const it = { sku: 'ni_founders_coffin', token: 't', orderId: 'GPA.1' };
 recheck.run = () => {};
+await test('missing token with checks on → pending, never ok', async () => { assert.equal(await verifyPurchase({ sku: 'x', token: '', orderId: '' }), 'pending'); });
 await test('purchased → ok', async () => { hubReply = { code: 200, body: { ok: true, state: 'purchased' } }; assert.equal(await verifyPurchase(it), 'ok'); });
 await test('pending → pending', async () => { hubReply = { code: 200, body: { ok: true, state: 'pending' } }; assert.equal(await verifyPurchase(it), 'pending'); });
 await test('cancelled → invalid', async () => { hubReply = { code: 200, body: { ok: true, state: 'cancelled' } }; assert.equal(await verifyPurchase(it), 'invalid'); });

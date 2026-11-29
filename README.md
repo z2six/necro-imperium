@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.10.3
+# Necro Imperium: Idle Defense · private Android alpha 0.10.4
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,14 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.10.4 (studio console integration, GAME_INTEGRATION.md)
+- **Gift codes:** Menu → "redeem a code" (`/v1/codes/redeem`). Rewards the game understands: `theme_moonlit`, `vfx_spectral`, `shards_N` (1–500), `essence_N` (1–2000), `corpses_N`, `bones_N` (1–5000), `chest_N` (1–5), `surge_N` (5–240 minutes). Each code is granted once per install and kept on succession. Unknown rewards are refused.
+- **Purchases:** with server checks on, the game acknowledges a purchase only after the backend confirmed it and the item was granted. An unconfirmed purchase is never acknowledged, so Play refunds it after 3 days. A purchase without a token is never granted.
+- **Reports:** reports that can't be sent (offline or rate limited) are kept, without the screenshot, and sent on the next start. A fatal crash leaves a short note (type, message, top of the stack) that goes to the studio inbox as `kind: crash` on the next start. Reports no longer include the account id.
+- **Analytics (studio event names):** `ad_reward_granted`, `purchase_granted` (product_id), `prestige` (layer, count), `level_start` and `level_end` (new best wave; success, duration_s), `earn_virtual_currency` and `spend_virtual_currency` (batched every 10 minutes and on pause), `code_redeemed`, `feedback_sent`. `ad_reward_earned` and `purchase` are gone. No analytics user id.
+- **Consent Mode v2:** analytics storage is denied until Google's consent form answers: granted where consent isn't required, or with TCF purpose 1. Before 0.10.4 it was granted by default.
+- **Crashlytics keys:** screen, wave, region, reign, save_version.
 
 ## What changed in 0.10.3
 - A purchase that the studio backend reports as **already used by another account** (409 `token_already_used`) never unlocks and is never retried. The player is told to sign in with the account that bought it. A purchase Google can't confirm now says so, instead of "store not connected".
