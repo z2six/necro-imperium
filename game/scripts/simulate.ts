@@ -12,6 +12,7 @@ const { AD_LIMITS } = await import('../src/core/content');
 interface Profile { id: string; label: string; sessions: number; minutes: number; ads: boolean; buy: string[] }
 const PROFILES: Profile[] = [
   { id: 'free-casual', label: 'free, casual', sessions: 3, minutes: 4, ads: false, buy: [] },
+  { id: 'typical', label: 'typical (benchmark median: 4 × 3.5 min, ads)', sessions: 4, minutes: 3.5, ads: true, buy: [] },
   { id: 'free-engaged', label: 'free, engaged', sessions: 6, minutes: 10, ads: false, buy: [] },
   { id: 'ads-casual', label: 'ad-watcher, casual', sessions: 3, minutes: 4, ads: true, buy: [] },
   { id: 'ads-engaged', label: 'ad-watcher, engaged', sessions: 6, minutes: 10, ads: true, buy: [] },
