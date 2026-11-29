@@ -13,6 +13,7 @@ $vc = [regex]::Match($gradle, 'versionCode (\d+)').Groups[1].Value
 $ver = $vn -replace '-alpha$', ''
 Write-Host "== Necro Imperium $vn (versionCode $vc)"
 
+if (-not (Test-Path "$root\game\.env")) { throw 'missing game\.env (Firebase web config; a copy is in C:\Programming\NecroImperium\alpha\firebase\game.env)' }
 Push-Location "$root\game"
 if (-not (Test-Path node_modules)) { npm ci; if ($LASTEXITCODE) { throw 'npm ci failed' } }
 npm run verify; if ($LASTEXITCODE) { throw 'verify failed' }
