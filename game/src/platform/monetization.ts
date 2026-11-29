@@ -1,12 +1,13 @@
 import { AdPlacement } from '../core/content';
 import type { PurchaseItem, Verdict } from './verify';
 
+export type PurchaseResult = 'ok' | 'cancel' | 'unavailable' | 'pending' | 'taken' | 'refused';
 /** Store abstraction. Production wires Google Play Billing here once the Play Console products exist. */
 export interface BillingProvider {
   readonly name: string;
   available(): boolean;
   price(sku: string): string | null;
-  purchase(sku: string): Promise<'ok' | 'cancel' | 'unavailable' | 'pending'>;
+  purchase(sku: string): Promise<PurchaseResult>;
   owned(): Promise<string[]>;
 }
 /** Rewarded video abstraction. Ads are always optional and never interstitial. */
@@ -38,7 +39,7 @@ export class NoAds implements AdProvider {
  */
 export class PlayBilling implements BillingProvider {
   readonly name = 'google play billing';
-  private prices = new Map<string, string>(); private ready = false; private waiting: ((r: 'ok' | 'cancel' | 'unavailable' | 'pending') => void) | null = null;
+  private prices = new Map<string, string>(); private ready = false; private waiting: ((r: PurchaseResult) => void) | null = null;
   private ownedSet = new Set<string>(); private ownedWaiters: ((s: string[]) => void)[] = [];
   constructor(private bridge: { connect(s: string[]): void; buy(s: string): void; restore(): void }, skus: string[], private onOwned: (items: PurchaseItem[]) => void | Promise<void>, private onEvent: (msg: string) => void, private check: (it: PurchaseItem) => Promise<Verdict> = async () => 'ok') {
     (window as any).__onBilling = (e: any) => this.event(e);
@@ -56,13 +57,13 @@ export class PlayBilling implements BillingProvider {
       const it: PurchaseItem = e.item ?? { sku: e.sku, token: '', orderId: '' };
       this.check(it).then(v => {
         if (v === 'ok') { this.ownedSet.add(it.sku); Promise.resolve(this.onOwned([it])).finally(() => this.done('ok')); }
-        else this.done(v === 'pending' || v === 'retry' ? 'pending' : 'unavailable');
+        else this.done(v === 'pending' || v === 'retry' ? 'pending' : v === 'taken' ? 'taken' : 'refused');
       });
     }
     else if (e.t === 'pending') this.done('pending');
     else if (e.t === 'result') this.done(e.code === 'cancel' ? 'cancel' : 'unavailable');
   }
-  private done(r: 'ok' | 'cancel' | 'unavailable' | 'pending') { const w = this.waiting; this.waiting = null; w?.(r); }
+  private done(r: PurchaseResult) { const w = this.waiting; this.waiting = null; w?.(r); }
   available() { return this.ready; }
   price(sku: string) { return this.prices.get(sku) ?? null; }
   purchase(sku: string): Promise<any> {

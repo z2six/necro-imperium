@@ -90,6 +90,7 @@ async function boot() {
   // ------------------------------------------------------------ rewarded ads (AdMob; DEV builds always get Google's test ads)
   if (native.hasAds()) providers.ads = new AdMobAds(native.ads, native.ads.test(), () => { if (ui.open) ui.renderPane(); });
   // ------------------------------------------------------------ google play billing (store build; DEV uses the fake store)
+  const takenShown = new Set<string>();
   if (__BUILD_FLAVOR__ === 'prod' && native.hasBilling()) {
     providers.billing = new PlayBilling(native.billing, PRODUCTS.map(p => p.sku),
       async items => {
@@ -100,7 +101,9 @@ async function boot() {
           if (!mine.length) continue;
           if (mine.every(i => voided.has(i.orderId))) { if (g.st.ent[p.id]) { g.revokeEntitlement(p.id); ui.toast(`${p.name} was refunded`); track('purchase_revoked', { sku: p.sku }); } continue; }
           if (g.st.ent[p.id]) continue;
-          if ((await verifyPurchase(mine[0])) !== 'ok') continue;
+          const v = await verifyPurchase(mine[0]);
+          if (v === 'taken' && !takenShown.has(p.id)) { takenShown.add(p.id); ui.toast(`${p.name} belongs to another account. sign in with the account that bought it.`); }
+          if (v !== 'ok') continue;
           g.grantEntitlement(p.id); ui.toast(`${p.name} unlocked`);
         }
         persist(); ui.renderPane(true);

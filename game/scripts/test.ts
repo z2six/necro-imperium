@@ -82,6 +82,7 @@ await test('purchased → ok', async () => { hubReply = { code: 200, body: { ok:
 await test('pending → pending', async () => { hubReply = { code: 200, body: { ok: true, state: 'pending' } }; assert.equal(await verifyPurchase(it), 'pending'); });
 await test('cancelled → invalid', async () => { hubReply = { code: 200, body: { ok: true, state: 'cancelled' } }; assert.equal(await verifyPurchase(it), 'invalid'); });
 await test('not found → invalid', async () => { hubReply = { code: 404, body: { ok: false, error: 'not_found' } }; assert.equal(await verifyPurchase(it), 'invalid'); });
+await test('token used by another account (409) → taken, no retry', async () => { hubReply = { code: 409, body: { ok: false, error: 'token_already_used' } }; assert.equal(await verifyPurchase(it), 'taken'); assert.equal(recheck.timer, null); });
 await test('server error → retry, never a grant', async () => { hubReply = { code: 502, body: null }; assert.equal(await verifyPurchase(it), 'retry'); assert.ok(recheck.timer, 'recheck scheduled'); clearTimeout(recheck.timer); recheck.timer = null; });
 await test('network failure → retry', async () => { hubReply = { code: 0, body: null }; assert.equal(await verifyPurchase(it), 'retry'); clearTimeout(recheck.timer); recheck.timer = null; });
 await test('emergency switch verify_fail_open grants when unreachable', async () => { applyConfig({ live_config: '{"verify_fail_open":true}' }); hubReply = { code: 502, body: null }; assert.equal(await verifyPurchase(it), 'ok'); applyConfig({}); });

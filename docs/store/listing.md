@@ -40,10 +40,10 @@ FAIR BY DESIGN
 • Your legion fights while you are offline.
 • Rewarded videos are always optional, and there are no forced ads, banners or interstitials.
 • No loot boxes and no premium currency. A one-time Imperial Patronage lets you skip videos, and cosmetics change only the look.
-• Cloud save with Google Play Games.
+• Cloud save: sign in with Google Play Games, Google or email and take your empire to a new phone.
 
-## Release notes (internal testing, 0.10.2)
-Purchases now unlock only after Google Play confirms them. Behind-the-scenes fixes and tests.
+## Release notes (internal testing, 0.10.3)
+Purchases unlock only after Google Play confirms them, and a purchase made on another account now says so. Fixes and tests.
 
 ## Not decided (owner)
 Countries (proposal: all countries where Play is available, except none), languages (English only at first), price of the app (free, already set).

@@ -1,5 +1,6 @@
 // Server-side purchase checks through the studio backend (api.z2six.dev). Switched on per build (VERIFY_PURCHASES).
 // Policy (fail closed, DECISIONS 2026-11-29): grant only on a definitive "purchased"; refuse on "not found" / "cancelled";
+// 409 token_already_used = the purchase belongs to another account → 'taken' (no grant, no retry);
 // when the server can't be reached or answers ambiguously, grant nothing now and recheck later with backoff. Play keeps
 // the purchase (the shell acknowledges it), so the item unlocks on the next successful check or the next app start.
 // Remote Config live_config.verify_fail_open = true is the studio's emergency switch back to "grant when unreachable".
@@ -8,7 +9,7 @@ import { cloud } from './cloud';
 import { live } from '../core/live';
 
 export interface PurchaseItem { sku: string; token: string; orderId: string }
-export type Verdict = 'ok' | 'pending' | 'invalid' | 'retry';
+export type Verdict = 'ok' | 'pending' | 'invalid' | 'retry' | 'taken';
 const PKG = 'com.necroimperium.game';
 
 export const verifyOn = () => native.verifyPurchases();
@@ -18,6 +19,8 @@ export async function verifyPurchase(it: PurchaseItem): Promise<Verdict> {
   const r = await native.hubPost('/v1/purchases/verify', { app: 'necro-imperium', packageName: PKG, productId: it.sku, purchaseToken: it.token, firebase_uid: cloud.s?.uid ?? null });
   if (r.code === 200 && r.body?.ok) { recheckSucceeded(); return r.body.state === 'purchased' ? 'ok' : r.body.state === 'pending' ? 'pending' : 'invalid'; }
   if (r.code === 404 && r.body?.error === 'not_found') return 'invalid';
+  // the token already belongs to another signed-in account (or this player is signed out and it is bound): never grant, never retry
+  if (r.code === 409 && r.body?.error === 'token_already_used') { recheckSucceeded(); return 'taken'; }
   if (live.config.verify_fail_open) return 'ok';
   scheduleRecheck();
   return 'retry';

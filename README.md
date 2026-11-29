@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.10.2
+# Necro Imperium: Idle Defense · private Android alpha 0.10.3
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,12 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.10.3
+- A purchase that the studio backend reports as **already used by another account** (409 `token_already_used`) never unlocks and is never retried. The player is told to sign in with the account that bought it. A purchase Google can't confirm now says so, instead of "store not connected".
+- Dev menu: "send test error" and "force native crash", to check Crashlytics.
+- New analytics events: `tab_open` (store funnel) and `first_use` per system.
+- Store listing wording: cloud save works through Play Games, Google or email sign-in. It doesn't use Play Games saved games.
 
 ## What changed in 0.10.2
 - **Purchases fail closed:** an item unlocks only when api.z2six.dev confirms the purchase. If the server can't be reached the player sees "payment pending" and the game rechecks (30 s, 2 min, 10 min, 30 min, hourly, and on every start). Remote Config `live_config.verify_fail_open: true` is the emergency switch back to the old behaviour.

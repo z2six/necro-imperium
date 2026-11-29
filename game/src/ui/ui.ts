@@ -321,6 +321,8 @@ export class UI {
     if (r === 'ok') track('purchase', { sku: p.sku, product: p.id, price: providers.billing.price(p.sku) ?? p.price });
     if (r === 'ok') { this.g.grantEntitlement(id); audio.play('victory'); this.toast(`${p.name}: thank you`); this.renderPane(true); }
     else if (r === 'pending') this.toast('payment pending. it unlocks as soon as google play confirms it.');
+    else if (r === 'taken') this.modalCard(`<h2>linked to another account</h2><div class="mute">this purchase is linked to another account. sign in to cloud save with the account that bought it, then use restore purchases.</div><div class="btns"><button class="cta ok" data-a="close"><span class="l">ok</span></button></div>`);
+    else if (r === 'refused') this.modalCard(`<h2>purchase not confirmed</h2><div class="mute">google play could not confirm this purchase, so nothing was unlocked. if you were charged, try restore purchases later or write to privacy@z2six.dev and we'll sort it out.</div><div class="btns"><button class="cta ok" data-a="close"><span class="l">ok</span></button></div>`);
     else if (r === 'unavailable') this.modalCard(`<h2>store not connected</h2><div class="mute">purchases go through google play billing, which connects when the game is listed on google play. nothing was charged.</div><div class="btns"><button class="cta ok" data-a="close"><span class="l">ok</span></button></div>`);
   }
 
