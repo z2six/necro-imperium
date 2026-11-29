@@ -1,6 +1,6 @@
-import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS } from './content';
+import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface UnitState { lvl: number; n: number }
 export interface ExpRun { id: string; start: number; end: number; squad: Record<string, number>; power: number }
@@ -26,6 +26,9 @@ export interface GameState {
   surgeUntil: number;
   ent: Record<string, boolean>;           // entitlements (supporter, bundles, cosmetics)
   gifts: Record<string, string>;          // redeemed gift codes (normalised code → reward string)
+  /** conquest. held: regions conquered this reign (reset by succession: the villagers take them back).
+   *  record: region → last reign it was held (kept: faded banners on the map). crypts: eternal crypt levels (kept). */
+  realm: { held: Record<string, boolean>; record: Record<string, number>; crypts: Record<string, number> };
   cosmetic: { crypt: string; vfx: string };
   settings: Settings;
   tut: { step: number; done: boolean; seen: Record<string, boolean> };
@@ -53,7 +56,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     codex: { kills: {}, bosses: {} },
     stats: { kills: 0, play: 0, spells: 0, raised: 0, deaths: 0, retreats: 0 },
     ads: { day: '', used: {} }, surgeUntil: 0,
-    ent: {}, gifts: {}, cosmetic: { crypt: 'default', vfx: 'jade' },
+    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, cosmetic: { crypt: 'default', vfx: 'jade' },
     settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
     daily: { day: '', claimed: false, streak: 0 },
@@ -75,9 +78,20 @@ export function migrate(raw: any): GameState {
     return out;
   };
   const st = merge(base, raw) as GameState;
+  if ((raw?.v ?? 0) < 4) backfillRealm(st);
   st.v = SAVE_VERSION;
   for (const k of Object.keys(st.res) as Res[]) if (!isFinite(st.res[k]) || st.res[k] < 0) st.res[k] = 0;
   return st;
+}
+
+/** saves from before 0.11: regions already conquered this reign count as held; bosses beaten in earlier reigns leave a banner */
+function backfillRealm(st: GameState) {
+  const reign = st.prestige.count + 1;
+  REGIONS.forEach((r, i) => {
+    const thisReign = i < st.regionUnlocked || (i === REGIONS.length - 1 && st.maxGw >= REGIONS.length * WAVES_PER_REGION);
+    if (thisReign) { st.realm.held[r.id] = true; st.realm.record[r.id] = reign; }
+    else if (st.codex.bosses[r.boss] && st.prestige.count > 0) st.realm.record[r.id] = st.prestige.count;
+  });
 }
 
 export const ADS_SPELL: SpellId[] = ['raise', 'burst', 'wall', 'plague'];

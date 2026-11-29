@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.10.5
+# Necro Imperium: Idle Defense · private Android alpha 0.11.0
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,15 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.11.0 (conquest and the world map)
+- **Conquest:** beating a region's last boss makes it yours for the reign. A ceremony card gives you a title (warden of the frozen dead, lord of cinders, breaker of the wall) and a tithe while you hold it: +10% souls, +15% corpses or +5% legion damage. It queues behind any open card, such as a relic drop.
+- **Succession:** the villagers take the land back. The map keeps a faded banner, "held in reign N".
+- **Region rules** from the second reign: deep snow (everyone slower, legion health +10%), choking smoke (ranged reach −20% on both sides, melee +10%), crimson eclipse (enemy healing +50%, legion damage +10%).
+- **Eternal crypts** after the third succession: built in regions you once ruled, paid in relic shards (25 × level^1.5), up to level 10. They survive succession and add their region's tithe every reign.
+- **World map:** a vertical road with the gate, the mid boss, the boss and your legion for each region, and fog beyond the wall. Opens from the new "map" chip and from the menu, which no longer has the region buttons. You march to a region from its card.
+- Save version 4. Older saves count the regions they already passed this reign as held.
+- New events: `region_conquered`, `map_open`, `eternal_crypt`.
 
 ## What changed in 0.10.5 (audience 13+)
 - **Target audience 13+** (13–15, 16–17, 18+), decided by the owner. Ad requests no longer claim players are over the age of consent (tag unspecified) and ads are capped at teen rating (T). Still not child-directed; under 13 stays excluded (Families policy).

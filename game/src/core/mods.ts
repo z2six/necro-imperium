@@ -1,5 +1,5 @@
 import { GameState } from './state';
-import { UNIT, RELIC, UnitDef, capFromHeart, respawnTime, refineEff, Cost, Res, STRUCT, SIGIL, Family } from './content';
+import { UNIT, RELIC, UnitDef, capFromHeart, respawnTime, refineEff, Cost, Res, STRUCT, SIGIL, Family, REGIONS, RegionRule, RULES_FROM_REIGN, ETERNAL_AFTER } from './content';
 
 export const gwOf = (region: number, wave: number) => region * 30 + (wave - 1);
 export const enemyHpMult = (gw: number) => Math.pow(1.135, gw) * (1 + gw * 0.02);
@@ -84,6 +84,12 @@ export function computeMods(st: GameState): Mods {
       case 'holyres': m.holyRes += v; break;
     }
   }
+  // conquest: tithe from regions held this reign, plus eternal crypts
+  for (const r of REGIONS) {
+    const k = (st.realm?.held[r.id] ? r.tithe.held : 0) + (st.realm?.crypts[r.id] ?? 0) * r.tithe.perCrypt;
+    if (!k) continue;
+    if (r.tithe.stat === 'souls') m.souls *= 1 + k; else if (r.tithe.stat === 'corpse') m.corpse *= 1 + k; else m.dmgAll *= 1 + k;
+  }
   if (st.surgeUntil > st.clock) m.souls *= 2;
   return m;
 }
@@ -140,3 +146,9 @@ export function sigilsForSuccession(st: GameState, m: Mods) {
   return Math.floor(Math.pow((g - 40) / 5, 1.3) * m.sigilGain);
 }
 export const sigilNodeCost = (id: string, lvl: number) => SIGIL[id].cost(lvl);
+
+/** the current region's rule, or null in the first reign */
+export function activeRule(st: GameState): RegionRule | null {
+  return st.prestige.count + 1 >= RULES_FROM_REIGN ? REGIONS[st.region]?.rule ?? null : null;
+}
+export const eternalUnlocked = (st: GameState) => st.prestige.count >= ETERNAL_AFTER;

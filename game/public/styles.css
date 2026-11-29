@@ -141,3 +141,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #modal .chk { display: flex; gap: calc(var(--p) * 3); align-items: center; margin: calc(var(--p) * 2) 0; }
 #modal .chk input { display: inline-block; width: auto; margin: 0; }
 #modal textarea:focus, #modal input:focus { outline: none; border-color: var(--jade2); }
+
+/* ---------------- world map (scrolls up; the start of the road is at the bottom) */
+.wm { display: flex; flex-direction: column-reverse; gap: calc(var(--p) * 4); max-height: 62vh; overflow-y: auto; padding: calc(var(--p) * 6) calc(var(--p) * 4);
+  background: linear-gradient(#07080b, #0f141a 30%, #10161c); border: var(--p) solid var(--line); position: relative; touch-action: pan-y; }
+.wm-n { display: flex; align-items: center; gap: calc(var(--p) * 4); width: 62%; padding: calc(var(--p) * 3) 0; position: relative; }
+.wm-n.l { align-self: flex-start; margin-left: 8%; } .wm-n.r { align-self: flex-end; margin-right: 8%; flex-direction: row-reverse; text-align: right; }
+.wm-n i { width: calc(var(--p) * 9); height: calc(var(--p) * 9); flex: none; border: var(--p) solid var(--dim); background: #0b0e12; transform: rotate(45deg); }
+.wm-n span { flex: 1; } .wm-n b { font-weight: normal; font-size: calc(var(--p) * 7); }
+.wm-n.s-done i { background: var(--jade2); border-color: var(--jade); box-shadow: 0 0 calc(var(--p) * 3) var(--jade); }
+.wm-n.s-cur i { background: var(--amber); border-color: #fff2dc; box-shadow: 0 0 calc(var(--p) * 5) var(--amber); }
+.wm-n.s-cur span { color: var(--amber); } .wm-n.s-lock span { color: var(--dim); }
+.wm-n + .wm-n::after { content: ''; position: absolute; left: 50%; top: 100%; width: 0; height: calc(var(--p) * 4); border-left: var(--p) dashed var(--dim); }
+.wm-r .cta.sm { min-width: calc(var(--p) * 76); }
+.wm-r { border: var(--p) solid var(--line); background: rgba(20, 24, 32, .8); padding: calc(var(--p) * 5); display: flex; flex-direction: column; gap: calc(var(--p) * 3); }
+.wm-r.held { border-color: var(--amber); } .wm-r.faded { border-color: #3a3326; }
+.wm-h { font-size: calc(var(--p) * 12); }
+.wm-faded { color: #8a7a5c; opacity: .75; } .wm-faded .ico { filter: grayscale(1) brightness(.8); }
+.wm-fog { text-align: center; color: var(--dim); padding: calc(var(--p) * 30) 0 calc(var(--p) * 10); background: linear-gradient(transparent, rgba(130, 138, 150, .12)); }

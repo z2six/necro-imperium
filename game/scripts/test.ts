@@ -67,6 +67,30 @@ await test('succession keeps purchases and permanent progress', async () => {
   assert.equal(g.st.prestige.count, reign + 1); assert.equal(g.st.res.sigils, sig + gain);
   assert.ok(g.st.ent.patronage && g.st.ent.moonlit); assert.equal(g.st.cosmetic.crypt, 'moonlit'); assert.equal(g.st.maxGw < 5, true);
 });
+console.log('conquest and realm');
+await test('winning a region\'s last wave conquers it once and raises the tithe', async () => {
+  const { REGIONS } = await import('../src/content');
+  const g = new Game(); const before = g.m.souls;
+  g.st.wave = 30; g.battle.conquer(0); g.battle.conquer(0);
+  assert.equal(g.st.realm.held.frost, true); assert.equal(g.st.realm.record.frost, 1);
+  g.recompute(); assert.ok(Math.abs(g.m.souls / before - (1 + REGIONS[0].tithe.held)) < 1e-9);
+});
+await test('succession frees the land but keeps banners and eternal crypts', async () => {
+  const profiles = (await import('../src/dev/profiles.json', { with: { type: 'json' } })).default as any[];
+  const g = new Game(migrate(JSON.parse(JSON.stringify(profiles.find(p => p.id === 'presucc').state))));
+  assert.ok(Object.keys(g.st.realm.held).length > 0, 'old save backfilled: conquered regions are held');
+  g.st.realm.crypts.frost = 2; const rec = { ...g.st.realm.record };
+  g.succession();
+  assert.deepEqual(g.st.realm.held, {}); assert.deepEqual(g.st.realm.record, rec); assert.equal(g.st.realm.crypts.frost, 2);
+});
+await test('region rules start in the second reign and eternal crypts after the third succession', async () => {
+  const { activeRule, eternalUnlocked } = await import('../src/core/mods');
+  const g = new Game(); assert.equal(activeRule(g.st), null); assert.equal(eternalUnlocked(g.st), false);
+  g.st.prestige.count = 1; assert.equal(activeRule(g.st)?.name, 'deep snow');
+  g.st.realm.record.frost = 1; g.st.res.shards = 1e4; assert.equal(g.upgradeCrypt('frost'), false, 'locked before the third succession');
+  g.st.prestige.count = 3; assert.equal(g.upgradeCrypt('frost'), true); assert.equal(g.st.realm.crypts.frost, 1);
+  assert.equal(g.upgradeCrypt('ash'), false, 'only regions you once ruled');
+});
 console.log('gift codes');
 const { parseGift, normCode } = await import('../src/content');
 await test('known reward strings parse, unknown and out-of-range ones do not', () => {

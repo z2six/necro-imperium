@@ -21,7 +21,6 @@ import type { Tab } from './shared';
 export function settings(ui: UI) {
     const s = ui.g.st.settings, st = ui.g.st;
     const T = (k: string, label: string, on: boolean, txt?: string) => `<div class="toggle" data-a="set:${k}"><span>${label}</span><b class="${on ? 'on' : ''}">${txt ?? (on ? 'on' : 'off')}</b></div>`;
-    const regions = REGIONS.map((r, i) => `<button class="cta sm ${i <= st.regionUnlocked ? 'ok' : ''}" data-a="${i <= st.regionUnlocked ? 'travel:' + i : 'close'}"><span>${r.name}</span></button>`).join('');
     ui.modalCard(`<h2>menu</h2>
       ${T('autoHide', 'drawer auto-hide', s.autoHide)}${T('hideDelay', 'auto-hide delay', true, s.hideDelay + 's')}
       ${T('sound', 'sound', s.sound)}${native.notify.available() ? T('reminders', 'reminders', s.reminders) : ''}${T('numbers', 'damage numbers', s.numbers)}${T('shake', 'screen shake', s.shake)}${T('reduceMotion', 'reduce motion', s.reduceMotion)}${T('quality', 'effects quality', true, s.quality)}
@@ -30,7 +29,7 @@ export function settings(ui: UI) {
       <div class="toggle" data-a="privpolicy"><span>privacy policy</span><b>open</b></div>
       <div class="note">want your data deleted? email <span data-a="privmail" style="text-decoration:underline">privacy@z2six.dev</span> and we'll remove it.</div>
       ${native.hasHub() ? `<div class="toggle" data-a="feedback"><span>feedback / bug report</span><b>send</b></div><div class="toggle" data-a="redeem"><span>redeem a code</span><b>enter</b></div>` : ''}
-      <div class="sec"><span>regions</span></div><div class="btns" style="justify-content:flex-start">${regions}</div>
+      <div class="toggle" data-a="map"><span>world map</span><b>open</b></div>
       <div class="note">necro imperium private alpha · ${__BUILD_FLAVOR__} build · ${native.version()}</div>
       <div class="btns"><button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);
 }

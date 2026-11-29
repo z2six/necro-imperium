@@ -1,4 +1,4 @@
-# State (rewritten each session) · 2026-11-29 · source 0.10.5 (versionCode 16)
+# State (rewritten each session) · 2026-11-29 · source 0.11.0 (versionCode 17)
 
 **Stage:** 2 · Foundation, in progress. Gate 2 is **not ready** (rows below). Process docs adopted today; checklist tailored with retro entries.
 
@@ -10,7 +10,7 @@
 
 ## In progress
 - Audience 13+ (owner decision): 0.10.5 built; operator trip 4 `docs/OPERATOR_REQUEST_4.md` (target audience, AdMob T rating, privacy Children section).
-- First-week pacing and world map: in discussion with the owner, nothing built.
+- Conquest, region rules, eternal crypts and the world map are built in 0.11.0 (owner test build). Pacing is unchanged by them; the simulator doesn't spend shards on crypts yet.
 
 ## Next three actions
 1. Done: 0.10.3 live on internal testing; rating now PEGI 7 / IARC 7+ (return 2b).

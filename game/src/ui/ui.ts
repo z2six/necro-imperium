@@ -16,6 +16,7 @@ import { $, RES_ICON, TABS } from './shared';
 import type { Tab } from './shared';
 import * as P from './panes';
 import * as M from './menus';
+import * as W from './worldmap';
 
 
 export class UI {
@@ -116,7 +117,7 @@ export class UI {
   buildHud() {
     this.hud.innerHTML = `
       <div class="tl t"><div class="region"></div><div class="wave"><span class="big" id="wv">1</span><span class="mute">wave</span></div><div class="wbar"><i id="wp"></i></div>
-        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span></div></div>
+        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button></div></div>
       <div class="tr t"><div class="res" id="r-souls"></div><div class="rest"><div class="res mute" id="r-gold"></div><div class="res mute" id="r-corpses"></div><div class="res mute" id="r-bones"></div><div class="res mute" id="r-essence"></div></div>
         <div class="rate jade" id="rate"></div></div>
       <div id="boss" class="t"><div class="bh"><span class="amber" id="bn"></span><span id="bl"></span></div><div class="bar"><i id="bh"></i><b style="left:25%"></b><b style="left:50%"></b><b style="left:75%"></b></div><div class="sub mute" id="bt"></div></div>
@@ -262,6 +263,9 @@ export class UI {
         if (v === 'reminders' && s.reminders) native.notify.request();
         this.applySettings(); this.settings(); break; }
       case 'travel': g.travel(Number(v)); this.closeModal(); break;
+      case 'map': W.worldMap(this); break;
+      case 'crypt': if (g.upgradeCrypt(v)) { audio.play('relic'); track('eternal_crypt', { region: v, level: st.realm.crypts[v] }); W.worldMap(this); } else this.toast('not enough relic shards'); break;
+      case 'raisecrypt': this.closeModal(); this.banner(`crypt raised · ${REGIONS[Number(v)].name}`, 'amber'); audio.play('summon'); break;
       case 'offline': this.claimOffline(Number(v)); break;
       case 'skiptut': st.tut.done = true; this.coach(null); break;
       case 'coachok': st.tut.step++; this.coach(null); this.coachCheck(); break;
@@ -331,7 +335,14 @@ export class UI {
 
   // ------------------------------------------------------------------ modals
   modalCard(html: string) { this.modal.innerHTML = `<div class="card">${html}</div>`; this.modal.classList.add('show'); }
-  closeModal() { this.modal.classList.remove('show'); this.modal.innerHTML = ''; }
+  closeModal() {
+    this.modal.classList.remove('show'); this.modal.innerHTML = '';
+    if (this.later.length) setTimeout(() => this.nextLater(), 0);
+  }
+  /** cards that must not replace one the player is reading (a conquest right after a relic drop) */
+  later: (() => void)[] = [];
+  whenFree(f: () => void) { if (this.modal.classList.contains('show')) this.later.push(f); else f(); }
+  nextLater() { if (this.modal.classList.contains('show')) return; const f = this.later.shift(); f?.(); }
   pendingOffline: OfflineReport | null = null;
   showOffline(rep: OfflineReport) {
     this.pendingOffline = rep;
@@ -396,6 +407,7 @@ export class UI {
     for (const e of this.g.battle.events) {
       if (e.t === 'wave' && e.big) { const b = ENEMY[e.s!]; this.banner(`${b.name}`, 'amber'); audio.play('boss'); }
       else if (e.t === 'region') { this.banner(REGIONS[e.v!].name); audio.play('victory'); }
+      else if (e.t === 'conquer') { const i = e.v!; audio.play('victory'); native.vibrate(30); this.whenFree(() => W.conquest(this, i)); }
       else if (e.t === 'bosskill') { audio.play('victory'); this.toast(`${ENEMY[e.s!].name} falls · +${e.v} essence · +${e.r} shards`); }
       else if (e.t === 'relic') this.relicFound(e.s!);
       else if (e.t === 'retreat') { this.toast(`${e.s}. the legion falls back to farm wave ${this.g.st.wave}.`); audio.play('retreat'); }

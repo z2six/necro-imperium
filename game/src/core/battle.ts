@@ -1,7 +1,7 @@
 // Deterministic auto-battle simulation. Pure logic: no DOM, no rendering. Runs headless for offline/dev time skips.
 import { GameState } from './state';
 import { UNIT, UNITS, ENEMY, EnemyDef, REGIONS, SpellId, SPELLS, WAVES_PER_REGION, UnitDef } from './content';
-import { Mods, gwOf, enemyHpMult, enemyDmgMult, rewardMult, unitStats, awayCount, lvlMult } from './mods';
+import { Mods, gwOf, enemyHpMult, enemyDmgMult, rewardMult, unitStats, awayCount, lvlMult, activeRule } from './mods';
 import { Rng } from './rng';
 
 // the necromancer stands on the summoning circle in front of the crypt (crypt face at x≈86)
@@ -59,6 +59,7 @@ export class Battle {
       const s = unitStats(this.st, this.m, u);
       const f = e.hp / e.maxHp; e.maxHp = s.hp; e.hp = s.hp * f; e.dmg = s.dmg; e.period = s.period;
       e.evade = (u.evade ?? 0) + this.m.evade[u.family];
+      e.speed = u.speed; e.range = u.range; this.applyRule(e);
     }
     const f = this.crypt.hp / this.crypt.max; this.crypt.max = 400 * this.m.cryptHp; this.crypt.hp = this.crypt.max * f;
   }
@@ -81,13 +82,34 @@ export class Battle {
       lifesteal: (u.lifesteal ?? 0) + (u.family === 'flesh' ? this.m.fleshSteal : 0), heal: u.heal ?? 0, aura: u.aura ?? 0, explode: 0, rangedResist: 0,
       gold: 0, souls: 0, corpse: 0, deadT: 0, enraged: false,
     };
-    e.px = e.x; e.py = e.y;
+    e.px = e.x; e.py = e.y; this.applyRule(e);
     // every undead claws its way out of the ground (spirits fade in) before it can act
     e.rise = e.riseMax = u.float ? .6 : .9; e.state = 'idle';
     this.units.push(e);
     this.emit({ t: 'summon', x: e.x, y: e.y, s: u.id, big: !!u.float });
     return e;
   }
+
+  /** the region's rule (from the second reign): applied when an entity spawns, and to the legion on region change */
+  applyRule(e: Ent) {
+    const r = activeRule(this.st); if (!r) return;
+    if (r.speed) e.speed *= r.speed;
+    if (r.range && e.role === 'ranged') e.range = Math.max(40, e.range * r.range);
+    if (e.side === 0) {
+      if (r.legionHp) { e.maxHp *= r.legionHp; e.hp *= r.legionHp; }
+      if (r.legionDmg) e.dmg *= r.legionDmg;
+      if (r.meleeDmg && e.role === 'melee') e.dmg *= r.meleeDmg;
+    } else if (r.foeHeal && e.heal) e.heal *= r.foeHeal;
+  }
+  /** first time this reign the region's last boss falls: the land is yours */
+  conquer(i: number) {
+    const st = this.st, r = REGIONS[i]; if (!r || st.realm.held[r.id]) return;
+    st.realm.held[r.id] = true; st.realm.record[r.id] = st.prestige.count + 1;
+    this.conquered = true;
+    this.emit({ t: 'conquer', v: i });
+  }
+  /** set when a conquest changed the tithe; the game recomputes mods */
+  conquered = false;
 
   // ----------------------------------------------------------------- waves
   startWave() {
@@ -124,7 +146,7 @@ export class Battle {
       splash: d.boss ? .6 : 0, pierce: 0, lifesteal: 0, heal: d.heal ?? 0, aura: d.aura ?? 0, explode: d.explode ?? 0, rangedResist: d.rangedResist ?? 0,
       gold: d.gold * rw, souls: d.souls * rw, corpse: d.corpse, deadT: 0, enraged: false,
     };
-    e.px = e.x; e.py = e.y;
+    e.px = e.x; e.py = e.y; this.applyRule(e);
     this.foes.push(e);
     if (d.boss) this.emit({ t: 'boss', s: id, x: e.x, y: e.y });
   }
@@ -494,8 +516,10 @@ export class Battle {
       this.emit({ t: 'clear', v: st.wave });
       const bonus = 6 * rewardMult(gw) * this.m.gold; st.res.gold += bonus; this.acc.gold += bonus;
       if (!st.farming) {
+        if (st.wave === WAVES_PER_REGION) this.conquer(st.region);
         if (st.wave === WAVES_PER_REGION && st.region < REGIONS.length - 1) {
           st.region++; st.wave = 1; st.regionUnlocked = Math.max(st.regionUnlocked, st.region);
+          this.refreshStats();
           this.emit({ t: 'region', v: st.region });
         } else st.wave++;
       }
@@ -525,6 +549,7 @@ export class Battle {
     this.st.region = region; this.st.wave = wave;
     for (const f of this.foes) f.state = 'dead';
     this.foes = []; this.queue = []; this.projs = []; this.zones = [];
+    this.refreshStats();
     this.startWave();
   }
 }

@@ -1,6 +1,6 @@
 import { GameState, newGame } from './state';
-import { UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH, parseGift } from './content';
-import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats } from './mods';
+import { UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH, parseGift, CRYPT_MAX, cryptCost } from './content';
+import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats, eternalUnlocked } from './mods';
 import { Battle, grantRandomRelic } from './battle';
 import { live } from './live';
 import { Rng } from './rng';
@@ -33,6 +33,7 @@ export class Game {
     const st = this.st;
     st.clock += dt; st.stats.play += dt;
     this.battle.step(dt);
+    if (this.battle.conquered) { this.battle.conquered = false; this.recompute(); }
     this.economy(dt);
   }
   economy(dt: number) {
@@ -234,7 +235,9 @@ export class Game {
     const hoard = st.prestige.nodes.hoard ?? 0;
     const fresh = newGame(st.created, {
       prestige: { count: st.prestige.count + 1, nodes: st.prestige.nodes, earned: st.prestige.earned + gain, best: st.prestige.best },
-      relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts, cosmetic: st.cosmetic, settings: st.settings, tut: st.tut,
+      relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts,
+      realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
+      settings: st.settings, tut: st.tut,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });
     fresh.research.done = keepResearch;
@@ -256,6 +259,15 @@ export class Game {
     const l = this.st.prestige.nodes[id] ?? 0; if (l >= SIGIL[id].max) return false;
     const c = sigilNodeCost(id, l); if (this.st.res.sigils < c) return false;
     this.st.res.sigils -= c; this.note({ sigils: c }, 'sigil'); this.st.prestige.nodes[id] = l + 1; this.recompute(); return true;
+  }
+  /** eternal crypt in a region you have ruled (unlocks after ETERNAL_AFTER successions); paid in relic shards */
+  canCrypt(id: string) { return eternalUnlocked(this.st) && !!this.st.realm.record[id] && (this.st.realm.crypts[id] ?? 0) < CRYPT_MAX; }
+  upgradeCrypt(id: string) {
+    if (!this.canCrypt(id)) return false;
+    const l = this.st.realm.crypts[id] ?? 0; const c = cryptCost(l);
+    if (this.st.res.shards < c) return false;
+    this.st.res.shards -= c; this.note({ shards: c }, 'eternal_crypt'); this.st.realm.crypts[id] = l + 1;
+    this.recompute(); this.notify('crypt', id); return true;
   }
   cast(id: SpellId) { const ok = this.battle.cast(id); if (ok) this.notify('cast', id); return ok; }
   advance() { this.st.farming = false; this.st.wave++; this.battle.advanceTo(this.st.region, this.st.wave); this.notify('change'); }
