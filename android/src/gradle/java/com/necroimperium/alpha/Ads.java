@@ -71,13 +71,14 @@ final class Ads {
         });
     }
 
-    /** Not aimed at children; test device only in DEV builds. */
+    /** Audience 13+ (not child-directed). Age is unknown per player and teens 13-15 are included, so "under the age of
+     *  consent" stays UNSPECIFIED (not FALSE): Google and the consent form then apply the regional defaults. Test device only in DEV. */
     static final String[] TEST_DEVICES = { "ef1ed75f-fdaa-4dff-8ee8-ef5ae72ffe70" };
     private void start() {
         if (!started.compareAndSet(false, true)) return;
         RequestConfiguration.Builder rc = new RequestConfiguration.Builder()
             .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_FALSE)
-            .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE);
+            .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED);
         if (BuildConfig.ADMOB_TEST) rc.setTestDeviceIds(java.util.Arrays.asList(TEST_DEVICES));
         MobileAds.setRequestConfiguration(rc.build());
         new Thread(() -> MobileAds.initialize(act, status -> act.runOnUiThread(() -> { for (String p : PLACEMENTS) load(p); })), "ads-init").start();

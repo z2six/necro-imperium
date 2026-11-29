@@ -48,7 +48,7 @@ Before saving, compare the AdMob and Firebase rows with Google's own SDK disclos
 - Expected result: PEGI 7 or 12, ESRB Everyone 10+, USK 12. Report what Play actually assigns.
 
 ## Target audience and content
-- Target age groups: **16–17 and 18+** (recommended). Picking an age under 13 would bring in the Families policy. Picking 13–15 conflicts with the ads being tagged as "not under the age of consent". Owner can change this.
+- Target age groups: **13–15, 16–17 and 18+** (owner, 2026-11-29). From 0.10.5 the ads no longer claim players are over the age of consent (tag unspecified). Under 13 is excluded: it would bring the Families policy.
 - Could the app unintentionally appeal to children? **No** (dark undead theme, strategy depth, not designed for children)
 - Store listing not designed for children.
 
