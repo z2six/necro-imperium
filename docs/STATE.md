@@ -12,7 +12,7 @@
 - Operator trip 2: `docs/OPERATOR_REQUEST_2.md`.
 
 ## Next three actions
-1. Operator: OPERATOR_REQUEST_2b (upload 0.10.3, rating resubmit, wording, production-access check).
+1. Operator: OPERATOR_REQUEST_2b (upload 0.10.3, rating resubmit, wording).
 2. Owner: docs/DEVICE_TEST.md on the phone, then paste the log to the operator (trip 2 Part 2) → E3 evidence for P4, P5, B2–B6, D3, M2, M3, S1, S2, V4, V5.
 3. Balance pass proposal for the owner: pacing misses in ECONOMY.md §3 (first succession on day 1). This must be fixed before a market test.
 
@@ -26,7 +26,7 @@
 
 ## Owner queue (only the owner can do these)
 1. Install from the internal-testing opt-in link and run the short device test script (about 30 min) → P4, P5, B2–B6, D3, S1, S2, V4, V5.
-2. Closed test: you chose none for now. The account is **Personal**. If Play shows the production-access requirement (request 2b task 4), there's no production release or market test without 12 testers for 14 days.
+2. (Closed test dropped by the owner; no production release planned.)
 3. Confirm: tier M; target audience 16+; contact email for the listing; countries; whether to fix pacing before or after a market test.
 4. Create a private GitHub repository for the source (optional but recommended) and tell me its name.
 5. Decide on the commercial levers (ECONOMY.md §2) before any ad spend.

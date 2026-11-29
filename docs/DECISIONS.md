@@ -21,3 +21,4 @@ Format: date · decision · reason · who decided. Reconstructed entries before 
 - 2026-11-29 · Purchase token bound to the first signed-in account; a reused token (409 token_already_used) is never granted or retried · operator built it, developer integrated it in 0.10.3
 - 2026-11-29 · Content rating: all enemies are armed combatants, so the rating is resubmitted with "defenceless characters: No" · developer (content check)
 - 2026-11-29 · AGP 9 / R8 shrinking not now: the app is a WebView with little Java and reflection-called JavaScript bridges, so R8 brings a small gain for real risk. Revisit at Gate R · developer
+- 2026-11-29 · Closed test (12 testers / 14 days) dropped entirely and no production release planned; the app stays on internal testing · owner

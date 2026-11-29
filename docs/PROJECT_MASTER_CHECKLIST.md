@@ -80,7 +80,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 | P3 `[OP]` | Play app, App Signing, fingerprints | Core | E3 | DONE (E3) | App 4972979032999638756; app-signing SHA-1 2F:4B:0D:…:EF:09 (operator FYI) |
 | P4 `[OP]` | Build installed from a Play test track on a device | Core | E3 | DOING | 0.10.2 vc 13 available to internal testers since 2026-11-29 19:42 CET (return 2). Owner install pending (DEVICE_TEST.md U1) |
 | P5 ★ | Update over the previous build keeps save and entitlements | Core | E3 | TODO | Test script in OPERATOR_REQUEST_2 / Owner queue: install vc 12 from Play, play, then update to vc 13 from Play |
-| P6 ★ `[OP]` `[OWNER]` | Closed test ≥ 12 testers, 14 days | If: personal account after 13 Nov 2023 | ✓ | BLOCKED (owner: chose no closed testing) | Account is **Personal** (return 2); creation date not shown. If the dashboard shows the production-access requirement (request 2b task 4), production and any market test are impossible without it. Policy row: can't be waived. Clock started: — |
+| P6 ★ `[OP]` `[OWNER]` | Closed test ≥ 12 testers, 14 days | If: personal account after 13 Nov 2023 | ✓ | N/A (owner: no production release planned) | Owner 2026-11-29: closed test dropped and no going live. Production access isn't needed while the app stays on internal testing. Reopen only if that changes |
 | P7 `[OP]` | Draft store listing | Core | ✓ | DONE | Saved, not sent for review (return 2). Tags: only Casual and Strategy offered. Cloud-save line reworded (2b task 3) |
 | P8 `[OWNER]` | Identity verification, payment profile | Core | ✓ | DONE | Payments profile 1699-1514-8521 (NL, individual); Android developer verification "Registered" (return 2) |
 
