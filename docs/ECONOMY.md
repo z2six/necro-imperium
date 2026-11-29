@@ -47,6 +47,8 @@ Comparison: Android CPI, simulation genre, US $2.50, Germany $2.05, Brazil $0.12
 
 **Diagnosis [est]:** continuous play reaches the first succession in about 3.7 h (dev profiles). Daily sessions get there in 0.7 active hours because offline income (60 % efficiency, 8 h cap) runs between every session. The greedy bot also plays better than a person, so real players will be slower, but not 3× slower. Levers, for a balance pass with the owner: offline efficiency or cap, succession requirements (throne cost, minimum wave), region length, and research times. Content volume (3 regions, 14 units, 28 enemies) is the larger issue: it lasts about a day for an engaged player. Fixing it is Phase 3 work, so the market test needs a decision (section 5).
 
+**Owner position (2026-11-29, not final):** fast early pacing is fine if content keeps engaged players busy for weeks. Phase 3 consequence (estimate from the sim): each region currently lasts an engaged player only about 10–20 active minutes, and later reigns go faster, so regions alone can't fill weeks. The long-lasting layers are the concept's Later systems: doctrines, challenge mode, Dominion Shards and Eternal Crowns (second and third prestige layers), relic collection and mastery. Plan: measure "active hours per content unit" with the simulator for each new batch, then set the production cadence from that number.
+
 ## 4. Simulator
 `npm run simulate` (in `game/`): six profiles × 7 days through the real logic core. The bot plays the sessions, the real offline code covers the gaps, and real ad and product grants apply. Output: `docs/sim-latest.md` (committed). `verify` runs a 1-day smoke version.
 
