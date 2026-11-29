@@ -17,3 +17,7 @@ Format: date · decision · reason · who decided. Reconstructed entries before 
 - 2026-11-29 · Upload keystore moved out of the source tree; passwords only in `local.properties` · guidelines 5.7
 - 2026-11-29 · Tier proposed: **M** (one developer agent, commercial intent, paid acquisition planned per the concept). Market test before mass content therefore strongly recommended · developer proposal, **owner to confirm**
 - 2026-11-29 · Pacing targets in `docs/ECONOMY.md` are proposals (Assumed) except the concept's §26 hour ranges · developer proposal, **owner to confirm**
+- 2026-11-29 · No closed testing for now · owner (trip 2). Personal account: production access may require it (checklist P6)
+- 2026-11-29 · Purchase token bound to the first signed-in account; a reused token (409 token_already_used) is never granted or retried · operator built it, developer integrated it in 0.10.3
+- 2026-11-29 · Content rating: all enemies are armed combatants, so the rating is resubmitted with "defenceless characters: No" · developer (content check)
+- 2026-11-29 · AGP 9 / R8 shrinking not now: the app is a WebView with little Java and reflection-called JavaScript bridges, so R8 brings a small gain for real risk. Revisit at Gate R · developer

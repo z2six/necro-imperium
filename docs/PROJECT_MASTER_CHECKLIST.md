@@ -4,7 +4,7 @@
 
 | Project | Package ID | Tier | Stack | Current stage | Last updated |
 |---|---|---|---|---|---|
-| Necro Imperium: Idle Defense | com.necroimperium.game (dev: com.necroimperium.alpha.dev) | M (proposed, owner to confirm) | TypeScript + Vite in an Android WebView shell | 2 · Foundation (in progress) | 2026-11-29, source 0.10.2 |
+| Necro Imperium: Idle Defense | com.necroimperium.game (dev: com.necroimperium.alpha.dev) | M (proposed, owner to confirm) | TypeScript + Vite in an Android WebView shell | 2 · Foundation (in progress) | 2026-11-29, source 0.10.3 |
 
 Honesty note: this project started before the process docs existed. Rows marked **retro** were met in substance before the docs were written; their evidence is the thread history and the source zips, not a gate record.
 
@@ -78,41 +78,41 @@ Honesty note: this project started before the process docs existed. Rows marked 
 | P1 ★ | Target API, billing version, 16 KB pages | Core | E1 | DONE (E1) | 0.10.2 vc 13 (2026-11-29, PC build): targetSdk 36 (aapt2), Billing 8.0.0, **no .so files in APK or AAB**, so 16 KB doesn't apply; zipalign -P 16 passes |
 | P2 | One command builds a signed bundle; key outside the repo | Core | E2 | DONE (E2) | `tools\release.ps1` on the PC, 2026-11-29: verify OK → Gradle → apk-0.10.2 (AAB 7.3 MB), signer SHA-1 29:66:…:5A, package and vc checked. Key in `C:\Programming\NecroImperium\secrets\`. Upload to the track is the next step (service account, operator task 8). PC note: system PATH is ~17,500 chars; the build ran from a shortened PATH |
 | P3 `[OP]` | Play app, App Signing, fingerprints | Core | E3 | DONE (E3) | App 4972979032999638756; app-signing SHA-1 2F:4B:0D:…:EF:09 (operator FYI) |
-| P4 `[OP]` | Build installed from a Play test track on a device | Core | E3 | TODO | 0.9.0 is live on internal testing; **owner to install from the opt-in link and confirm** |
+| P4 `[OP]` | Build installed from a Play test track on a device | Core | E3 | DOING | 0.10.2 vc 13 available to internal testers since 2026-11-29 19:42 CET (return 2). Owner install pending (DEVICE_TEST.md U1) |
 | P5 ★ | Update over the previous build keeps save and entitlements | Core | E3 | TODO | Test script in OPERATOR_REQUEST_2 / Owner queue: install vc 12 from Play, play, then update to vc 13 from Play |
-| P6 ★ `[OP]` `[OWNER]` | Closed test ≥ 12 testers, 14 days | If: personal account after 13 Nov 2023 | ✓ | BLOCKED (owner/operator: account type unknown; tester recruiting) | Clock started: ___ |
-| P7 `[OP]` | Draft store listing | Core | ✓ | TODO | Material ready: docs/store/listing.md, icon, feature graphic, 4 screenshots |
-| P8 `[OWNER]` | Identity verification, payment profile | Core | ✓ | TODO (unknown) | Products are active, so a payment profile likely exists; operator to read back |
+| P6 ★ `[OP]` `[OWNER]` | Closed test ≥ 12 testers, 14 days | If: personal account after 13 Nov 2023 | ✓ | BLOCKED (owner: chose no closed testing) | Account is **Personal** (return 2); creation date not shown. If the dashboard shows the production-access requirement (request 2b task 4), production and any market test are impossible without it. Policy row: can't be waived. Clock started: — |
+| P7 `[OP]` | Draft store listing | Core | ✓ | DONE | Saved, not sent for review (return 2). Tags: only Casual and Strategy offered. Cloud-save line reworded (2b task 3) |
+| P8 `[OWNER]` | Identity verification, payment profile | Core | ✓ | DONE | Payments profile 1699-1514-8521 (NL, individual); Android developer verification "Registered" (return 2) |
 
 ### 2b · Privacy and policy
 | ID | Requirement | Class | Needs | Status | Evidence / note |
 |---|---|---|---|---|---|
-| V1 ★ | Privacy policy matches data and SDKs; public; linked in app and listing | Core | E3 | DOING (E2) | Page live, linked in Menu. **Must be rechecked against app-content-answers.md** (AdMob location/IDs, feedback screenshot, purchase checks). Listing link pending (P7) |
-| V2 ★ `[OP]` | Data safety form from the inventory, incl. deletion | Core | ✓ | TODO | Answers ready: docs/store/app-content-answers.md. Earlier draft by the operator to be replaced |
-| V3 `[OP]` | Rating, audience, ads declaration, app access | Core | ✓ | TODO | Answers ready (same file) |
-| V4 ★ | Account deletion: in-app + web link; data really deleted | If: accounts | E3 | DOING (E1) | In-app path built, browser test passes (foundtest). **Not yet run on device against real Firebase**; web URL = privacy page |
+| V1 ★ | Privacy policy matches data and SDKs; public; linked in app and listing | Core | E3 | DONE (E3) | Updated 2026-11-29 to match app-content-answers.md (return 2); linked in Menu and in the saved listing |
+| V2 ★ `[OP]` | Data safety form from the inventory, incl. deletion | Core | ✓ | DONE | Saved from app-content-answers.md; delete URL https://z2six.dev/en/apps/necro-imperium/privacy#delete. Goes for review with the first reviewed release |
+| V3 `[OP]` | Rating, audience, ads declaration, app access | Core | ✓ | DONE | All saved. Rating IARC 16+ / PEGI 16 / ESRB E10+ / USK 12; resubmission with "defenceless characters: No" requested (2b task 2) |
+| V4 ★ | Account deletion: in-app + web link; data really deleted | If: accounts | E3 | DOING (E1) | Web URL live (#delete). In-app path browser-tested. Device run against real Firebase pending (DEVICE_TEST.md step 10 + operator check) |
 | V5 ★ | Consent before analytics/ad IDs in EEA/UK/CH; changeable | If: ads/analytics | E3 | DOING (E0) | UMP before ad load; analytics consent mirrors it; Menu entry. **Not observed on device with an EEA test geography** |
-| V6 `[OWNER]` | Trader declaration, public contact | If: EU earnings | ✓ | TODO | Owner decision; operator can enter it |
+| V6 `[OWNER]` | Trader declaration, public contact | If: EU earnings | ✓ | DOING | Declared **Non-trader** (return 2). Selling in-app products as a business usually makes you a trader under EU rules. Owner to check before earning money |
 | V7 | US age-signal rules checked | If: US | ✓ | TODO | Recheck at Gate R (appendix A) |
 
 ### 2c · Ads
 | ID | Requirement | Class | Needs | Status | Evidence / note |
 |---|---|---|---|---|---|
-| D1 `[OP]` | AdMob app and units; linked to analytics | If: ads | ✓ | DOING | App and 4 units ✓. **AdMob ↔ Firebase link not confirmed** |
+| D1 `[OP]` | AdMob app and units; linked to analytics | If: ads | ✓ | BLOCKED (third party) | App + 4 units ✓. Firebase link greyed out until the AdMob app is linked to a published listing; AdMob app "requires review / limited ad serving" |
 | D2 | SDK; test IDs in debug, real only in release | If: ads | E2 | DOING (E1) | build.gradle flavors; adtest.mjs. Device observation of dev test ads pending |
 | D3 ★ | Rewarded: complete, cancel, no fill, error, backgrounded; reward once | If: rewarded | E3 | DOING (E1) | adtest.mjs covers the JS side. **Device run with Google test ads needed** |
 | D4 | Caps from the economy; remotely tunable | If: ads | E2 | DONE (E1) | AD_LIMITS + Remote Config `ad_limits` (bounds tested) |
-| D5 `[OP]` | app-ads.txt published and matched | If: ads | E3 | TODO | Line: `google.com, pub-4518521739084425, DIRECT, f08c47fec0942fa0` at https://z2six.dev/app-ads.txt; developer website in the listing must be z2six.dev |
+| D5 `[OP]` | app-ads.txt published and matched | If: ads | E3 | DOING | https://z2six.dev/app-ads.txt live (200). AdMob crawl pending until the listing is live |
 | D6 | Impressions and revenue per placement in analytics | If: ads | E3 | TODO | Needs the AdMob ↔ Firebase link (D1) |
 | D7 | Other formats | If: used | E2 | N/A (rewarded only; no banners or interstitials) | |
 
 ### 2d · Purchases
 | ID | Requirement | Class | Needs | Status | Evidence / note |
 |---|---|---|---|---|---|
-| B1 `[OP]` | Products created; licence testers | If: purchases | ✓ | DOING | 4 products active ✓. **Licence testers not confirmed** |
+| B1 `[OP]` | Products created; licence testers | If: purchases | ✓ | DONE | 4 products active; owner's account on the licence-tester list, RESPOND_NORMALLY (return 2) |
 | B2 ★ | Licence-tester purchase: success, pending, cancel, decline; granted once; survives restart | If: purchases | E3 | DOING (E1) | billtest.mjs + test.ts. **Device run with a licence tester needed** (test cards, no money) |
 | B3 ★ | Every purchase acknowledged | If: purchases | E3 | DOING (E0) | Billing.java acknowledges. Proof = order shows "acknowledged" in the Order management / verify response |
-| B4 ★ | Server-side verification; reuse rejected; server grants | If: purchases with value | E3 | DOING (E3 partial) | Route live (operator: made-up token → 404). Client fails closed (0.10.2, test.ts). **Token reuse across accounts: operator to confirm the backend stores tokens and rejects reuse** |
+| B4 ★ | Server-side verification; reuse rejected; server grants | If: purchases with value | E3 | DOING (E3 backend) | Backend: token bound to the first signed-in uid; another uid → 409 token_already_used, live-tested by the operator (Worker ead8c984). Client: fail closed (0.10.2), 409 → "linked to another account", no grant, no retry (0.10.3, test.ts). Device purchase pending |
 | B5 ★ | Refund removes the entitlement | If: purchases | E3 | DOING (E1) | `/voided` → `revokeEntitlement` (test.ts, foundtest). Device + console refund of a licence-tester order needed |
 | B6 | Restore after reinstall | If: purchases | E3 | DOING (E1) | Restore on start + button. Device run needed |
 | B7 | Catalogue is data; priced through the simulator | If: purchases | E1 | DONE (E1) | content/store.ts; simulator invariant "no product halves progress" |
@@ -122,11 +122,11 @@ Honesty note: this project started before the process docs existed. Rows marked 
 |---|---|---|---|---|---|
 | M1 `[OP]` | Analytics project, config file | If: commercial | ✓ | DONE | Firebase necro-imperium, GA4 566179385, google-services.json for both flavors |
 | M2 | Events arrive with version/cohort; funnel visible | If: commercial | E3 | TODO | Needs a DebugView check (trip 2) |
-| M3 | Forced test crash appears with readable stack; alert | If: commercial | E3 | TODO | **No test-crash trigger yet**: add to the dev menu (next build) or use a JS error report; alert config by the operator |
+| M3 | Forced test crash appears with readable stack; alert | If: commercial | E3 | DOING (E0) | Alerts configured for prod and DEV (return 2). Dev-menu "force native crash" in 0.10.3; device run pending (DEVICE_TEST.md D5) |
 | M4 | In-app feedback arrives in the dashboard | If: dashboard | E3 | DONE (E3) | Report sent from the dev build reached the hub earlier (thread); recheck in trip 2 |
 | M5 | Telemetry to the owner's backend; app works when it is down | If: backend | E3 | N/A (no telemetry to the studio backend; Firebase only) | |
 | M6 | Remote config validated, cached, defaults, outage | If: live tuning | E3 | DOING (E1) | applyConfig bounds tested; Firebase caches; defaults built in. Console-side fetch on device not observed |
-| M7 ★ | Backend: per-app key, rate limit, validation, cost cap, alerts | If: server | E3 | DOING | Per-app key ✓, rate limit on reports ✓ (hub spec). Verify/voided rate limits, cost cap and alerts: operator to confirm |
+| M7 ★ | Backend: per-app key, rate limit, validation, cost cap, alerts | If: server | E3 | DOING | Per-app key ✓; verify 60 per 10 min per IP; reuse rejected. **No alerts** (Workers logs only); cost cap = Workers free limit 100k requests/day. Alerts still needed |
 | M8 ★ | No secrets in repo/client/logs; debug absent from release | Core | E1 | DONE (E1) | scan-secrets + verify-prod in verify (0.10.2). Hub key ships in the client by design (identifies the app only). **Older zips 0.2.0–0.10.1 in project files contain the old keystore and password** (private storage; recorded risk) |
 
 ### 2f · Identity and data
@@ -134,7 +134,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 |---|---|---|---|---|---|
 | S1 | Sign-in, sign-out, recovery; data per user | If: accounts | E3 | DOING (E2) | Email and Google sign-in worked on device earlier; Play Games silent sign-in on a Play-installed build not yet observed; Firestore rules per uid ✓ |
 | S2 ★ | Cloud save: reinstall, second device, conflict, offline, upgrade | If: cloud save | E3 | DOING (E1) | Conflict prompt and upload are browser-tested. Device matrix still needed |
-| S3 `[OP]` | Play Games project; achievements | If: PGS | E3 | DOING | Project + credentials ✓ (APP_ID 107840599257); **app-signing SHA-1 credential and publishing the PGS config not confirmed**; no achievements (not in scope) |
+| S3 `[OP]` | Play Games project; achievements | If: PGS | E3 | DONE (console) | Credentials for upload, app-signing and previous key; config published 2026-11-29 19:10 UTC; OAuth consent screen In production. Device sign-in pending. No achievements (not in scope) |
 | S4 | Push/notifications | If: push | E3 | DOING (E1) | Local reminders only (no server push). Device delivery not observed |
 | S5 | Report/block/moderation | If: UGC | E2 | N/A (no user-to-user content) | |
 
@@ -154,7 +154,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 | Trip | When | Developer supplies | Operator does and returns | Request sent | Return received |
 |---|---|---|---|---|---|
 | 1 · Setup | Start of Phase 2 | (done in four unplanned rounds, see below) | Play app, Firebase, PGS, AdMob, products, hub, verify routes, Remote Config, GA4 | 2026-11-28/29 | 2026-11-29 |
-| 2 · Verify + gaps | Now (0.10.2) | OPERATOR_REQUEST_2.md with test script | Listing draft, app content, closed test, app-ads.txt, licence testers, links, console evidence | 2026-11-29 | |
+| 2 · Verify + gaps | Now (0.10.2) | OPERATOR_REQUEST_2.md with test script | Listing draft, app content, closed test, app-ads.txt, licence testers, links, console evidence | 2026-11-29 | Part 1: 2026-11-29 (update 2). Part 2: waiting on the device log. Follow-up: OPERATOR_REQUEST_2b.md |
 | 3 · Release | Gate R | | | | |
 
 Unplanned trips
@@ -204,7 +204,9 @@ All rows TODO. Notes: L4 (one real production purchase by the owner, refunded) a
 | Play Games APP_ID | 107840599257 | | setup report |
 | Backend | https://api.z2six.dev: /v1/reports, /v1/purchases/verify, /v1/purchases/voided; app slug necro-imperium | | operator |
 | Internal testing opt-in | https://play.google.com/apps/internaltest/4701603062133312848 | | operator |
-| Secret locations (names only) | hub key: C:\Programming\GPOperator\.secrets\hub-app-keys\necro-imperium.txt · upload keystore: C:\Programming\NecroImperium\secrets\upload.keystore · passwords: android\local.properties | PC | |
+| Upload/API service account | studio-operator@z2six-play-studio.iam.gserviceaccount.com (account Admin; broader than needed, recorded) | | return 2 |
+| Previous signing key SHA-1 | 47:86:1E:32:5F:65:7E:19:96:3D:41:CF:8B:CD:49:19:2A:D2:5D:A6 (registered in Firebase and PGS) | | return 2 |
+| Secret locations (names only) | play-verify key: C:\Programming\GPOperator\.secrets\play-verify-necro.json · hub key: C:\Programming\GPOperator\.secrets\hub-app-keys\necro-imperium.txt · upload keystore: C:\Programming\NecroImperium\secrets\upload.keystore · passwords: android\local.properties | PC | |
 
 ## Waivers and exceptions
 | Date | Row | What was waived or changed | Reason | Decided by |

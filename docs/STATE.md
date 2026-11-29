@@ -1,4 +1,4 @@
-# State (rewritten each session) · 2026-11-29 · source 0.10.2 (versionCode 13)
+# State (rewritten each session) · 2026-11-29 · source 0.10.3 (versionCode 14)
 
 **Stage:** 2 · Foundation, in progress. Gate 2 is **not ready** (rows below). Process docs adopted today; checklist tailored with retro entries.
 
@@ -12,8 +12,8 @@
 - Operator trip 2: `docs/OPERATOR_REQUEST_2.md`.
 
 ## Next three actions
-1. Owner uploads 0.10.2 to internal testing and runs the device test script (OPERATOR_REQUEST_2 §B) with a licence tester.
-2. Integrate the operator's return; update the checklist evidence to E3 where the console confirms it.
+1. Operator: OPERATOR_REQUEST_2b (upload 0.10.3, rating resubmit, wording, production-access check).
+2. Owner: docs/DEVICE_TEST.md on the phone, then paste the log to the operator (trip 2 Part 2) → E3 evidence for P4, P5, B2–B6, D3, M2, M3, S1, S2, V4, V5.
 3. Balance pass proposal for the owner: pacing misses in ECONOMY.md §3 (first succession on day 1). This must be fixed before a market test.
 
 ## Known defects and risks
@@ -26,7 +26,7 @@
 
 ## Owner queue (only the owner can do these)
 1. Install from the internal-testing opt-in link and run the short device test script (about 30 min) → P4, P5, B2–B6, D3, S1, S2, V4, V5.
-2. Closed test: if the Play account is a **personal account created after 13 Nov 2023**, recruit ≥ 12 testers (Google accounts) who opt in and stay for 14 days. This is the longest clock: start it now.
+2. Closed test: you chose none for now. The account is **Personal**. If Play shows the production-access requirement (request 2b task 4), there's no production release or market test without 12 testers for 14 days.
 3. Confirm: tier M; target audience 16+; contact email for the listing; countries; whether to fix pacing before or after a market test.
 4. Create a private GitHub repository for the source (optional but recommended) and tell me its name.
 5. Decide on the commercial levers (ECONOMY.md §2) before any ad spend.
