@@ -4,12 +4,11 @@
 
 ## Verified now
 - `npm run verify` → VERIFY: OK (26 unit tests, simulator smoke, prod leak check, secret scan).
-- Play: app live on internal testing at 0.9.0 (vc 10); 0.10.1 (vc 12) built; 0.10.2 (vc 13) is the next upload. Products active; App Signing on.
+- Play: app live on internal testing at 0.9.0 (vc 10); 0.10.1 (vc 12) built; 0.10.2 (vc 13) built with `tools\release.ps1` and checked (signer, package, targetSdk 36, no native code, AD_ID present) in `C:\Programming\NecroImperium\alpha\apk-0.10.2\`; next upload. Products active; App Signing on.
 - Backend purchase verify route live (operator: made-up token → 404). Client now fails closed.
 - Firebase Analytics, Crashlytics and Remote Config in the build, with config files from the operator.
 
 ## In progress
-- 0.10.2 build on the PC (`tools\release.ps1`, first run).
 - Operator trip 2: `docs/OPERATOR_REQUEST_2.md`.
 
 ## Next three actions

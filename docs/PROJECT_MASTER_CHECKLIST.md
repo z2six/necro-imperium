@@ -75,8 +75,8 @@ Honesty note: this project started before the process docs existed. Rows marked 
 ### 2a · Distribution
 | ID | Requirement | Class | Needs | Status | Evidence / note |
 |---|---|---|---|---|---|
-| P1 ★ | Target API, billing version, 16 KB pages | Core | E1 | DONE (E1) | targetSdk 36, Billing 8.0.0 (0.9.0 accepted by Play). No own native code. **16 KB: confirm Play Console shows no 16 KB warning for vc 13** (operator, trip 2) |
-| P2 | One command builds a signed bundle; key outside the repo | Core | E2 | DOING (E0) | `tools/release.ps1` written; first run is the 0.10.2 build. Key moved to `C:\Programming\NecroImperium\secrets\` in 0.10.2. Upload to the track needs the service account (operator task) |
+| P1 ★ | Target API, billing version, 16 KB pages | Core | E1 | DONE (E1) | 0.10.2 vc 13 (2026-11-29, PC build): targetSdk 36 (aapt2), Billing 8.0.0, **no .so files in APK or AAB**, so 16 KB doesn't apply; zipalign -P 16 passes |
+| P2 | One command builds a signed bundle; key outside the repo | Core | E2 | DONE (E2) | `tools\release.ps1` on the PC, 2026-11-29: verify OK → Gradle → apk-0.10.2 (AAB 7.3 MB), signer SHA-1 29:66:…:5A, package and vc checked. Key in `C:\Programming\NecroImperium\secrets\`. Upload to the track is the next step (service account, operator task 8). PC note: system PATH is ~17,500 chars; the build ran from a shortened PATH |
 | P3 `[OP]` | Play app, App Signing, fingerprints | Core | E3 | DONE (E3) | App 4972979032999638756; app-signing SHA-1 2F:4B:0D:…:EF:09 (operator FYI) |
 | P4 `[OP]` | Build installed from a Play test track on a device | Core | E3 | TODO | 0.9.0 is live on internal testing; **owner to install from the opt-in link and confirm** |
 | P5 ★ | Update over the previous build keeps save and entitlements | Core | E3 | TODO | Test script in OPERATOR_REQUEST_2 / Owner queue: install vc 12 from Play, play, then update to vc 13 from Play |
