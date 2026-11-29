@@ -1,0 +1,543 @@
+// Deterministic auto-battle simulation. Pure logic: no DOM, no rendering. Runs headless for offline/dev time skips.
+import { GameState } from './state';
+import { UNIT, UNITS, ENEMY, EnemyDef, REGIONS, SpellId, SPELLS, WAVES_PER_REGION, UnitDef } from './content';
+import { Mods, gwOf, enemyHpMult, enemyDmgMult, rewardMult, unitStats, awayCount, lvlMult } from './mods';
+import { Rng } from './rng';
+
+// the necromancer stands on the summoning circle in front of the crypt (crypt face at x≈86)
+export const F = { CRYPT_X: 84, NECRO_X: 104, HOLD_X: 182, ADV_X: 270, SPAWN_X: 500, MARCH_X: 312, Y0: 366, Y1: 460, CIRCLE_X: 104, CIRCLE_Y: 452 };
+
+export interface Ent {
+  id: number; side: 0 | 1; key: string; sprite: string;
+  x: number; y: number; px: number; py: number; homeX: number; homeY: number;
+  hp: number; maxHp: number; dmg: number; period: number; range: number; speed: number;
+  armor: number; evade: number; magic: boolean; holy: number; t: number; target: number;
+  state: 'walk' | 'atk' | 'idle' | 'dead'; animT: number; atkT: number; flash: number;
+  poison: number; poisonT: number; slow: number; life: number; boss: boolean; float: boolean;
+  role: string; kind: string; temp: boolean; taunt: boolean; splash: number; pierce: number; lifesteal: number;
+  heal: number; aura: number; explode: number; rangedResist: number; gold: number; souls: number; corpse: number; deadT: number; enraged: boolean;
+  rise?: number; riseMax?: number; // seconds left climbing out of the grave (units only)
+}
+export interface Proj { x: number; y: number; tid: number; side: 0 | 1; dmg: number; kind: string; spd: number; magic: boolean; holy: number; splash: number; src: number; life: number }
+export interface Corpse { x: number; y: number; t: number; sprite: string; flip: boolean }
+export interface Ev { t: string; x?: number; y?: number; v?: number; s?: string; crit?: boolean; side?: number; id?: number; r?: number; big?: boolean }
+export interface Zone { kind: 'plague' | 'wall'; x: number; y: number; r: number; t: number; dps: number; hp: number; maxHp: number }
+
+export class Battle {
+  units: Ent[] = []; foes: Ent[] = []; projs: Proj[] = []; corpses: Corpse[] = []; zones: Zone[] = [];
+  events: Ev[] = []; respawn: { key: string; t: number }[] = [];
+  cd: Record<SpellId, number> = { raise: 2, burst: 4, wall: 6, plague: 6 };
+  queue: string[] = []; spawnT = 0; waveT = 0; waveGw = 0; bossWave = false; bossId = ''; bossT = 0; clearT = 0; waveActive = false;
+  crypt = { hp: 1, max: 1 }; necroT = 0; necroCast = 0; nid = 1; time = 0; burstT = 0;
+  acc = { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kills: 0, waves: 0, t: 0 };
+  rng: Rng; headless = false; engaged = new Map<number, number>();
+
+  constructor(public st: GameState, public m: Mods, seed = 1) { this.rng = new Rng(seed); this.resetCrypt(); this.startWave(); }
+
+  get region() { return REGIONS[this.st.region]; }
+  resetCrypt() { this.crypt.max = 400 * this.m.cryptHp; this.crypt.hp = this.crypt.max; }
+  emit(e: Ev) { if (!this.headless) this.events.push(e); }
+
+  // ----------------------------------------------------------------- army management
+  desired(id: string) { return Math.max(0, (this.st.units[id]?.n ?? 0) - awayCount(this.st, id)); }
+  syncArmy() {
+    for (const u of UNITS) {
+      const want = this.desired(u.id);
+      const have = this.units.filter(e => e.key === u.id && !e.temp).length + this.respawn.filter(r => r.key === u.id).length;
+      for (let i = have; i < want; i++) this.respawn.push({ key: u.id, t: this.units.length < 4 ? 0 : .4 + i * .15 });
+      if (have > want) {
+        let extra = have - want;
+        this.respawn = this.respawn.filter(r => { if (extra > 0 && r.key === u.id) { extra--; return false; } return true; });
+        for (const e of this.units) if (extra > 0 && e.key === u.id && !e.temp) { e.state = 'dead'; e.hp = 0; extra--; }
+        this.units = this.units.filter(e => e.state !== 'dead');
+      }
+    }
+  }
+  refreshStats() {
+    for (const e of this.units) {
+      const u = UNIT[e.key]; if (!u) continue;
+      const s = unitStats(this.st, this.m, u);
+      const f = e.hp / e.maxHp; e.maxHp = s.hp; e.hp = s.hp * f; e.dmg = s.dmg; e.period = s.period;
+      e.evade = (u.evade ?? 0) + this.m.evade[u.family];
+    }
+    const f = this.crypt.hp / this.crypt.max; this.crypt.max = 400 * this.m.cryptHp; this.crypt.hp = this.crypt.max * f;
+  }
+  spawnUnit(u: UnitDef, temp = false, x?: number, y?: number) {
+    const s = unitStats(this.st, this.m, u);
+    const idx = this.units.length;
+    const role = u.role;
+    // loose formation: files of 6 across the lanes, ranks stepping back toward the crypt
+    const same = this.units.filter(o => o.role === role && !o.temp).length;
+    const slot = same % 6, rank = Math.floor(same / 6);
+    const front = role === 'melee' ? F.HOLD_X + (u.taunt ? 8 : 0) : role === 'ranged' ? 150 : 128;
+    const hx = front - rank * (role === 'melee' ? 13 : 10) - (slot % 2) * 5 + this.rng.next() * 4;
+    const hy = F.Y0 + 8 + slot * (F.Y1 - F.Y0 - 16) / 5 + (rank % 2) * 7 + this.rng.next() * 3;
+    void idx;
+    const e: Ent = {
+      id: this.nid++, side: 0, key: u.id, sprite: u.sprite, x: x ?? hx, y: y ?? hy, px: 0, py: 0, homeX: hx, homeY: hy,
+      hp: s.hp, maxHp: s.hp, dmg: s.dmg, period: s.period, range: u.range, speed: u.speed, armor: u.armor ?? 0, evade: (u.evade ?? 0) + this.m.evade[u.family],
+      magic: !!u.magic, holy: 0, t: this.rng.next() * s.period, target: -1, state: 'walk', animT: 0, atkT: 0, flash: 0, poison: 0, poisonT: 0, slow: 0,
+      life: temp ? 25 : 1e9, boss: false, float: !!u.float, role, kind: u.family, temp, taunt: !!u.taunt, splash: u.splash ?? 0, pierce: u.pierce ?? 0,
+      lifesteal: (u.lifesteal ?? 0) + (u.family === 'flesh' ? this.m.fleshSteal : 0), heal: u.heal ?? 0, aura: u.aura ?? 0, explode: 0, rangedResist: 0,
+      gold: 0, souls: 0, corpse: 0, deadT: 0, enraged: false,
+    };
+    e.px = e.x; e.py = e.y;
+    // every undead claws its way out of the ground (spirits fade in) before it can act
+    e.rise = e.riseMax = u.float ? .6 : .9; e.state = 'idle';
+    this.units.push(e);
+    this.emit({ t: 'summon', x: e.x, y: e.y, s: u.id, big: !!u.float });
+    return e;
+  }
+
+  // ----------------------------------------------------------------- waves
+  startWave() {
+    const st = this.st, reg = this.region, w = st.wave;
+    this.waveGw = gwOf(st.region, w);
+    const inRegion = ((w - 1) % WAVES_PER_REGION) + 1;
+    this.bossWave = w === 15 || w === 30;
+    const avail = reg.pool.filter((_, i) => inRegion >= i * 4 + 1 || w > 30);
+    let n = Math.min(22, 5 + Math.floor(inRegion * .4) + st.region * 2 + (w > 30 ? Math.floor((w - 30) / 5) : 0));
+    const q: string[] = [];
+    if (this.bossWave) {
+      this.bossId = w === 15 ? reg.midBoss : reg.boss;
+      n = Math.ceil(n * .5);
+    } else this.bossId = '';
+    for (let i = 0; i < n; i++) {
+      // heavier types appear more often later in the region
+      const k = Math.min(avail.length - 1, Math.floor(Math.pow(this.rng.next(), 1.4 - Math.min(.8, inRegion / 40)) * avail.length));
+      q.push(avail[k]);
+    }
+    if (this.bossId) q.splice(Math.min(2, q.length), 0, this.bossId);
+    this.queue = q; this.waveT = 0; this.spawnT = 1; this.bossT = 75; this.waveActive = true;
+    this.emit({ t: 'wave', v: w, big: this.bossWave, s: this.bossId });
+  }
+  spawnFoe(id: string) {
+    const d = ENEMY[id]; const gw = this.waveGw;
+    const hpM = enemyHpMult(gw) * (d.boss ? 1 : 1); const dmM = enemyDmgMult(gw);
+    const rw = rewardMult(gw);
+    const y = d.boss ? (F.Y0 + F.Y1) / 2 + 10 : F.Y0 + 4 + this.rng.next() * (F.Y1 - F.Y0 - 4);
+    const e: Ent = {
+      id: this.nid++, side: 1, key: id, sprite: d.sprite, x: F.SPAWN_X + this.rng.next() * 30, y, px: 0, py: 0, homeX: 0, homeY: y,
+      hp: d.hp * hpM, maxHp: d.hp * hpM, dmg: d.dmg * dmM, period: d.period, range: d.range, speed: d.speed, armor: d.armor ?? 0, evade: 0,
+      magic: d.kind === 'holy', holy: d.holy ?? 0, t: this.rng.next() * d.period, target: -1, state: 'walk', animT: this.rng.next(), atkT: 0, flash: 0,
+      poison: 0, poisonT: 0, slow: 0, life: 1e9, boss: !!d.boss, float: false, role: d.range > 40 ? 'ranged' : 'melee', kind: d.kind, temp: false, taunt: false,
+      splash: d.boss ? .6 : 0, pierce: 0, lifesteal: 0, heal: d.heal ?? 0, aura: d.aura ?? 0, explode: d.explode ?? 0, rangedResist: d.rangedResist ?? 0,
+      gold: d.gold * rw, souls: d.souls * rw, corpse: d.corpse, deadT: 0, enraged: false,
+    };
+    e.px = e.x; e.py = e.y;
+    this.foes.push(e);
+    if (d.boss) this.emit({ t: 'boss', s: id, x: e.x, y: e.y });
+  }
+
+  // ----------------------------------------------------------------- combat helpers
+  findEnt(id: number) { return this.units.find(e => e.id === id) ?? this.foes.find(e => e.id === id); }
+  dist(a: Ent, b: { x: number; y: number }) { const dx = a.x - b.x, dy = (a.y - b.y) * 1.6; return Math.sqrt(dx * dx + dy * dy); }
+  damage(src: Ent | null, tgt: Ent, dmg: number, o: { magic?: boolean; holy?: number; ranged?: boolean; spell?: boolean } = {}) {
+    if (tgt.state === 'dead') return 0;
+    let d = dmg; let crit = false;
+    if (tgt.side === 0) {
+      if (!o.magic && tgt.evade > 0 && this.rng.next() < tgt.evade) { this.emit({ t: 'miss', x: tgt.x, y: tgt.y - 30 }); return 0; }
+      if (o.holy) d *= 1 + o.holy * (tgt.kind === 'spirit' ? 1.5 : 1) * (1 - this.m.holyRes);
+      if (!o.magic) d *= 1 - tgt.armor;
+    } else {
+      if (!o.magic && !o.spell) d *= 1 - tgt.armor;
+      if (o.ranged && tgt.rangedResist) d *= 1 - tgt.rangedResist;
+      if (tgt.kind === 'beast') d *= 1 + this.m.vsBeast;
+      if (tgt.boss) d *= 1 + this.m.vsBoss;
+      if (src && src.side === 0 && this.rng.next() < .08) { d *= 2.2; crit = true; }
+    }
+    tgt.hp -= d; tgt.flash = .12;
+    if (src && src.lifesteal > 0) src.hp = Math.min(src.maxHp, src.hp + d * src.lifesteal);
+    this.emit({ t: 'hit', x: tgt.x, y: tgt.y - 24, v: d, crit, side: tgt.side, id: tgt.id });
+    if (tgt.hp <= 0) this.kill(tgt, src);
+    return d;
+  }
+  kill(e: Ent, src: Ent | null) {
+    e.state = 'dead'; e.hp = 0; e.deadT = 0;
+    if (e.side === 0) {
+      this.st.stats.deaths++;
+      if (!e.temp) this.respawn.push({ key: e.key, t: this.m.respawn });
+      this.emit({ t: 'udeath', x: e.x, y: e.y, s: e.sprite });
+      return;
+    }
+    // loot
+    const st = this.st, m = this.m;
+    const soulMul = m.souls * (this.burstT > 0 ? 1.5 : 1);
+    const gold = e.gold * m.gold, souls = e.souls * soulMul;
+    let soulsKept = souls;
+    if (st.refine && (st.structs.well ?? 0) > 0) {
+      const div = souls * .3; soulsKept -= div;
+      const ess = div / (60 * rewardMult(this.waveGw)) * m.refine;
+      st.res.essence += ess; this.acc.essence += ess;
+    }
+    st.res.gold += gold; st.res.souls += soulsKept; this.acc.gold += gold; this.acc.souls += soulsKept; this.acc.kills++;
+    st.stats.kills++; st.codex.kills[e.key] = (st.codex.kills[e.key] ?? 0) + 1;
+    this.emit({ t: 'fdeath', x: e.x, y: e.y, s: e.sprite, v: soulsKept, big: e.boss });
+    const chance = e.corpse * m.corpseChance * (e.kind === 'beast' && m.vsBeast > 0 ? 9 : 1);
+    if (this.rng.next() < chance) this.corpses.push({ x: e.x, y: e.y, t: 0, sprite: e.sprite, flip: true });
+    if (e.boss) this.bossKilled(e);
+  }
+  bossKilled(e: Ent) {
+    const st = this.st; const d = ENEMY[e.key];
+    const first = !st.codex.bosses[e.key];
+    st.codex.bosses[e.key] = (st.codex.bosses[e.key] ?? 0) + 1;
+    const ess = 3 + st.region * 5 + (first ? 5 : 0);
+    const shards = Math.round((2 + st.region * 2) * this.m.shards);
+    st.res.essence += ess; st.res.shards += shards; this.acc.essence += ess;
+    let relic = '';
+    const sig = Object.values(RELIC_SOURCES).find(r => r.source === e.key);
+    if (sig && !st.relics.owned[sig.id]) { st.relics.owned[sig.id] = 1; relic = sig.id; }
+    else if (this.rng.next() < .25) relic = grantRandomRelic(st, this.rng);
+    this.emit({ t: 'bosskill', s: e.key, v: ess, r: shards, id: relic ? 1 : 0, big: first });
+    if (relic) this.emit({ t: 'relic', s: relic });
+    void d;
+  }
+
+  // ----------------------------------------------------------------- spells
+  castable(id: SpellId) {
+    const sp = SPELLS.find(s => s.id === id)!;
+    if (this.st.maxGw < sp.unlockGw) return false;
+    if (this.cd[id] > 0) return false;
+    if (id === 'raise' && this.st.res.corpses < 1) return false;
+    return true;
+  }
+  densest(r: number) {
+    let best: Ent | null = null, bn = -1;
+    for (const a of this.foes) {
+      if (a.state === 'dead' || a.x > F.MARCH_X) continue;
+      let n = a.boss ? 3 : 0;
+      for (const b of this.foes) if (b.state !== 'dead' && this.dist(a, b) < r) n++;
+      if (n > bn) { bn = n; best = a; }
+    }
+    return { e: best, n: bn };
+  }
+  cast(id: SpellId) {
+    if (!this.castable(id)) return false;
+    const sp = SPELLS.find(s => s.id === id)!; const m = this.m; const st = this.st;
+    const power = this.necroPower() * m.spell;
+    if (id === 'raise') {
+      const n = Math.min(Math.floor(st.res.corpses), 3 + m.raiseExtra);
+      st.res.corpses -= n;
+      for (let i = 0; i < n; i++) {
+        const e = this.spawnUnit(UNIT.thrall, true, F.HOLD_X - 30 + this.rng.next() * 40, F.Y0 + 10 + this.rng.next() * (F.Y1 - F.Y0 - 20));
+        e.homeX = F.HOLD_X + 10 + this.rng.next() * 20;
+      }
+      st.stats.raised += n;
+      this.emit({ t: 'spell', s: id, x: F.HOLD_X, y: (F.Y0 + F.Y1) / 2, v: n });
+    } else if (id === 'burst') {
+      const { e } = this.densest(40);
+      if (!e) return false;
+      const r = 38 * m.burstR;
+      this.burstT = .4;
+      this.emit({ t: 'spell', s: id, x: e.x, y: e.y, r });
+      for (const f of [...this.foes]) if (f.state !== 'dead' && this.dist(f, e) < r) this.damage(null, f, power * 7 * m.burst, { magic: true, spell: true });
+    } else if (id === 'wall') {
+      const front = Math.max(F.HOLD_X + 24, ...this.units.filter(u => u.role === 'melee').map(u => u.x + 16));
+      const x = Math.min(F.ADV_X, front);
+      this.zones.push({ kind: 'wall', x, y: (F.Y0 + F.Y1) / 2, r: 0, t: m.wallDur, dps: 0, hp: this.crypt.max * .5 * m.wallHp, maxHp: this.crypt.max * .5 * m.wallHp });
+      this.emit({ t: 'spell', s: id, x, y: (F.Y0 + F.Y1) / 2 });
+    } else if (id === 'plague') {
+      const { e } = this.densest(44);
+      if (!e) return false;
+      this.zones.push({ kind: 'plague', x: e.x, y: e.y, r: 44, t: 7, dps: power * 1.4 * m.poison, hp: 0, maxHp: 0 });
+      this.emit({ t: 'spell', s: id, x: e.x, y: e.y, r: 44 });
+    }
+    this.cd[id] = sp.cd; st.stats.spells++;
+    return true;
+  }
+  necroPower() {
+    let lv = 0, n = 0;
+    for (const u of UNITS) { const s = this.st.units[u.id]; if (s.n > 0) { lv += s.lvl * s.n; n += s.n; } }
+    const avg = n ? lv / n : 1;
+    return 7 * lvlMult(avg) * this.m.dmgAll * this.m.necro;
+  }
+  autoCast() {
+    const live = this.foes.filter(f => f.state !== 'dead' && f.x < F.MARCH_X);
+    if (!live.length) return;
+    const boss = live.some(f => f.boss);
+    if (this.castable('raise') && (live.length >= 3 || boss)) this.cast('raise');
+    if (this.castable('burst') && (this.densest(40).n >= 3 || boss)) this.cast('burst');
+    if (this.castable('wall') && (live.some(f => f.x < F.HOLD_X + 20) || boss)) this.cast('wall');
+    if (this.castable('plague') && (this.densest(44).n >= 4 || boss)) this.cast('plague');
+  }
+
+  // ----------------------------------------------------------------- main step
+  step(dt: number) {
+    const st = this.st; this.time += dt; this.acc.t += dt;
+    for (const k of Object.keys(this.cd) as SpellId[]) this.cd[k] = Math.max(0, this.cd[k] - dt);
+    this.burstT = Math.max(0, this.burstT - dt);
+    // respawns
+    for (const r of this.respawn) r.t -= dt;
+    const ready = this.respawn.filter(r => r.t <= 0); this.respawn = this.respawn.filter(r => r.t > 0);
+    for (const r of ready) this.spawnUnit(UNIT[r.key]);
+    // spawn queue
+    if (this.waveActive && this.queue.length) {
+      this.spawnT -= dt;
+      if (this.spawnT <= 0) { this.spawnFoe(this.queue.shift()!); this.spawnT = .7 + this.rng.next() * .8; }
+    }
+    if (st.spellAuto && this.m.autoCast) this.autoCast();
+    const all = [this.units, this.foes];
+    // auras
+    let foeAura = 0; for (const f of this.foes) if (f.state !== 'dead' && f.aura) foeAura += f.aura;
+    let unitAura = 0; for (const u of this.units) if (u.state !== 'dead' && u.aura) unitAura += u.aura;
+    this.engaged.clear();
+    for (const u of this.units) if (u.target >= 0 && u.role === 'melee' && u.state !== 'dead') this.engaged.set(u.target, (this.engaged.get(u.target) ?? 0) + 1);
+    for (const side of all) for (const e of side) {
+      e.px = e.x; e.py = e.y; e.animT += dt; e.flash = Math.max(0, e.flash - dt);
+      if (e.state === 'dead') { e.deadT += dt; continue; }
+      if (e.poisonT > 0) { e.poisonT -= dt; this.dotDamage(e, e.poison * dt); if ((e.state as string) === 'dead') continue; }
+      if (e.temp) { e.life -= dt; if (e.life <= 0) { e.state = 'dead'; e.deadT = 0; this.emit({ t: 'crumble', x: e.x, y: e.y }); continue; } }
+      if (e.side === 0) this.stepUnit(e, dt, unitAura); else this.stepFoe(e, dt, foeAura);
+    }
+    // separation (cheap): nudge overlapping same-side bodies vertically
+    for (const side of all) for (let i = 0; i < side.length; i++) {
+      const a = side[i]; if (a.state === 'dead') continue;
+      for (let j = i + 1; j < side.length; j++) {
+        const b = side[j]; if (b.state === 'dead') continue;
+        const dx = a.x - b.x, dy = a.y - b.y;
+        if (Math.abs(dx) < 7 && Math.abs(dy) < 5) { const p = (5 - Math.abs(dy)) * .5 * dt * 8 * (dy >= 0 ? 1 : -1) || .5 * dt; a.y += p; b.y -= p; }
+      }
+      a.y = Math.max(F.Y0, Math.min(F.Y1, a.y));
+    }
+    this.stepProjs(dt); this.stepZones(dt); this.stepNecro(dt); this.stepCorpses(dt);
+    // crypt regen between fights
+    if (this.m.cryptRegen && !this.foes.some(f => f.state !== 'dead' && f.x < F.MARCH_X)) this.crypt.hp = Math.min(this.crypt.max, this.crypt.hp + this.crypt.max * .04 * dt);
+    // clean up
+    this.units = this.units.filter(e => !(e.state === 'dead' && e.deadT > .9));
+    this.foes = this.foes.filter(e => !(e.state === 'dead' && e.deadT > .9));
+    this.waveLogic(dt);
+    if (this.acc.t >= 5) this.flushRates();
+  }
+  dotDamage(e: Ent, d: number) { e.hp -= d; if (e.hp <= 0) this.kill(e, null); }
+
+  stepUnit(e: Ent, dt: number, aura: number) {
+    if (e.rise && e.rise > 0) { e.rise -= dt; e.state = 'idle'; return; }
+    // find target
+    let tgt = e.target >= 0 ? this.foes.find(f => f.id === e.target && f.state !== 'dead') : undefined;
+    const leash = e.role === 'melee' ? F.MARCH_X : F.HOLD_X + 60;
+    if (!tgt || tgt.x > leash + 30 || this.rng.next() < dt * .5) {
+      let best: Ent | undefined, bd = 1e9;
+      for (const f of this.foes) {
+        if (f.state === 'dead' || f.x > leash + (e.role === 'melee' ? 0 : e.range)) continue;
+        // spread out: crowded targets look less attractive, so the horde fans across the enemy line
+        const d = this.dist(e, f) + (f.boss ? -10 : 0) + (e.role === 'melee' ? (this.engaged.get(f.id) ?? 0) * 9 : 0);
+        if (d < bd) { bd = d; best = f; }
+      }
+      tgt = best; e.target = tgt ? tgt.id : -1;
+    }
+    if (e.heal) { // support: heal the most wounded ally in range on cooldown, else attack
+      e.t -= dt;
+      if (e.t <= 0) {
+        let w: Ent | undefined, wf = .85;
+        for (const u of this.units) if (u.state !== 'dead' && u !== e && u.hp / u.maxHp < wf && this.dist(e, u) < e.range) { wf = u.hp / u.maxHp; w = u; }
+        if (w) { const h = e.heal * lvlMult(this.st.units[e.key].lvl) * this.m.hpAll; w.hp = Math.min(w.maxHp, w.hp + h); e.t = e.period; e.atkT = .3; this.emit({ t: 'heal', x: w.x, y: w.y - 20, v: h }); return; }
+        e.t = .05;
+      }
+    }
+    if (tgt) {
+      // melee units form loose ranks around their target instead of stacking on one pixel
+      const slot = e.id % 4, lane = (e.id % 5) - 2;
+      const d = e.role === 'melee' && !tgt.boss ? (Math.abs(tgt.y - e.y) < 16 ? Math.max(0, Math.abs(tgt.x - e.x) - slot * 6) : 999) : this.dist(e, tgt);
+      if (d <= e.range + 6) {
+        e.state = 'atk'; e.t -= dt;
+        if (e.t <= 0) {
+          e.t = e.period; e.atkT = .25;
+          const dmg = e.dmg * (1 + aura);
+          if (e.role === 'melee') {
+            this.damage(e, tgt, dmg, { magic: e.magic });
+            if (e.splash) for (const f of this.foes) if (f !== tgt && f.state !== 'dead' && this.dist(tgt, f) < 18) this.damage(e, f, dmg * e.splash, { magic: e.magic });
+            if (e.pierce) { const behind = this.foes.find(f => f !== tgt && f.state !== 'dead' && f.x > tgt!.x && f.x - tgt!.x < 20 && Math.abs(f.y - tgt!.y) < 8); if (behind) this.damage(e, behind, dmg, {}); }
+            const u = UNIT[e.key]; if (u?.poison) { tgt.poison = dmg * u.poison * this.m.poison / 3; tgt.poisonT = 3; }
+            if (e.kind === 'spirit' && this.m.spiritSplash) for (const f of this.foes) if (f !== tgt && f.state !== 'dead' && this.dist(tgt, f) < 22) this.damage(e, f, dmg * this.m.spiritSplash, { magic: true });
+            this.emit({ t: 'swing', x: e.x + 10, y: e.y - 16, s: e.key });
+          } else {
+            this.projs.push({ x: e.x + 8, y: e.y - 20, tid: tgt.id, side: 0, dmg, kind: e.magic ? 'soul' : 'arrow', spd: 220, magic: e.magic, holy: 0, splash: e.kind === 'spirit' ? this.m.spiritSplash : 0, src: e.id, life: 2 });
+          }
+        }
+        return;
+      }
+      if (e.role === 'melee' || d > e.range) { this.move(e, tgt.x - (e.role === 'melee' ? 8 + (tgt.boss ? 0 : slot * 6) : e.range * .8), e.role === 'melee' ? Math.max(F.Y0, Math.min(F.Y1, tgt.y + lane * 5)) : tgt.y, dt); return; }
+    }
+    e.t = Math.max(e.t - dt, 0);
+    // return home
+    if (Math.abs(e.x - e.homeX) > 2 || Math.abs(e.y - e.homeY) > 2) this.move(e, e.homeX, e.homeY, dt * .7);
+    else e.state = 'idle';
+  }
+  move(e: Ent, tx: number, ty: number, dt: number) {
+    const dx = tx - e.x, dy = ty - e.y; const d = Math.hypot(dx, dy);
+    if (d < .5) { e.state = 'idle'; return; }
+    const sp = e.speed * (1 - e.slow) * dt;
+    e.x += dx / d * Math.min(sp, d); e.y += dy / d * Math.min(sp, d) * .6; e.state = 'walk';
+  }
+  stepFoe(e: Ent, dt: number, aura: number) {
+    const slow = this.m.slow;
+    e.slow = slow;
+    if (e.boss) { this.bossT -= dt; if (this.bossT <= 0 && !e.enraged) { e.enraged = true; e.dmg *= 2; e.period *= .7; this.emit({ t: 'enrage', x: e.x, y: e.y }); } }
+    if (e.heal) {
+      e.t -= dt;
+      if (e.t <= 0) {
+        let w: Ent | undefined, wf = .8;
+        for (const f of this.foes) if (f.state !== 'dead' && f !== e && f.hp / f.maxHp < wf && this.dist(e, f) < 70) { wf = f.hp / f.maxHp; w = f; }
+        if (w) { const h = e.heal * enemyDmgMult(this.waveGw) * (e.boss ? 3 : 1); w.hp = Math.min(w.maxHp, w.hp + h * 3); e.t = e.period * 1.5; this.emit({ t: 'eheal', x: w.x, y: w.y - 20 }); return; }
+        e.t = .05;
+      }
+    }
+    // marching in from the far approach is quick
+    if (e.x > F.MARCH_X) { e.x -= e.speed * 2.6 * dt; e.state = 'walk'; return; }
+    // wall blocks
+    const wall = this.zones.find(z => z.kind === 'wall' && z.hp > 0 && e.x > z.x - 4 && e.x < z.x + 14);
+    // pick target: taunters first, nearest
+    let best: Ent | undefined, bd = 1e9;
+    for (const u of this.units) {
+      if (u.state === 'dead') continue;
+      const d = this.dist(e, u) - (u.taunt ? 25 : 0);
+      if (d < bd) { bd = d; best = u; }
+    }
+    const reach = e.range + 6;
+    if (best && this.dist(e, best) <= reach && best.x < e.x + 12) {
+      if (e.explode) { this.explode(e); return; }
+      e.state = 'atk'; e.t -= dt;
+      if (e.t <= 0) {
+        e.t = e.period; e.atkT = .25;
+        const dmg = e.dmg * (1 + aura);
+        if (e.role === 'melee') {
+          this.damage(e, best, dmg, { magic: e.magic, holy: e.holy });
+          if (e.splash) for (const u of this.units) if (u !== best && u.state !== 'dead' && this.dist(best, u) < 22) this.damage(e, u, dmg * e.splash, { holy: e.holy });
+          this.emit({ t: 'eswing', x: e.x - 10, y: e.y - 16 });
+        } else this.projs.push({ x: e.x - 8, y: e.y - 22, tid: best.id, side: 1, dmg, kind: e.holy ? 'holy' : 'bolt', spd: 200, magic: !!e.holy, holy: e.holy, splash: e.boss ? .5 : 0, src: e.id, life: 2 });
+      }
+      return;
+    }
+    if (wall) {
+      e.state = 'atk'; e.t -= dt;
+      if (e.t <= 0) { e.t = e.period; e.atkT = .25; wall.hp -= e.dmg * (1 + aura); this.emit({ t: 'wallhit', x: wall.x, y: e.y - 12 }); }
+      return;
+    }
+    if (e.x <= F.CRYPT_X + e.range) {
+      if (e.explode) { this.explode(e); return; }
+      e.state = 'atk'; e.t -= dt;
+      if (e.t <= 0) { e.t = e.period; e.atkT = .25; this.crypt.hp -= e.dmg * (1 + aura) * (e.boss ? 1 : 1); this.emit({ t: 'crypthit', x: F.CRYPT_X, y: e.y - 20, v: e.dmg }); }
+      return;
+    }
+    // advance: drift toward lane, approach nearest undead if close
+    const ty = best && Math.abs(best.x - e.x) < 60 ? best.y : e.homeY;
+    this.move(e, e.x - 40, ty, dt);
+  }
+  explode(e: Ent) {
+    this.emit({ t: 'explode', x: e.x, y: e.y });
+    for (const u of this.units) if (u.state !== 'dead' && this.dist(e, u) < 26) this.damage(e, u, e.dmg * e.explode, {});
+    if (e.x <= F.CRYPT_X + 20) this.crypt.hp -= e.dmg * e.explode * .5;
+    e.state = 'dead'; e.hp = 0; e.deadT = 0; e.gold *= .5; e.souls *= .5; this.kill(e, null);
+  }
+  stepProjs(dt: number) {
+    for (const p of this.projs) {
+      p.life -= dt;
+      const t = this.findEnt(p.tid);
+      if (!t || t.state === 'dead') { p.life = 0; continue; }
+      const tx = t.x, ty = t.y - 18; const dx = tx - p.x, dy = ty - p.y; const d = Math.hypot(dx, dy);
+      const s = p.spd * dt;
+      if (d <= s + 2) {
+        p.life = 0;
+        const src = this.findEnt(p.src) ?? null;
+        this.damage(src, t, p.dmg, { magic: p.magic, holy: p.holy, ranged: true });
+        if (p.splash) { const arr = p.side === 0 ? this.foes : this.units; for (const o of arr) if (o !== t && o.state !== 'dead' && this.dist(t, o) < 22) this.damage(src, o, p.dmg * p.splash, { magic: true, holy: p.holy }); }
+        this.emit({ t: 'impact', x: tx, y: ty, s: p.kind });
+      } else { p.x += dx / d * s; p.y += dy / d * s; }
+    }
+    this.projs = this.projs.filter(p => p.life > 0);
+  }
+  stepZones(dt: number) {
+    for (const z of this.zones) {
+      z.t -= dt;
+      if (z.kind === 'plague') for (const f of this.foes) if (f.state !== 'dead' && this.dist(f, z) < z.r) this.dotDamage(f, z.dps * dt);
+      if (z.kind === 'wall' && z.hp <= 0) { z.t = 0; this.emit({ t: 'wallbreak', x: z.x, y: z.y }); }
+    }
+    this.zones = this.zones.filter(z => z.t > 0);
+  }
+  stepNecro(dt: number) {
+    this.necroT -= dt; this.necroCast = Math.max(0, this.necroCast - dt);
+    if (this.necroT > 0) return;
+    let best: Ent | undefined, bd = 1e9;
+    for (const f of this.foes) if (f.state !== 'dead' && f.x < F.MARCH_X) { const d = f.x; if (d < bd) { bd = d; best = f; } }
+    if (!best) { this.necroT = .2; return; }
+    this.necroT = 1.3; this.necroCast = .35;
+    this.projs.push({ x: F.NECRO_X + 14, y: F.CIRCLE_Y - 50, tid: best.id, side: 0, dmg: this.necroPower(), kind: 'soul', spd: 240, magic: true, holy: 0, splash: 0, src: -1, life: 2.5 });
+  }
+  stepCorpses(dt: number) {
+    const st = this.st, m = this.m;
+    for (const c of this.corpses) {
+      c.t += dt;
+      if (c.t > 1.6 && c.t - dt <= 1.6) {
+        const n = m.corpse; st.res.corpses += n; this.acc.corpses += n;
+        const b = m.bonesPerCorpse; st.res.bones += b; this.acc.bones += b;
+        this.emit({ t: 'harvest', x: c.x, y: c.y, v: n });
+      }
+    }
+    this.corpses = this.corpses.filter(c => c.t < 2.4);
+  }
+  waveLogic(dt: number) {
+    const st = this.st;
+    if (this.crypt.hp <= 0) { this.retreat('the crypt was breached'); return; }
+    if (this.bossWave && this.bossT <= -15) { this.retreat('the champion outlasted you'); return; }
+    if (!this.waveActive) return;
+    this.waveT += dt;
+    if (this.waveT > 80) for (const f of this.foes) if (f.role === 'ranged') { f.role = 'melee'; f.range = 12; }
+    const alive = this.foes.some(f => f.state !== 'dead');
+    if (!this.queue.length && !alive) {
+      this.clearT += dt;
+      if (this.clearT < (this.headless ? .2 : 1.2)) return;
+      this.clearT = 0;
+      const gw = this.waveGw;
+      if (gw + 1 > st.maxGw) st.maxGw = gw + 1;
+      if (st.maxGw > st.prestige.best) st.prestige.best = st.maxGw;
+      this.acc.waves++;
+      this.emit({ t: 'clear', v: st.wave });
+      const bonus = 6 * rewardMult(gw) * this.m.gold; st.res.gold += bonus; this.acc.gold += bonus;
+      if (!st.farming) {
+        if (st.wave === WAVES_PER_REGION && st.region < REGIONS.length - 1) {
+          st.region++; st.wave = 1; st.regionUnlocked = Math.max(st.regionUnlocked, st.region);
+          this.emit({ t: 'region', v: st.region });
+        } else st.wave++;
+      }
+      if (this.m.cryptRegen) this.crypt.hp = this.crypt.max;
+      else this.crypt.hp = Math.min(this.crypt.max, this.crypt.hp + this.crypt.max * .25);
+      this.startWave();
+    }
+  }
+  retreat(why: string) {
+    const st = this.st;
+    st.stats.retreats++;
+    for (const f of this.foes) { f.state = 'dead'; f.deadT = .5; }
+    this.foes = []; this.projs = this.projs.filter(p => p.side === 0); this.queue = [];
+    st.wave = Math.max(1, st.wave - 1); st.farming = true;
+    this.resetCrypt();
+    this.emit({ t: 'retreat', s: why });
+    this.startWave();
+  }
+  flushRates() {
+    const a = this.acc, r = this.st.rates, k = .25;
+    const f = (cur: number, v: number) => cur * (1 - k) + (v / a.t) * k;
+    r.gold = f(r.gold, a.gold); r.souls = f(r.souls, a.souls); r.corpses = f(r.corpses, a.corpses); r.bones = f(r.bones, a.bones);
+    r.essence = f(r.essence, a.essence); r.kps = f(r.kps, a.kills); r.wps = f(r.wps, a.waves);
+    this.acc = { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kills: 0, waves: 0, t: 0 };
+  }
+  advanceTo(region: number, wave: number) {
+    this.st.region = region; this.st.wave = wave;
+    for (const f of this.foes) f.state = 'dead';
+    this.foes = []; this.queue = []; this.projs = []; this.zones = [];
+    this.startWave();
+  }
+}
+
+import { RELICS, RELIC } from './content';
+const RELIC_SOURCES = RELICS.filter(r => r.source);
+export function grantRandomRelic(st: GameState, rng: Rng): string {
+  const pool = RELICS.filter(r => !r.source);
+  const weights = pool.map(r => ({ common: 6, uncommon: 5, rare: 3, epic: 1.2, legendary: .4 }[r.rarity]));
+  let x = rng.next() * weights.reduce((a, b) => a + b, 0);
+  let pick = pool[0];
+  for (let i = 0; i < pool.length; i++) { x -= weights[i]; if (x <= 0) { pick = pool[i]; break; } }
+  if (st.relics.owned[pick.id]) { st.res.shards += 6; return ''; }
+  st.relics.owned[pick.id] = 1; void RELIC;
+  return pick.id;
+}

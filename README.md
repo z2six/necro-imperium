@@ -1,0 +1,121 @@
+# Necro Imperium: Idle Defense · private Android alpha 0.10.2
+
+## Install
+Two APKs, signed with a throwaway alpha key. They install side by side.
+
+| file | app name | what it is |
+|---|---|---|
+| `apk/necro-imperium-0.4.1-alpha-dev.apk` | Necro DEV | test build with the developer menu, simulated store and simulated rewarded ads. Separate save. |
+| `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
+
+Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.10.2
+- **Purchases fail closed:** an item unlocks only when api.z2six.dev confirms the purchase. If the server can't be reached the player sees "payment pending" and the game rechecks (30 s, 2 min, 10 min, 30 min, hourly, and on every start). Remote Config `live_config.verify_fail_open: true` is the emergency switch back to the old behaviour.
+- **Upload key out of the source tree:** `android/local.properties` names it (`UPLOAD_STORE_FILE`, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`). The build refuses to run without it.
+- **`npm run verify`** (in `game/`): type check, content validation, 26 unit tests, simulator smoke run, both web builds, dev-tool leak check, secret scan.
+- **`npm run simulate`**: six player profiles over seven simulated days; result table in `docs/sim-latest.md`.
+- **`tools/release.ps1`**: one command on the PC builds and checks the signed bundle and APKs.
+- Project docs per the studio process: `AGENTS.md`, `docs/STATE.md`, `docs/DECISIONS.md`, `docs/ECONOMY.md`, `docs/PROJECT_MASTER_CHECKLIST.md`, store answers in `docs/store/`.
+
+## What changed in 0.10.1
+- Firebase switched on: the operator's `google-services.json` files go to `android/src/prod/` and `android/src/dev/`, which turns on Analytics, Crashlytics and Remote Config (GA4 property 566179385).
+- New `purchase` analytics event on a completed purchase (key events: tutorial_complete, first_succession, purchase, ad_reward_earned).
+- Purchase checks on (`VERIFY_PURCHASES=true` in `android/local.properties`). While Google activates the server's access the check answers 502, and the game grants the purchase anyway; refunds reported by `/v1/purchases/voided` are revoked.
+
+## What changed in 0.10.0
+- **Account deletion** in the game (Menu → cloud save → delete account): deletes the cloud save and the Firebase account, asking the player to sign in again when Firebase requires it. Sign-out and deletion stop Play Games from silently signing back in.
+- **Reminders** (opt-in, offered once after a long absence, toggle in the menu): crypt full, expedition back, daily chest. Local only, no server.
+- **Analytics, crash reports and remote config** hooks: tutorial, waves, regions, successions, ads, purchases, offline claims; game errors become crash reports; remote ad caps, chest/offline multipliers, surge length, banner, events and a minimum version. They switch on when `android/src/prod/google-services.json` and `android/src/dev/google-services.json` exist; until then the build uses no-op stubs.
+- **Purchase checks and refunds** through api.z2six.dev (`/v1/purchases/verify`, `/v1/purchases/voided`). Off until `VERIFY_PURCHASES=true` is set in `android/local.properties`.
+- **Content restructure:** `game/src/content/` has one file per kind of content, a validator (`npm run check:content`, part of every build) and a how-to (`content/README.md`). The UI is split into `ui.ts`, `panes.ts` (drawer tabs) and `menus.ts` (menu, account, feedback).
+
+## What changed in 0.9.0
+- **Play Billing Library 8.0.0** (Play rejected 0.8.0 for using 7.1.1). versionCode 10.
+- **Android 16:** targetSdk/compileSdk 36, AGP 8.9.1. Back button uses the new predictive-back callback (Android 16 no longer calls onBackPressed); with nothing open, back sends the game to the background.
+- **Real AdMob IDs** in the store build; DEV keeps Google's test ads and registers the owner's test device. Ad requests are tagged as not child-directed and not under the age of consent.
+- Menu: **privacy settings** (Google's consent options, shown where required), **privacy policy** link, and how to request data deletion (privacy@z2six.dev).
+
+## What changed in 0.8.0
+- **AdMob rewarded videos** (Google Mobile Ads SDK 23.6.0) for the four optional placements: double offline earnings, soul surge, hasten, extra dark chest. No banners, no interstitials. Imperial Patronage still skips the video.
+- **Consent first:** Google's consent form (UMP 3.1.0) runs before any ad loads, where the law requires it. When it applies, the menu shows "ad privacy settings" so players can change their choice.
+- Uses Google's official **test** App ID and ad units until the real ones are put in `android/local.properties` (`ADMOB_APP_ID`, `ADMOB_OFFLINE2X`, `ADMOB_SURGE`, `ADMOB_HASTEN`, `ADMOB_CHEST`). The DEV build always uses test ads.
+
+## What changed in 0.7.0
+- **Google Play Billing** (store build): Play Billing Library 7.1.1, BILLING permission, live prices from Play, purchase flow, acknowledgement, pending payments, automatic restore on start and a "restore purchases" button in the shop. All products are one-time, non-consumable:
+  `ni_imperial_patronage`, `ni_founders_coffin`, `ni_theme_moonlit`, `ni_vfx_spectral`.
+  Purchases are checked on the device only (no server receipt check yet). The DEV build keeps the fake store.
+
+## What changed in 0.6.0
+- The store build is now **com.necroimperium.game** (the permanent Play package). It installs as a new app next to the old "Necro Imperium" alpha; bring progress over with cloud save. The DEV build keeps com.necroimperium.alpha.dev.
+- **Play Games sign-in** (store build only): signs in silently at start, so new players get a cloud save with no button. Players already signed in with Google or email get Play Games linked to that account once. There's also a "play games" button in the cloud save menu.
+- **Sign in with Google** is switched on (Web client ID in `game/.env`).
+- **Menu → feedback / bug report**: bug or feedback, message, optional email, optional screenshot. Sent natively to the studio hub (api.z2six.dev). Needs `HUB_KEY=` in `android/local.properties`; without it the option is hidden.
+- Added the INTERNET permission, which earlier APKs were missing (cloud save couldn't reach Firebase on the phone).
+
+## What changed in 0.5.0
+- Real Android build (Gradle, AGP 8.7.3), targeting Android 15 (SDK 35). Built on the PC: in `android/` run `gradlew.bat assembleDevRelease assembleProdRelease` (needs `local.properties` with `sdk.dir`).
+- Sign in with Google for cloud save, through Android Credential Manager and Firebase. It shows up once `VITE_GOOGLE_WEB_CLIENT_ID` is set in `game/.env` and the Android apps are registered in Firebase with the alpha key's SHA-1.
+- Same signing key as before, so it installs over 0.4.x and keeps the save.
+
+## What changed in 0.4.1
+- Cloud save is live (Firebase project necro-imperium): menu → cloud save. Verified against the real project: sign-up, upload, download, and that one account cannot read another account's save.
+
+## What changed in 0.4.0
+- Drag left/right on the battlefield to pan; after 6 s the camera eases back to follow the fighting. In landscape the drawer now opens with a swipe from the right edge (or the handle).
+- The necromancer stands on the summoning circle in front of the crypt; the legion forms up further right.
+- Spell effects redone: the bone wall is a row of skull-topped bone columns that bursts out of the ground, cracks when damaged and sinks away; plague leaves a bubbling poison pool with drifting toxic mist; soul burst gathers, detonates with a white core, a soul-fire shockwave, flying spirit skulls and a smouldering scorch mark.
+- Undead now claw their way out of a fresh grave mound (spirits fade in) when raised, summoned or respawning.
+- The crypt grounds grow with upgrades: soul well, chapel library (taller at 5), reliquary shrine, throne of night, graves per graveyard level, bone piles, standing stones around the circle, braziers, banner, palisade and a skull crown at crypt heart 20.
+- You can't level unit types you don't have yet; it says "raise one first" and the level they will join at.
+- Dev: 0.25x slow motion (slows the effects too) for inspecting animations.
+
+## What changed in 0.3.0
+- Every character now has drawn animation frames (2 idle, 4 walk, windup/strike/follow-through/recover). Each frame is re-drawn from the character's shapes rather than shifted, so bodies stay connected (fixes the 1-pixel hip gap).
+- Idle legion stands in loose ranks across the lanes instead of one column; melee fighters spread around their target.
+- New sound effects: hits, bone clacks, soul burst, explosions (new), raise, bone wall, plague, crypt thumps, with a compressor and a short reverb. Background ambience unchanged. Dev builds have a sound test under dev → grants.
+- Cloud save (Firebase email + password) built and tested against a simulated server; switched on once the Firebase config is added (see below). A newer cloud save prompts "use cloud / keep this device". Uploads every 5 minutes and when the app goes to the background.
+- 0.3.0 installs over 0.2.0 and keeps your save.
+
+## Turning on cloud save
+1. Firebase console: create a project, enable Authentication → Email/Password, create a Firestore database.
+2. Firestore rules (Firestore → Rules):
+```
+rules_version = '2';
+service cloud.firestore { match /databases/{db}/documents {
+  match /{col}/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid && (col == 'saves' || col == 'saves_dev'); } } }
+```
+3. Put the web config in `game/.env`: `VITE_FB_API_KEY=...` and `VITE_FB_PROJECT=...`, then rebuild. Dev and prod builds use separate collections.
+
+## How to play
+- The legion fights on its own. Kills give souls and gold; fallen enemies leave corpses.
+- **Swipe up** (portrait) or **swipe left from the right half** (landscape), or tap the handle, to open the drawer. Swipe it down/right to close.
+- **The drawer auto-hides after 6 s idle. Tap `pin` in the drawer header to keep it open**, or turn auto-hide off / change the delay (3, 6, 10 s) in `menu`.
+- Tabs: legion (level up, raise new skeletons from corpses; x1/x10/max; hold a button to repeat), crypt (structures; crypt heart = legion capacity), research, relics, rites (expeditions), throne (succession prestige + sigil tree), codex, shop.
+- Skills: raise, burst, wall, plague (rail on the right, or in the drawer). `auto` casting unlocks via research.
+- If the crypt falls the legion retreats one wave and farms; tap `farming · advance` to push again.
+- Bosses: huntmaster (w15) and Sir Aldren, the Last Guard (w30) in Frostgrave; Mother Mire and the Lantern Priest in the Ashen Hamlet; the Exorcist and Lord Hadrik at the Greywall barricades. Region 3 continues endlessly past wave 30.
+- Offline: up to 8 h (more with research/sigils) at 60 % efficiency, measured from your own live income rate. Research and expedition timers keep running.
+
+## Developer menu (Necro DEV only)
+Tap `dev` (bottom right) or `menu` → dev.
+- **time**: speed 1x/5x/10x/100x, pause; skip +1m/+10m/+1h/+8h (plays the real battle headlessly, a sim hour takes about a second); "away 10m/1h/8h/24h" runs the real offline-return path; autoplay bot.
+- **profiles**: fresh game, Frostgrave w12, before Sir Aldren, Ashen Hamlet start, Greywall start, pre-succession, second reign. Reset save, corrupt-save backup test, export/import save string.
+- **grants**: labelled test grants (resources, relics, regions, jump to boss, finish research/expeditions, kill all, crypt to 1 hp, restart tutorial, new day).
+- **store**: simulated purchase sheet (success / cancel / store down) and simulated rewarded video (watched / closed early, toggle no-fill).
+- **diag**: fps, frame time, entity counts, rates, offline projection. **state**: inspector for every save section and computed modifiers. **qa**: event/error log, copy or download as .txt (includes save string).
+
+How dev tools are kept out of production: the dev code only loads through `if (__DEV_TOOLS__) import('./dev/dev')`. The prod build sets `__DEV_TOOLS__` to the literal `false`, so the bundler never emits the dev chunk, and `scripts/verify-prod.mjs` fails the build if any dev marker, fake provider, profile data or source map appears in `dist-prod`. Dev and prod also use different package names and save namespaces.
+
+## Source layout
+- `art/` Python pixel-art pipeline (sprites, icons, backgrounds, Vesper font). `python3 art/game_assets.py game/public/assets`
+- `game/` TypeScript + Vite game (platform independent; the PC version can reuse it as-is in a desktop shell).
+  `npm install`, `npm run serve` (dev in a browser), `npm run build:dev`, `npm run build:prod`, `npm run balance -- 4` (bot pacing log), `npx tsx scripts/make-profiles.ts`.
+- `android/` WebView shell. `build-apk.sh dev|prod` builds without Gradle (what produced these APKs). `build.gradle` is an Android Studio project for the PC (flavors dev/prod, targetSdk 34); it has not been built yet.
+
+## Status
+**Implemented and tested in phone-sized Chrome (portrait 412×915 and landscape 915×412, WebGL):** Frostgrave look with lighting, bloom, fog, grading, grain and weather per region; 3 regions with their own backdrops; 13 undead types, 21 invader types, 6 bosses with named boss bar, timer and enrage; automatic combat with ranks, projectiles, healers, auras, corpses; 4 spells with auto-cast; gold, souls, corpses, bones, essence (refined), shards, sigils; 8 structures; 20 research nodes; 14 relics in 7 slots with signature boss drops; 4 expeditions; Throne Succession with a sigil tree; offline progress report with x2 claim; daily chest, optional rewarded placements with daily caps; supporter purchase and cosmetic hooks; save with checksum, backup slot, migration; 7-step tutorial; settings (auto-hide, delay, sound, numbers, shake, reduce motion, quality); procedural ambient audio and SFX; Android back closes modal, then drawer.
+**Checked but not run on a phone:** both APKs verify with apksigner and aapt; the prod web bundle was loaded through the same virtual https origin the app uses and ran without errors. No Android emulator is available in my build environment, so first real-device run is yours.
+**Partial:** audio is synthesized, no composed music; cloud save sign-in is email/password only (Google sign-in needs Google's Android library, which this build environment cannot download yet); balance tuned with a greedy bot (it clears region 1 in about 20 minutes and reaches the first worthwhile succession around 3.5 hours; real players will be slower); unit roster art for later units is simpler than the hero sprites.
+**Deferred:** real Google Play Billing and an ad network (the interfaces and the prod "not connected" providers are in place), Google sign-in, PC build, localization, analytics, notifications.
+**Blocked:** nothing hard. Store products need a Play Console listing before billing can be wired.

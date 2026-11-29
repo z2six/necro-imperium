@@ -1,0 +1,32 @@
+import { chromium } from 'playwright';
+import { readFileSync, existsSync } from 'node:fs';
+const dir = '/tmp/dist-cloud';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true });
+const mime = p => p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.json') ? 'application/json' : p.endsWith('.png') ? 'image/png' : 'font/ttf';
+await ctx.route('https://appassets.necroimperium/**', r => { let p = new URL(r.request().url()).pathname.slice(1) || 'index.html'; const f = dir + '/' + p;
+  if (!existsSync(f)) return r.fulfill({ status: 404, body: 'nf' }); r.fulfill({ status: 200, body: readFileSync(f), headers: { 'content-type': mime(p) } }); });
+let doc = null; const log = [];
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
+await ctx.route('https://identitytoolkit.googleapis.com/**', r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+  const body = JSON.parse(r.request().postData()); log.push('auth ' + new URL(r.request().url()).pathname + ' ' + body.email);
+  if (body.password === 'bad') return r.fulfill({ status: 400, headers: cors, body: JSON.stringify({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } }) });
+  r.fulfill({ status: 200, headers: cors, body: JSON.stringify({ localId: 'u1', email: body.email, idToken: 'tok', refreshToken: 'ref', expiresIn: '3600' }) }); });
+await ctx.route('https://firestore.googleapis.com/**', r => { const m = r.request().method(); if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+  log.push('firestore ' + m + ' ' + new URL(r.request().url()).pathname + ' auth=' + r.request().headers()['authorization']);
+  if (m === 'PATCH') { doc = JSON.parse(r.request().postData()); return r.fulfill({ status: 200, headers: cors, body: JSON.stringify(doc) }); }
+  if (!doc) return r.fulfill({ status: 404, headers: cors, body: '{}' });
+  r.fulfill({ status: 200, headers: cors, body: JSON.stringify(doc) }); });
+const p = await ctx.newPage(); p.on('pageerror', e => log.push('PAGEERROR ' + e.message));
+await p.goto('https://appassets.necroimperium/index.html'); await p.waitForTimeout(4000);
+const c = async s => { try { await p.click(s, { timeout: 3000 }); } catch { log.push('click fail ' + s); } await p.waitForTimeout(500); };
+await c('[data-a=skiptut]'); await c('[data-a=settings]'); await p.screenshot({ path: '/home/claude/necro/shots/c0.png' });
+await c('[data-a=cloud]');
+await p.fill('#cmail', 'test@example.com'); await p.fill('#cpass', 'bad'); await c('[data-a=csignin]'); await p.screenshot({ path: '/home/claude/necro/shots/c1.png' });
+await p.fill('#cmail', 'test@example.com'); await p.fill('#cpass', 'secret1'); await c('[data-a=csignup]'); await p.waitForTimeout(800);
+await c('[data-a=cloud]'); await p.screenshot({ path: '/home/claude/necro/shots/c2.png' });
+// make the cloud copy "newer" then load it
+doc.fields.play.integerValue = '99999'; await c('[data-a=cdown]'); await p.screenshot({ path: '/home/claude/necro/shots/c3.png' });
+await c('[data-a=cuse]');
+log.push('doc fields: ' + Object.keys(doc.fields).join(','));
+console.log(log.join('\n')); await b.close();

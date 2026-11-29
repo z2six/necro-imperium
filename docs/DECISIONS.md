@@ -1,0 +1,19 @@
+# Decisions (append only)
+
+Format: date · decision · reason · who decided. Reconstructed entries before 2026-11-29 come from the project thread.
+
+- 2026-11-28 · Stack: TypeScript + Vite in an Android WebView shell, no engine · fast iteration on the Frostgrave pixel-art look, tiny APK, headless logic for simulation · developer, owner accepted the alpha
+- 2026-11-28 · Phase 0 replaced by Phase 1 mockups (owner's "visual exploration" phase in concept §01); Frostgrave visuals have priority · owner
+- 2026-11-28 · Drawer auto-hide is a setting that can be turned off · owner
+- 2026-11-28 · Dev tooling is physically excluded from the prod build (separate chunk, leak check) · owner requirement
+- 2026-11-28 · Final package ID `com.necroimperium.game`; dev flavor `com.necroimperium.alpha.dev` · developer, Play app created with it by the operator
+- 2026-11-28 · Identity: Firebase Auth (Play Games primary and silent, Google and email as alternatives), cloud save in Firestore. Entitlements live in Play and are restored from Play on every start, not from the cloud save · developer, owner agreed to Play Games sign-in
+- 2026-11-28 · Monetization: four one-time non-consumable products (patronage €4.99, founder's coffin €2.99, two cosmetics €1.99); four optional rewarded placements with daily caps; no interstitials, banners, premium currency or loot boxes · concept §30–32 (owner) and developer
+- 2026-11-29 · Play Billing Library 8.0.0 and targetSdk 36 · Play requirement (0.8.0 rejected)
+- 2026-11-29 · Feedback, purchase verification and refund (voided) checks go through the studio backend api.z2six.dev with a per-app key · guidelines 7.3 / 11, operator built the routes
+- 2026-11-29 · Firebase Analytics, Crashlytics and Remote Config; analytics consent mirrors the UMP choice; ad-related consent types denied · developer
+- 2026-11-29 · Account deletion in the game (Menu → cloud save → delete account) and by email to privacy@z2six.dev · Play policy
+- 2026-11-29 · **Purchases fail closed.** Replaces "grant when the verify server is unreachable". Unconfirmed purchases show as pending and are rechecked with backoff and on every start; Remote Config `live_config.verify_fail_open` is an emergency switch, off by default · guidelines 5.5, operator recommendation, owner relayed it
+- 2026-11-29 · Upload keystore moved out of the source tree; passwords only in `local.properties` · guidelines 5.7
+- 2026-11-29 · Tier proposed: **M** (one developer agent, commercial intent, paid acquisition planned per the concept). Market test before mass content therefore strongly recommended · developer proposal, **owner to confirm**
+- 2026-11-29 · Pacing targets in `docs/ECONOMY.md` are proposals (Assumed) except the concept's §26 hour ranges · developer proposal, **owner to confirm**

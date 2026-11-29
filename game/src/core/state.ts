@@ -1,0 +1,82 @@
+import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS } from './content';
+
+export const SAVE_VERSION = 3;
+
+export interface UnitState { lvl: number; n: number }
+export interface ExpRun { id: string; start: number; end: number; squad: Record<string, number>; power: number }
+export interface Settings {
+  autoHide: boolean; hideDelay: number; reduceMotion: boolean; quality: 'low' | 'med' | 'high';
+  sound: boolean; buyMult: number; shake: boolean; numbers: boolean; reminders: boolean;
+}
+
+export interface GameState {
+  v: number; created: number; lastSeen: number; clock: number; // clock: simulated seconds (drives timers)
+  res: Record<Res, number>;
+  region: number; wave: number; farming: boolean; maxGw: number; regionUnlocked: number;
+  units: Record<string, UnitState>;
+  structs: Record<string, number>;
+  research: { done: Record<string, boolean>; active: { id: string; left: number; total: number }[] };
+  relics: { owned: Record<string, number>; equipped: Partial<Record<Slot, string>> };
+  exps: ExpRun[];
+  spellAuto: boolean; refine: boolean;
+  prestige: { count: number; nodes: Record<string, number>; earned: number; best: number };
+  codex: { kills: Record<string, number>; bosses: Record<string, number> };
+  stats: { kills: number; play: number; spells: number; raised: number; deaths: number; retreats: number };
+  ads: { day: string; used: Partial<Record<AdPlacement, number>> };
+  surgeUntil: number;
+  ent: Record<string, boolean>;           // entitlements (supporter, bundles, cosmetics)
+  cosmetic: { crypt: string; vfx: string };
+  settings: Settings;
+  tut: { step: number; done: boolean; seen: Record<string, boolean> };
+  daily: { day: string; claimed: boolean; streak: number };
+  rates: { gold: number; souls: number; corpses: number; bones: number; essence: number; kps: number; wps: number };
+  log: string[];
+}
+
+export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState {
+  const units: Record<string, UnitState> = {};
+  for (const u of UNITS) units[u.id] = { lvl: 1, n: 0 };
+  units.thrall.n = 3;
+  const structs: Record<string, number> = {};
+  for (const s of STRUCTS) structs[s.id] = 0;
+  structs.heart = 1;
+  const st: GameState = {
+    v: SAVE_VERSION, created: now, lastSeen: now, clock: 0,
+    res: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, shards: 0, sigils: 0 },
+    region: 0, wave: 1, farming: false, maxGw: 0, regionUnlocked: 0,
+    units, structs,
+    research: { done: {}, active: [] },
+    relics: { owned: {}, equipped: {} },
+    exps: [], spellAuto: false, refine: false,
+    prestige: { count: 0, nodes: {}, earned: 0, best: 0 },
+    codex: { kills: {}, bosses: {} },
+    stats: { kills: 0, play: 0, spells: 0, raised: 0, deaths: 0, retreats: 0 },
+    ads: { day: '', used: {} }, surgeUntil: 0,
+    ent: {}, cosmetic: { crypt: 'default', vfx: 'jade' },
+    settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
+    tut: { step: 0, done: false, seen: {} },
+    daily: { day: '', claimed: false, streak: 0 },
+    rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
+    log: [],
+  };
+  if (keep) Object.assign(st, keep);
+  return st;
+}
+
+/** Fill any fields added since the save was written (forward migration). */
+export function migrate(raw: any): GameState {
+  const base = newGame(raw?.created ?? Date.now());
+  const merge = (a: any, b: any): any => {
+    if (b === undefined || b === null) return a;
+    if (typeof a !== 'object' || a === null || Array.isArray(a)) return b;
+    const out: any = { ...a };
+    for (const k of Object.keys(b)) out[k] = k in a ? merge(a[k], b[k]) : b[k];
+    return out;
+  };
+  const st = merge(base, raw) as GameState;
+  st.v = SAVE_VERSION;
+  for (const k of Object.keys(st.res) as Res[]) if (!isFinite(st.res[k]) || st.res[k] < 0) st.res[k] = 0;
+  return st;
+}
+
+export const ADS_SPELL: SpellId[] = ['raise', 'burst', 'wall', 'plague'];

@@ -1,0 +1,295 @@
+import { GameState, newGame } from './state';
+import { UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH } from './content';
+import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats } from './mods';
+import { Battle, grantRandomRelic } from './battle';
+import { live } from './live';
+import { Rng } from './rng';
+
+export const DT = 1 / 20;
+const RARITY_UP: Record<Rarity, number> = { common: 1, uncommon: 1.5, rare: 2, epic: 3, legendary: 4 };
+
+export interface OfflineReport { elapsed: number; used: number; gains: Partial<Record<Res, number>>; kills: number; research: string[]; exps: string[]; wave: number; region: number }
+export type Listener = (kind: string, data?: any) => void;
+
+export class Game {
+  st: GameState; m: Mods; battle: Battle; rng = new Rng(Date.now() & 0xffff);
+  listeners: Listener[] = []; dirty = true; acc = 0;
+  constructor(st?: GameState) {
+    this.st = st ?? newGame();
+    this.m = computeMods(this.st);
+    this.battle = new Battle(this.st, this.m, (Date.now() & 0xffffff) + 1);
+    this.battle.syncArmy();
+  }
+  on(l: Listener) { this.listeners.push(l); }
+  notify(kind: string, data?: any) { for (const l of this.listeners) l(kind, data); }
+  recompute() {
+    this.m = computeMods(this.st); this.battle.m = this.m; this.battle.refreshStats(); this.battle.syncArmy(); this.dirty = true;
+    this.notify('change');
+  }
+
+  // ---------------------------------------------------------------- simulation
+  /** advance the whole game by dt seconds of simulated time (battle + economy). */
+  step(dt: number) {
+    const st = this.st;
+    st.clock += dt; st.stats.play += dt;
+    this.battle.step(dt);
+    this.economy(dt);
+  }
+  economy(dt: number) {
+    const st = this.st, m = this.m;
+    const gy = st.structs.graveyard ?? 0;
+    if (gy) { const c = gy * 1.5 / 60 * dt * m.corpse; st.res.corpses += c; }
+    // research desks
+    if (st.research.active.length) {
+      for (const r of st.research.active) r.left -= dt * m.research;
+      const done = st.research.active.filter(r => r.left <= 0);
+      if (done.length) {
+        st.research.active = st.research.active.filter(r => r.left > 0);
+        for (const r of done) { st.research.done[r.id] = true; this.notify('research', r.id); }
+        this.recompute();
+      }
+    }
+    for (const e of st.exps) if (e.end <= st.clock && !(e as any).ready) { (e as any).ready = true; this.notify('expready', e.id); }
+    if (st.surgeUntil > 0 && st.surgeUntil <= st.clock && st.surgeUntil > st.clock - dt) this.recompute();
+  }
+  /** run the live simulation headlessly for `secs` (used by dev time skips <= 1h). Returns kills. */
+  simulate(secs: number, onChunk?: (frac: number) => void) {
+    const b = this.battle; b.headless = true;
+    const steps = Math.round(secs / DT); let i = 0;
+    const k0 = this.st.stats.kills;
+    return new Promise<number>(res => {
+      const chunk = () => {
+        const end = Math.min(steps, i + 4000);
+        for (; i < end; i++) this.step(DT);
+        onChunk?.(i / steps);
+        if (i < steps) setTimeout(chunk, 0); else { b.headless = false; b.events.length = 0; this.notify('change'); res(this.st.stats.kills - k0); }
+      };
+      chunk();
+    });
+  }
+
+  // ---------------------------------------------------------------- offline
+  computeOffline(elapsed: number): OfflineReport {
+    const st = this.st, m = this.m, r = st.rates;
+    const used = Math.min(elapsed, m.offlineCap);
+    const eff = m.offlineEff * (live.config.offline_mult ?? 1);
+    const gains: Partial<Record<Res, number>> = {};
+    // battle income: live EMA rates measured while you played, at the wave you held, scaled by offline efficiency
+    let rates = { ...r };
+    if (rates.kps <= 0) { // never measured: estimate from wave rewards (conservative)
+      const kps = .25; const rw = rewardMult(st.region * 30 + st.wave - 1);
+      rates = { ...rates, kps, gold: kps * 3 * rw, souls: kps * 3 * rw, corpses: kps * .4, bones: kps * .4 * (st.structs.yard ?? 0), essence: 0 };
+    }
+    gains.gold = rates.gold * used * eff; gains.souls = rates.souls * used * eff;
+    gains.corpses = rates.corpses * used * eff + (st.structs.graveyard ?? 0) * 1.5 / 60 * used * m.corpse;
+    gains.bones = rates.bones * used * eff; gains.essence = rates.essence * used * eff;
+    const research: string[] = [];
+    const sim = st.research.active.map(a => ({ ...a }));
+    for (const a of sim) if (a.left - elapsed * m.research <= 0) research.push(a.id);
+    const exps = st.exps.filter(e => e.end <= st.clock + elapsed).map(e => e.id);
+    return { elapsed, used, gains, kills: Math.floor(rates.kps * used * eff), research, exps, wave: st.wave, region: st.region };
+  }
+  applyOffline(rep: OfflineReport, mult = 1) {
+    const st = this.st;
+    for (const [k, v] of Object.entries(rep.gains)) st.res[k as Res] += (v ?? 0) * mult;
+    st.stats.kills += rep.kills;
+    // timers advance by the full elapsed time (research and expeditions are not capped)
+    st.clock += rep.elapsed;
+    for (const a of st.research.active) a.left -= rep.elapsed * this.m.research;
+    this.economy(0);
+    this.recompute();
+  }
+
+  // ---------------------------------------------------------------- unlock rules
+  unitUnlocked(id: string) { return this.st.maxGw >= UNIT[id].unlockGw || this.st.units[id].n > 0; }
+  structUnlocked(id: string) {
+    if (id === 'throne') return !!this.st.codex.bosses.lantern;
+    return this.st.maxGw >= STRUCT[id].unlockGw || (this.st.structs[id] ?? 0) > 0;
+  }
+  researchAvailable(id: string) {
+    const d = RESEARCH_BY[id]; const st = this.st;
+    if (st.research.done[id] || st.research.active.some(a => a.id === id)) return false;
+    if ((st.structs.library ?? 0) < 1) return false;
+    if (d.gw && st.maxGw < d.gw) return false;
+    return (d.req ?? []).every(r => st.research.done[r]);
+  }
+
+  // ---------------------------------------------------------------- actions
+  levelUpCount(id: string, mult = this.st.settings.buyMult) {
+    const u = UNIT[id]; const s = this.st.units[id]; let souls = this.st.res.souls; let n = 0, cost = 0;
+    const lim = mult === 0 ? 1000 : mult;
+    while (n < lim) { const c = lvlCost(u, s.lvl + n); if (c > souls) break; souls -= c; cost += c; n++; }
+    if (n === 0) return { n: mult === 0 ? 1 : mult, cost: Array.from({ length: mult === 0 ? 1 : mult }, (_, i) => lvlCost(u, s.lvl + i)).reduce((a, b) => a + b, 0), ok: false };
+    if (mult !== 0 && n < mult) { let c = 0; for (let i = 0; i < mult; i++) c += lvlCost(u, s.lvl + i); return { n: mult, cost: c, ok: false }; }
+    return { n, cost, ok: true };
+  }
+  levelUp(id: string) {
+    const r = this.levelUpCount(id);
+    if (!r.ok || !this.unitUnlocked(id) || this.st.units[id].n <= 0) return false;
+    this.st.res.souls -= r.cost; this.st.units[id].lvl += r.n;
+    this.recompute(); this.notify('levelup', id); return true;
+  }
+  /** a brand-new unit type joins the legion at 85% of your best legion level */
+  joinLevel(id: string) {
+    const us = this.st.units[id]; if (us.n > 0 || us.lvl > 1) return us.lvl;
+    return Math.max(1, Math.floor(Math.max(...Object.values(this.st.units).filter(x => x.n > 0).map(x => x.lvl), 1) * .85));
+  }
+  capFree() { return this.m.cap - usedCap(this.st, this.m); }
+  summon(id: string) {
+    const u = UNIT[id];
+    if (!this.unitUnlocked(id)) return 'locked';
+    if (this.capFree() < unitCap(this.m, u)) return 'capacity';
+    const c = summonCost(this.st, this.m, u);
+    if (!canAfford(this.st, c)) return 'cost';
+    pay(this.st, c);
+    const us = this.st.units[id];
+    if (us.n === 0 && us.lvl === 1) us.lvl = this.joinLevel(id);
+    us.n++;
+    this.recompute(); this.notify('summoned', id); return 'ok';
+  }
+  release(id: string) {
+    const s = this.st.units[id]; if (s.n - awayCount(this.st, id) <= 0 || (id === 'thrall' && s.n <= 1)) return false;
+    s.n--; this.recompute(); return true;
+  }
+  upgradeStruct(id: string) {
+    const lvl = this.st.structs[id] ?? 0; const d = STRUCT[id];
+    if (lvl >= d.max || !this.structUnlocked(id)) return false;
+    const c = structCost(id, lvl);
+    if (!canAfford(this.st, c)) return false;
+    pay(this.st, c); this.st.structs[id] = lvl + 1;
+    if (id === 'heart') this.battle.resetCrypt();
+    this.recompute(); this.notify('struct', id); return true;
+  }
+  startResearch(id: string) {
+    const d = RESEARCH_BY[id];
+    if (!this.researchAvailable(id) || this.st.research.active.length >= this.m.desks) return false;
+    if (!canAfford(this.st, d.cost)) return false;
+    pay(this.st, d.cost); this.st.research.active.push({ id, left: d.time, total: d.time });
+    this.notify('change'); return true;
+  }
+  relicUpCost(id: string) { const l = this.st.relics.owned[id] ?? 1; return Math.ceil(4 * l * RARITY_UP[RELIC[id].rarity]); }
+  upgradeRelic(id: string) {
+    if (!this.st.relics.owned[id]) return false;
+    const c = this.relicUpCost(id); if (this.st.res.shards < c || this.st.relics.owned[id] >= 20) return false;
+    this.st.res.shards -= c; this.st.relics.owned[id]++; this.recompute(); return true;
+  }
+  equipRelic(id: string) {
+    const d = RELIC[id]; if (!this.st.relics.owned[id] || this.m.slots <= 0) return false;
+    const eq = this.st.relics.equipped;
+    const usedSlots = Object.entries(eq).filter(([s, v]) => v && s !== d.slot).length;
+    if (!eq[d.slot] && usedSlots >= this.m.slots) return false;
+    eq[d.slot] = id; this.recompute(); return true;
+  }
+  unequip(slot: Slot) { delete this.st.relics.equipped[slot]; this.recompute(); }
+
+  squadFor(id: string) {
+    const d = EXP[id]; let need = d.cap; const squad: Record<string, number> = {}; let power = 0;
+    const avail = UNITS.map(u => ({ u, free: this.st.units[u.id].n - awayCount(this.st, u.id) - (u.id === 'thrall' ? 1 : 0) }))
+      .filter(a => a.free > 0).sort((a, b) => unitCap(this.m, a.u) - unitCap(this.m, b.u) || b.free - a.free);
+    for (const a of avail) {
+      const c = unitCap(this.m, a.u);
+      while (need > 0 && a.free > 0 && c <= need + 1) {
+        squad[a.u.id] = (squad[a.u.id] ?? 0) + 1; a.free--; need -= c; power += unitStats(this.st, this.m, a.u).dps;
+      }
+    }
+    return { squad, ok: need <= 0, power };
+  }
+  sendExpedition(id: string) {
+    const d = EXP[id];
+    if (this.st.maxGw < d.gw || this.st.exps.length >= this.m.expSlots || this.st.exps.some(e => e.id === id)) return false;
+    const q = this.squadFor(id); if (!q.ok) return false;
+    const t = d.time / this.m.expSpeed;
+    this.st.exps.push({ id, start: this.st.clock, end: this.st.clock + t, squad: q.squad, power: q.power });
+    this.recompute(); return true;
+  }
+  expRewards(id: string) {
+    const d = EXP[id]; const g = Math.max(this.st.maxGw, 1); const k = this.m.expReward; const out: Partial<Record<Res, number>> = {};
+    const rw = rewardMult(g);
+    for (const [r, v] of Object.entries(d.reward)) {
+      if (r === 'relic') continue;
+      const base = r === 'gold' || r === 'souls' ? 500 * rw : r === 'corpses' ? 25 * (1 + g / 8) : r === 'bones' ? 60 * (1 + g / 6) : r === 'essence' ? 4 + g / 5 : 4 + g / 12;
+      out[r as Res] = Math.floor(base * v! * k * (r === 'shards' ? this.m.shards : 1));
+    }
+    return out;
+  }
+  claimExpedition(i: number) {
+    const e = this.st.exps[i]; if (!e || e.end > this.st.clock) return null;
+    const rw = this.expRewards(e.id); for (const [r, v] of Object.entries(rw)) this.st.res[r as Res] += v!;
+    let relic = ''; const ch = EXP[e.id].reward.relic ?? 0;
+    if (this.rng.next() < ch) relic = grantRandomRelic(this.st, this.rng);
+    this.st.exps.splice(i, 1); this.recompute();
+    return { rw, relic };
+  }
+  hasten(i: number) { const e = this.st.exps[i]; if (!e) return; e.end = Math.max(this.st.clock, e.end - (e.end - this.st.clock) * .5); this.notify('change'); }
+
+  canSucceed() { return (this.st.structs.throne ?? 0) > 0 && sigilsForSuccession(this.st, this.m) > 0; }
+  succession() {
+    if (!this.canSucceed()) return 0;
+    const st = this.st; const gain = sigilsForSuccession(st, this.m);
+    const keepResearch: Record<string, boolean> = {};
+    for (const r of RESEARCH) if (r.permanent && st.research.done[r.id]) keepResearch[r.id] = true;
+    const hoard = st.prestige.nodes.hoard ?? 0;
+    const fresh = newGame(st.created, {
+      prestige: { count: st.prestige.count + 1, nodes: st.prestige.nodes, earned: st.prestige.earned + gain, best: st.prestige.best },
+      relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, cosmetic: st.cosmetic, settings: st.settings, tut: st.tut,
+      daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
+    });
+    fresh.research.done = keepResearch;
+    fresh.res.sigils = st.res.sigils + gain; fresh.res.shards = st.res.shards;
+    if (hoard) { const v = 200 * Math.pow(5, hoard - 1); fresh.res.gold = v; fresh.res.souls = v; fresh.res.corpses = 20 * hoard; }
+    fresh.spellAuto = st.spellAuto && !!keepResearch.rote;
+    this.st = fresh; this.m = computeMods(fresh);
+    this.battle = new Battle(fresh, this.m, (Date.now() & 0xffffff) + 7); this.battle.syncArmy();
+    this.notify('succession', gain); this.notify('change');
+    return gain;
+  }
+  /** swap in a whole state (save import, dev test profiles). */
+  replaceState(st: GameState) {
+    this.st = st; this.m = computeMods(st);
+    this.battle = new Battle(st, this.m, (Date.now() & 0xffffff) + 11); this.battle.syncArmy();
+    this.notify('change');
+  }
+  buySigil(id: string) {
+    const l = this.st.prestige.nodes[id] ?? 0; if (l >= SIGIL[id].max) return false;
+    const c = sigilNodeCost(id, l); if (this.st.res.sigils < c) return false;
+    this.st.res.sigils -= c; this.st.prestige.nodes[id] = l + 1; this.recompute(); return true;
+  }
+  cast(id: SpellId) { const ok = this.battle.cast(id); if (ok) this.notify('cast', id); return ok; }
+  advance() { this.st.farming = false; this.st.wave++; this.battle.advanceTo(this.st.region, this.st.wave); this.notify('change'); }
+  travel(region: number) {
+    if (region > this.st.regionUnlocked) return;
+    this.st.farming = region < this.st.regionUnlocked;
+    this.battle.advanceTo(region, region < this.st.regionUnlocked ? WAVES_PER_REGION - 1 : 1); this.notify('change');
+  }
+
+  // ---------------------------------------------------------------- daily / ads
+  today() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+  rollDay() {
+    const t = this.today(); const st = this.st;
+    if (st.ads.day !== t) { st.ads = { day: t, used: {} }; }
+    if (st.daily.day !== t) {
+      const y = new Date(Date.now() - 864e5); const yd = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
+      st.daily = { day: t, claimed: false, streak: st.daily.day === yd ? st.daily.streak + 1 : 1 };
+    }
+  }
+  adLeft(p: AdPlacement) { this.rollDay(); return AD_LIMITS[p] - (this.st.ads.used[p] ?? 0); }
+  useAd(p: AdPlacement) { this.st.ads.used[p] = (this.st.ads.used[p] ?? 0) + 1; }
+  chestReward() { const g = Math.max(1, this.st.maxGw), k = live.config.chest_mult ?? 1; return { shards: Math.round((3 + g / 10) * this.m.shards * k), essence: Math.round((2 + g / 8) * k), corpses: Math.round((10 + g) * k) } as Partial<Record<Res, number>>; }
+  grant(r: Partial<Record<Res, number>>) { for (const [k, v] of Object.entries(r)) this.st.res[k as Res] += v!; this.notify('change'); }
+  surge() { this.st.surgeUntil = Math.max(this.st.clock, this.st.surgeUntil) + (live.config.surge_minutes ?? 30) * 60; this.recompute(); }
+  /** refund: the item goes, resources already spent stay spent */
+  revokeEntitlement(id: string) {
+    const st = this.st; if (!st.ent[id]) return; delete st.ent[id];
+    if (st.cosmetic.crypt === id) st.cosmetic.crypt = 'default';
+    if (st.cosmetic.vfx === id) st.cosmetic.vfx = 'jade';
+    this.recompute();
+  }
+  grantEntitlement(id: string) {
+    const st = this.st; if (st.ent[id]) return; st.ent[id] = true;
+    if (id === 'coffin') { st.relics.owned.bloodvial = Math.max(1, st.relics.owned.bloodvial ?? 0); st.res.shards += 30; st.res.essence += 60; st.res.corpses += 400; }
+    this.recompute();
+  }
+}
+
+export function costText(c: Cost) { return Object.entries(c).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(' '); }
+export { EXPEDITIONS };

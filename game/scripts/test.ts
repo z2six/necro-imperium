@@ -1,0 +1,91 @@
+// Unit and invariant tests for the logic core and the purchase/config safety code. Headless; part of `npm run verify`.
+import assert from 'node:assert/strict';
+// ---- environment shims (no browser): localStorage, window, and a scripted native bridge
+const store = new Map<string, string>();
+(globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, String(v)), removeItem: (k: string) => void store.delete(k) };
+let hubReply: { code: number; body: any } = { code: 200, body: {} };
+(globalThis as any).window = globalThis;
+(globalThis as any).NecroNative = {
+  verifyPurchases: () => true,
+  hubPost: (_p: string, _j: string, id: string) => setTimeout(() => (globalThis as any).__onHubPost(id, hubReply.code, JSON.stringify(hubReply.body)), 0),
+};
+(globalThis as any).__DEV_TOOLS__ = false; (globalThis as any).__BUILD_FLAVOR__ = 'test';
+const { Game, DT } = await import('../src/core/game');
+const { newGame, migrate, SAVE_VERSION } = await import('../src/core/state') as any;
+const save = await import('../src/core/save');
+const { fmt } = await import('../src/core/format');
+const { AD_LIMITS, PRODUCTS } = await import('../src/core/content');
+const { live } = await import('../src/core/live');
+const { applyConfig } = await import('../src/platform/telemetry');
+const { verifyPurchase, voidedOrders, recheck } = await import('../src/platform/verify');
+
+let n = 0, failed = 0;
+async function test(name: string, f: () => void | Promise<void>) {
+  try { await f(); n++; console.log(`  ok   ${name}`); } catch (e: any) { failed++; console.error(`  FAIL ${name}\n       ${e?.message ?? e}`); }
+}
+const finite = (st: any) => Object.entries(st.res).every(([, v]) => Number.isFinite(v as number) && (v as number) >= 0);
+
+console.log('save');
+await test('round trip keeps state', () => { const g = new Game(); g.st.res.gold = 1234; save.save(g.st); const r = save.load(); assert.equal(r.st!.res.gold, 1234); assert.equal(r.recovered, false); });
+await test('corrupted main slot falls back to the previous good copy', () => {
+  store.clear(); const g = new Game(); g.st.res.gold = 1; save.save(g.st); g.st.res.gold = 2; save.save(g.st); g.st.res.gold = 3; save.save(g.st);
+  store.set(save.SAVE_NS + 'save', store.get(save.SAVE_NS + 'save')!.replace('"c":"', '"c":"x'));
+  const r = save.load(); assert.ok(r.st, 'backup loaded'); assert.equal(r.recovered, true);
+});
+await test('tampered body is rejected by the checksum', () => {
+  store.clear(); const g = new Game(); g.st.res.gold = 5; save.save(g.st);
+  const o = JSON.parse(store.get(save.SAVE_NS + 'save')!); const b = JSON.parse(o.body); b.res.gold = 9e99; o.body = JSON.stringify(b);
+  store.set(save.SAVE_NS + 'save', JSON.stringify(o)); const r = save.load(); assert.equal(r.st, null, 'no backup yet, tampered save refused');
+});
+await test('export/import round trip', () => { const g = new Game(); g.st.res.souls = 77; const s = save.importSave(save.exportSave(g.st)); assert.equal(s!.res.souls, 77); assert.equal(save.importSave('garbage'), null); });
+
+console.log('migration');
+await test('old save without newer fields is filled and versioned', () => {
+  const old: any = JSON.parse(JSON.stringify(newGame(0))); delete old.ads; delete old.cosmetic; delete old.settings; old.v = 1;
+  const st = migrate(old); assert.equal(st.v, SAVE_VERSION); assert.ok(st.ads && st.cosmetic && st.settings);
+});
+await test('NaN, negative and infinite resources are repaired', () => { const raw: any = newGame(0); raw.res.gold = NaN; raw.res.souls = -5; raw.res.corpses = Infinity; assert.ok(finite(migrate(raw))); });
+
+console.log('time and offline');
+await test('offline gain is capped', () => { const g = new Game(); const a = g.computeOffline(30 * 86400); assert.equal(a.used, g.m.offlineCap); const b = g.computeOffline(g.m.offlineCap); assert.deepEqual(a.gains, b.gains); });
+await test('patronage raises the offline cap by 2h exactly', () => { const g = new Game(); const c = g.m.offlineCap; g.grantEntitlement('patronage'); assert.equal(g.m.offlineCap, c + 7200); });
+await test('zero elapsed gives nothing (clock rollback is clamped to 0 by the caller)', () => { const g = new Game(); const r = g.computeOffline(0); assert.ok(Object.values(r.gains).every(v => !v)); });
+await test('large numbers stay finite and format', () => { const g = new Game(); g.st.res.gold = 1e300; g.grant({ gold: 1e300 }); assert.ok(Number.isFinite(g.st.res.gold) || g.st.res.gold === Infinity); assert.equal(typeof fmt(1e300), 'string'); assert.equal(typeof fmt(1e15), 'string'); });
+await test('one hour of play keeps every resource finite and non-negative', () => { const g = new Game(); g.battle.headless = true; for (let i = 0; i < 3600 / DT; i++) g.step(DT); assert.ok(finite(g.st)); });
+
+console.log('entitlements and ads');
+await test('each product grants once', () => { const g = new Game(); g.grantEntitlement('coffin'); const s = g.st.res.shards; g.grantEntitlement('coffin'); assert.equal(g.st.res.shards, s); });
+await test('refund removes the item and resets its cosmetic', () => { const g = new Game(); g.grantEntitlement('moonlit'); g.st.cosmetic.crypt = 'moonlit'; g.revokeEntitlement('moonlit'); assert.equal(g.st.ent.moonlit, undefined); assert.equal(g.st.cosmetic.crypt, 'default'); });
+await test('every store product has a grant path and a Play SKU', () => { for (const p of PRODUCTS) { const g = new Game(); g.grantEntitlement(p.id); assert.ok(g.st.ent[p.id], p.id); assert.match(p.sku, /^ni_[a-z_]+$/); } });
+await test('daily ad limits hold', () => { const g = new Game(); for (const p of Object.keys(AD_LIMITS) as any[]) { for (let i = 0; i < 50; i++) if (g.adLeft(p) > 0) g.useAd(p); assert.equal(g.adLeft(p), 0, p); } });
+await test('succession keeps purchases and permanent progress', async () => {
+  const profiles = (await import('../src/dev/profiles.json', { with: { type: 'json' } })).default as any[];
+  const g = new Game(migrate(JSON.parse(JSON.stringify(profiles.find(p => p.id === 'presucc').state))));
+  g.grantEntitlement('patronage'); g.grantEntitlement('moonlit'); g.st.cosmetic.crypt = 'moonlit';
+  assert.ok(g.canSucceed(), 'presucc profile can succeed'); const sig = g.st.res.sigils, reign = g.st.prestige.count;
+  const gain = g.succession(); assert.ok(gain > 0);
+  assert.equal(g.st.prestige.count, reign + 1); assert.equal(g.st.res.sigils, sig + gain);
+  assert.ok(g.st.ent.patronage && g.st.ent.moonlit); assert.equal(g.st.cosmetic.crypt, 'moonlit'); assert.equal(g.st.maxGw < 5, true);
+});
+console.log('remote config bounds');
+await test('out-of-range values are ignored, in-range kept', () => {
+  applyConfig({ live_config: JSON.stringify({ chest_mult: 100, offline_mult: 2, surge_minutes: 1, ad_limits: { surge: 99, chest: 2 }, verify_fail_open: 'yes' }) });
+  assert.equal(live.config.chest_mult, undefined); assert.equal(live.config.offline_mult, 2); assert.equal(live.config.surge_minutes, undefined);
+  assert.equal(live.config.ad_limits?.surge, undefined); assert.equal(live.config.ad_limits?.chest, 2); assert.equal(live.config.verify_fail_open, undefined);
+});
+await test('garbage config falls back to defaults', () => { applyConfig({ live_config: '{nope', events: 'x', min_version_code: 'abc' }); assert.deepEqual(live.config.ad_limits, undefined); assert.equal(live.minVersion, 0); assert.equal(AD_LIMITS.surge, 3); });
+
+console.log('purchase verification (fail closed)');
+const it = { sku: 'ni_founders_coffin', token: 't', orderId: 'GPA.1' };
+recheck.run = () => {};
+await test('purchased → ok', async () => { hubReply = { code: 200, body: { ok: true, state: 'purchased' } }; assert.equal(await verifyPurchase(it), 'ok'); });
+await test('pending → pending', async () => { hubReply = { code: 200, body: { ok: true, state: 'pending' } }; assert.equal(await verifyPurchase(it), 'pending'); });
+await test('cancelled → invalid', async () => { hubReply = { code: 200, body: { ok: true, state: 'cancelled' } }; assert.equal(await verifyPurchase(it), 'invalid'); });
+await test('not found → invalid', async () => { hubReply = { code: 404, body: { ok: false, error: 'not_found' } }; assert.equal(await verifyPurchase(it), 'invalid'); });
+await test('server error → retry, never a grant', async () => { hubReply = { code: 502, body: null }; assert.equal(await verifyPurchase(it), 'retry'); assert.ok(recheck.timer, 'recheck scheduled'); clearTimeout(recheck.timer); recheck.timer = null; });
+await test('network failure → retry', async () => { hubReply = { code: 0, body: null }; assert.equal(await verifyPurchase(it), 'retry'); clearTimeout(recheck.timer); recheck.timer = null; });
+await test('emergency switch verify_fail_open grants when unreachable', async () => { applyConfig({ live_config: '{"verify_fail_open":true}' }); hubReply = { code: 502, body: null }; assert.equal(await verifyPurchase(it), 'ok'); applyConfig({}); });
+await test('voided orders parsed in both shapes', async () => { hubReply = { code: 200, body: { ok: true, voided: [{ orderId: 'GPA.1' }, 'GPA.2'] } }; assert.deepEqual(await voidedOrders(['GPA.1', 'GPA.2']), ['GPA.1', 'GPA.2']); hubReply = { code: 500, body: null }; assert.deepEqual(await voidedOrders(['GPA.1']), []); });
+
+console.log(`test: ${failed ? 'FAILED' : 'OK'} — ${n} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

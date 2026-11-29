@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+import { readFileSync, existsSync } from 'node:fs';
+const [,, dir, out] = process.argv;
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true });
+const mime = p => p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.json') ? 'application/json' : p.endsWith('.png') ? 'image/png' : p.endsWith('.ttf') ? 'font/ttf' : 'application/octet-stream';
+await ctx.route('https://appassets.necroimperium/**', r => { let p = new URL(r.request().url()).pathname.slice(1) || 'index.html'; const f = dir + '/' + p;
+  if (!existsSync(f)) return r.fulfill({ status: 404, body: 'nf' }); r.fulfill({ status: 200, body: readFileSync(f), headers: { 'content-type': mime(p), 'access-control-allow-origin': '*' } }); });
+const p = await ctx.newPage(); const logs = [];
+p.on('console', m => { if (!m.text().includes('GL Driver')) logs.push(m.type() + ': ' + m.text()); }); p.on('pageerror', e => logs.push('PAGEERROR ' + e.message));
+p.on('requestfailed', r => logs.push('FAILED ' + r.url()));
+await p.goto('https://appassets.necroimperium/index.html'); await p.waitForTimeout(5000);
+logs.push('devmenu present: ' + await p.evaluate(() => !!document.querySelector('[data-a=dev]') || !!document.getElementById('devpanel') || !!window.__necro));
+await p.screenshot({ path: out }); console.log(logs.join('\n')); await b.close();

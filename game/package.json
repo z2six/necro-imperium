@@ -1,0 +1,23 @@
+{
+  "name": "necro-imperium",
+  "private": true,
+  "version": "0.10.2",
+  "type": "module",
+  "scripts": {
+    "assets": "python3 ../art/game_assets.py public/assets && python3 ../art/make_font.py public/assets/vesper.ttf",
+    "serve": "vite --mode dev --host",
+    "build:dev": "tsc --noEmit && tsx scripts/check-content.ts && vite build --mode dev --outDir dist-dev",
+    "build:prod": "tsc --noEmit && tsx scripts/check-content.ts && vite build --mode prod --outDir dist-prod && node scripts/verify-prod.mjs dist-prod",
+    "balance": "tsx scripts/balance.ts",
+    "check:content": "tsx scripts/check-content.ts",
+    "test": "tsx scripts/test.ts",
+    "simulate": "tsx scripts/simulate.ts 7",
+    "scan": "node scripts/scan-secrets.mjs ..",
+    "verify": "tsc --noEmit && tsx scripts/check-content.ts && tsx scripts/test.ts && tsx scripts/simulate.ts --smoke && npm run build:prod && npm run build:dev && node scripts/scan-secrets.mjs .. && echo VERIFY: OK"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0"
+  }
+}

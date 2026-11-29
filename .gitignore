@@ -1,0 +1,13 @@
+node_modules/
+game/dist-*/
+android/build/
+android/.gradle/
+android/dist/
+android/local.properties
+android/src/prod/google-services.json
+android/src/dev/google-services.json
+game/.env
+*.keystore
+*.jks
+out/
+shots/

@@ -1,0 +1,38 @@
+// Greedy auto-player used by the balance script, test-profile generator and the dev menu's "bot" toggle. Dev only.
+import { Game } from '../core/game';
+import { UNITS, STRUCTS, RESEARCH } from '../core/content';
+import { lvlCost, summonCost, structCost, canAfford, unitStats, unitCap } from '../core/mods';
+
+export function bot(g: Game, opts: { succeedAt?: number; log?: (s: string) => void } = {}) {
+  const st = g.st, m = g.m;
+  // research
+  for (const r of RESEARCH) if (g.researchAvailable(r.id) && canAfford(st, r.cost) && st.research.active.length < m.desks) g.startResearch(r.id);
+  // structures: cheap relative to gold income
+  for (const s of STRUCTS) { if (!g.structUnlocked(s.id)) continue; const c = structCost(s.id, st.structs[s.id] ?? 0); if (canAfford(st, c)) g.upgradeStruct(s.id); }
+  // summon best dps-per-cap unit we can afford
+  for (let k = 0; k < 3; k++) {
+    let best = '', bv = 0;
+    for (const u of UNITS) {
+      if (!g.unitUnlocked(u.id) || g.capFree() < unitCap(m, u)) continue;
+      const c = summonCost(st, m, u); if (!canAfford(st, c)) continue;
+      const v = unitStats(st, m, u).dps / unitCap(m, u) + unitStats(st, m, u).hp / 60;
+      if (v > bv) { bv = v; best = u.id; }
+    }
+    if (best) g.summon(best); else break;
+  }
+  // level ups: cheapest first, keep spending
+  for (let k = 0; k < 40; k++) {
+    let best = '', bc = 1e300;
+    for (const u of UNITS) { if (st.units[u.id].n <= 0) continue; const c = lvlCost(u, st.units[u.id].lvl); if (c < bc) { bc = c; best = u.id; } }
+    if (best && st.res.souls >= bc) { st.settings.buyMult = 1; g.levelUp(best); } else break;
+  }
+  if ((st.structs.well ?? 0) >= 3) st.refine = true;
+  // expeditions / relics
+  for (const e of ['barrows', 'chapel', 'crows', 'fcrypts']) g.sendExpedition(e);
+  for (let i = st.exps.length - 1; i >= 0; i--) g.claimExpedition(i);
+  for (const id of Object.keys(st.relics.owned)) g.equipRelic(id);
+  for (const id of Object.keys(st.relics.owned)) g.upgradeRelic(id);
+  if (st.farming && g.battle.time % 60 < 2) g.advance();
+  if (opts.succeedAt && g.canSucceed() && st.maxGw >= opts.succeedAt) { const s = g.succession(); opts.log?.(`  >>> SUCCESSION +${s} sigils at ${(st.clock / 60).toFixed(0)}m`); g.battle.headless = true; g.st.spellAuto = true; }
+  for (const id of ['majesty', 'legion', 'graves', 'hoard', 'rites', 'kings']) g.buySigil(id);
+}
