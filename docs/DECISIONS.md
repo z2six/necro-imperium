@@ -23,3 +23,4 @@ Format: date · decision · reason · who decided. Reconstructed entries before 
 - 2026-11-29 · AGP 9 / R8 shrinking not now: the app is a WebView with little Java and reflection-called JavaScript bridges, so R8 brings a small gain for real risk. Revisit at Gate R · developer
 - 2026-11-29 · Closed test (12 testers / 14 days) dropped entirely and no production release planned; the app stays on internal testing · owner
 - 2026-11-29 · Adopted the studio console guide (GAME_INTEGRATION.md): studio event names replace ad_reward_earned/purchase; ack after server confirmation; gift codes; report retry queue and crash notes; Consent Mode v2 defaults to denied; no analytics user id; no account id in reports · owner asked for full integration
+- 2026-11-29 · No backend error alerts (Cloudflare has none for free); GA4's default 'purchase' key event stays at 0 because the game sends purchase_granted · operator return 3, no-spend rule

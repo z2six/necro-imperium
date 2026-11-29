@@ -78,7 +78,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 | P1 ★ | Target API, billing version, 16 KB pages | Core | E1 | DONE (E1) | 0.10.2 vc 13 (2026-11-29, PC build): targetSdk 36 (aapt2), Billing 8.0.0, **no .so files in APK or AAB**, so 16 KB doesn't apply; zipalign -P 16 passes |
 | P2 | One command builds a signed bundle; key outside the repo | Core | E2 | DONE (E2) | `tools\release.ps1` on the PC, 2026-11-29: verify OK → Gradle → apk-0.10.2 (AAB 7.3 MB), signer SHA-1 29:66:…:5A, package and vc checked. Key in `C:\Programming\NecroImperium\secrets\`. Upload to the track is the next step (service account, operator task 8). PC note: system PATH is ~17,500 chars; the build ran from a shortened PATH |
 | P3 `[OP]` | Play app, App Signing, fingerprints | Core | E3 | DONE (E3) | App 4972979032999638756; app-signing SHA-1 2F:4B:0D:…:EF:09 (operator FYI) |
-| P4 `[OP]` | Build installed from a Play test track on a device | Core | E3 | DOING | 0.10.3 vc 14 available to internal testers since 2026-11-29 21:14 CET, signed by the upload key, no warnings (return 2b). Owner install pending (DEVICE_TEST.md) |
+| P4 `[OP]` | Build installed from a Play test track on a device | Core | E3 | DOING | 0.10.4 vc 15 on internal testing, no warnings (return 3). Owner install pending (DEVICE_TEST.md + G1–G5) |
 | P5 ★ | Update over the previous build keeps save and entitlements | Core | E3 | TODO | Test script in OPERATOR_REQUEST_2 / Owner queue: install vc 12 from Play, play, then update to vc 13 from Play |
 | P6 ★ `[OP]` `[OWNER]` | Closed test ≥ 12 testers, 14 days | If: personal account after 13 Nov 2023 | ✓ | N/A (owner: no production release planned) | Owner 2026-11-29: closed test dropped and no going live. Production access isn't needed while the app stays on internal testing. Reopen only if that changes |
 | P7 `[OP]` | Draft store listing | Core | ✓ | DONE | Saved, not sent for review; full description matches 0.10.3 listing.md, incl. reworded cloud-save line; PGS description matches (return 2b) |
@@ -126,7 +126,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 | M4 | In-app feedback arrives in the dashboard | If: dashboard | E3 | DONE (E3) | Report reached the hub earlier. 0.10.4 adds an offline retry queue and crash notes (kind crash); recheck with request 3 G4/G5 |
 | M5 | Telemetry to the owner's backend; app works when it is down | If: backend | E3 | N/A (no telemetry to the studio backend; Firebase only) | |
 | M6 | Remote config validated, cached, defaults, outage | If: live tuning | E3 | DOING (E1) | applyConfig bounds tested; Firebase caches; defaults built in. Console-side fetch on device not observed |
-| M7 ★ | Backend: per-app key, rate limit, validation, cost cap, alerts | If: server | E3 | DOING | Per-app key ✓; verify 60 per 10 min per IP; reuse rejected. **No alerts** (Workers logs only); cost cap = Workers free limit 100k requests/day. Alerts still needed |
+| M7 ★ | Backend: per-app key, rate limit, validation, cost cap, alerts | If: server | E3 | DONE (E3, alerts waived as risk) | Per-app key ✓; verify 60/10 min/IP, redeem 15/10 min/IP, reports 20/10 min/IP; token reuse rejected; cost cap = Workers free limit 100k requests/day. **No free error alerts on Cloudflare** (return 3): recorded risk; studio reads Workers logs and the console inbox |
 | M8 ★ | No secrets in repo/client/logs; debug absent from release | Core | E1 | DONE (E1) | scan-secrets + verify-prod in verify (0.10.2). Hub key ships in the client by design (identifies the app only). **Older zips 0.2.0–0.10.1 in project files contain the old keystore and password** (private storage; recorded risk) |
 
 ### 2f · Identity and data
@@ -155,7 +155,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 |---|---|---|---|---|---|
 | 1 · Setup | Start of Phase 2 | (done in four unplanned rounds, see below) | Play app, Firebase, PGS, AdMob, products, hub, verify routes, Remote Config, GA4 | 2026-11-28/29 | 2026-11-29 |
 | 2 · Verify + gaps | Now (0.10.2) | OPERATOR_REQUEST_2.md with test script | Listing draft, app content, closed test, app-ads.txt, licence testers, links, console evidence | 2026-11-29 | Part 1: 2026-11-29 (update 2). Follow-up 2b: 2026-11-29. Part 2: waiting on the owner's device log |
-| 3 · Studio console | 0.10.4 | OPERATOR_REQUEST_3.md (GAME_INTEGRATION.md hand-back) | catalog, key events, test gift codes, privacy additions, alerts | 2026-11-29 | |
+| 3 · Studio console | 0.10.4 | OPERATOR_REQUEST_3.md (GAME_INTEGRATION.md hand-back) | catalog, key events, test gift codes, privacy additions, alerts | 2026-11-29 | 2026-11-29: all done except alerts (not free). Evidence G1–G5 waiting on the owner |
 | 4 · Release | Gate R (not planned: owner) | | | | |
 
 Unplanned trips
@@ -204,6 +204,9 @@ All rows TODO. Notes: L4 (one real production purchase by the owner, refunded) a
 | Web OAuth client | 107840599257-fl5jkfm0ipm8adlvvbkqdc97hkbhlj5k.apps.googleusercontent.com | | setup report |
 | Play Games APP_ID | 107840599257 | | setup report |
 | Backend | https://api.z2six.dev: /v1/reports, /v1/purchases/verify, /v1/purchases/voided; app slug necro-imperium | | operator |
+| Internal track (latest) | 0.10.4-alpha vc 15 | | return 3 |
+| Test gift codes (expire 2026-12-29) | T7X7-F6VZ-NZZH → shards_40 · YAZ3-55HQ-TSHA → premium_30d (must be refused) | max 5 uses | return 3 |
+| Studio catalog | reports, codes, purchases, analytics, crashes connected; ads planned | | return 3 |
 | Internal track | 0.10.3-alpha vc 14 (since 2026-11-29 21:14 CET); vc 13 deactivated | | return 2b |
 | Internal testing opt-in | https://play.google.com/apps/internaltest/4701603062133312848 | | operator |
 | Upload/API service account | studio-operator@z2six-play-studio.iam.gserviceaccount.com (account Admin; broader than needed, recorded) | | return 2 |
@@ -213,6 +216,7 @@ All rows TODO. Notes: L4 (one real production purchase by the owner, refunded) a
 ## Waivers and exceptions
 | Date | Row | What was waived or changed | Reason | Decided by |
 |---|---|---|---|---|
+| 2026-11-29 | M7 (alerts) | No backend error alerts | Cloudflare offers none for free on this account; no paid plans | owner rule (no spend); recorded by developer |
 | 2026-11-29 | C1, C3 (retro) | Process docs adopted mid-project | Proposed; owner to accept | developer proposal |
 
 ## Gate record
