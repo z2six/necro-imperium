@@ -2,11 +2,10 @@
 
 Write down the time of each step (your phone's clock), then paste the filled-in log to the Play operator. Purchases use Google's **test cards**, because your account is a licence tester. Nothing is charged. Never tap a real ad. The store build's ads are real, so ads are tested only in the DEV app.
 
-## Before the operator uploads 0.10.3 (update test)
+## Update test (only if a Play-installed older version is still on your phone)
 | # | Do this | Time | What you saw |
 |---|---|---|---|
-| U1 | Join internal testing on the phone: https://play.google.com/apps/internaltest/4701603062133312848, install **Necro Imperium** from Play (0.10.2), play 5 minutes, and note your wave and souls | | |
-| U2 | After the operator says 0.10.3 is live: update from the Play Store (not a sideload), reopen, and check that wave and souls are kept | | |
+| U1 | If Necro Imperium from Play (0.9.0–0.10.2) is still installed: note your wave and souls, update to 0.10.3 from the Play Store, reopen, and check they're kept. Otherwise write "skipped" and install from https://play.google.com/apps/internaltest/4701603062133312848 | | |
 
 ## Store build 0.10.3 (from Play)
 | # | Do this | Time | What you saw |

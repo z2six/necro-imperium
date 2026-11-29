@@ -12,7 +12,7 @@
 - Operator trip 2: `docs/OPERATOR_REQUEST_2.md`.
 
 ## Next three actions
-1. Operator: OPERATOR_REQUEST_2b (upload 0.10.3, rating resubmit, wording).
+1. Done: 0.10.3 live on internal testing; rating now PEGI 7 / IARC 7+ (return 2b).
 2. Owner: docs/DEVICE_TEST.md on the phone, then paste the log to the operator (trip 2 Part 2) → E3 evidence for P4, P5, B2–B6, D3, M2, M3, S1, S2, V4, V5.
 3. Balance pass proposal for the owner: pacing misses in ECONOMY.md §3 (first succession on day 1). This must be fixed before a market test.
 

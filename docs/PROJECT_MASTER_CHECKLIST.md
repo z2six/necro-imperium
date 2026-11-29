@@ -78,10 +78,10 @@ Honesty note: this project started before the process docs existed. Rows marked 
 | P1 ★ | Target API, billing version, 16 KB pages | Core | E1 | DONE (E1) | 0.10.2 vc 13 (2026-11-29, PC build): targetSdk 36 (aapt2), Billing 8.0.0, **no .so files in APK or AAB**, so 16 KB doesn't apply; zipalign -P 16 passes |
 | P2 | One command builds a signed bundle; key outside the repo | Core | E2 | DONE (E2) | `tools\release.ps1` on the PC, 2026-11-29: verify OK → Gradle → apk-0.10.2 (AAB 7.3 MB), signer SHA-1 29:66:…:5A, package and vc checked. Key in `C:\Programming\NecroImperium\secrets\`. Upload to the track is the next step (service account, operator task 8). PC note: system PATH is ~17,500 chars; the build ran from a shortened PATH |
 | P3 `[OP]` | Play app, App Signing, fingerprints | Core | E3 | DONE (E3) | App 4972979032999638756; app-signing SHA-1 2F:4B:0D:…:EF:09 (operator FYI) |
-| P4 `[OP]` | Build installed from a Play test track on a device | Core | E3 | DOING | 0.10.2 vc 13 available to internal testers since 2026-11-29 19:42 CET (return 2). Owner install pending (DEVICE_TEST.md U1) |
+| P4 `[OP]` | Build installed from a Play test track on a device | Core | E3 | DOING | 0.10.3 vc 14 available to internal testers since 2026-11-29 21:14 CET, signed by the upload key, no warnings (return 2b). Owner install pending (DEVICE_TEST.md) |
 | P5 ★ | Update over the previous build keeps save and entitlements | Core | E3 | TODO | Test script in OPERATOR_REQUEST_2 / Owner queue: install vc 12 from Play, play, then update to vc 13 from Play |
 | P6 ★ `[OP]` `[OWNER]` | Closed test ≥ 12 testers, 14 days | If: personal account after 13 Nov 2023 | ✓ | N/A (owner: no production release planned) | Owner 2026-11-29: closed test dropped and no going live. Production access isn't needed while the app stays on internal testing. Reopen only if that changes |
-| P7 `[OP]` | Draft store listing | Core | ✓ | DONE | Saved, not sent for review (return 2). Tags: only Casual and Strategy offered. Cloud-save line reworded (2b task 3) |
+| P7 `[OP]` | Draft store listing | Core | ✓ | DONE | Saved, not sent for review; full description matches 0.10.3 listing.md, incl. reworded cloud-save line; PGS description matches (return 2b) |
 | P8 `[OWNER]` | Identity verification, payment profile | Core | ✓ | DONE | Payments profile 1699-1514-8521 (NL, individual); Android developer verification "Registered" (return 2) |
 
 ### 2b · Privacy and policy
@@ -89,7 +89,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 |---|---|---|---|---|---|
 | V1 ★ | Privacy policy matches data and SDKs; public; linked in app and listing | Core | E3 | DONE (E3) | Updated 2026-11-29 to match app-content-answers.md (return 2); linked in Menu and in the saved listing |
 | V2 ★ `[OP]` | Data safety form from the inventory, incl. deletion | Core | ✓ | DONE | Saved from app-content-answers.md; delete URL https://z2six.dev/en/apps/necro-imperium/privacy#delete. Goes for review with the first reviewed release |
-| V3 `[OP]` | Rating, audience, ads declaration, app access | Core | ✓ | DONE | All saved. Rating IARC 16+ / PEGI 16 / ESRB E10+ / USK 12; resubmission with "defenceless characters: No" requested (2b task 2) |
+| V3 `[OP]` | Rating, audience, ads declaration, app access | Core | ✓ | DONE | All saved. Rating after resubmission (20:53 CET): IARC 7+, PEGI 7, ESRB E10+, USK 12, Google Play 7+ (return 2b) |
 | V4 ★ | Account deletion: in-app + web link; data really deleted | If: accounts | E3 | DOING (E1) | Web URL live (#delete). In-app path browser-tested. Device run against real Firebase pending (DEVICE_TEST.md step 10 + operator check) |
 | V5 ★ | Consent before analytics/ad IDs in EEA/UK/CH; changeable | If: ads/analytics | E3 | DOING (E0) | UMP before ad load; analytics consent mirrors it; Menu entry. **Not observed on device with an EEA test geography** |
 | V6 `[OWNER]` | Trader declaration, public contact | If: EU earnings | ✓ | DOING | Declared **Non-trader** (return 2). Selling in-app products as a business usually makes you a trader under EU rules. Owner to check before earning money |
@@ -154,7 +154,7 @@ Honesty note: this project started before the process docs existed. Rows marked 
 | Trip | When | Developer supplies | Operator does and returns | Request sent | Return received |
 |---|---|---|---|---|---|
 | 1 · Setup | Start of Phase 2 | (done in four unplanned rounds, see below) | Play app, Firebase, PGS, AdMob, products, hub, verify routes, Remote Config, GA4 | 2026-11-28/29 | 2026-11-29 |
-| 2 · Verify + gaps | Now (0.10.2) | OPERATOR_REQUEST_2.md with test script | Listing draft, app content, closed test, app-ads.txt, licence testers, links, console evidence | 2026-11-29 | Part 1: 2026-11-29 (update 2). Part 2: waiting on the device log. Follow-up: OPERATOR_REQUEST_2b.md |
+| 2 · Verify + gaps | Now (0.10.2) | OPERATOR_REQUEST_2.md with test script | Listing draft, app content, closed test, app-ads.txt, licence testers, links, console evidence | 2026-11-29 | Part 1: 2026-11-29 (update 2). Follow-up 2b: 2026-11-29. Part 2: waiting on the owner's device log |
 | 3 · Release | Gate R | | | | |
 
 Unplanned trips
@@ -203,6 +203,7 @@ All rows TODO. Notes: L4 (one real production purchase by the owner, refunded) a
 | Web OAuth client | 107840599257-fl5jkfm0ipm8adlvvbkqdc97hkbhlj5k.apps.googleusercontent.com | | setup report |
 | Play Games APP_ID | 107840599257 | | setup report |
 | Backend | https://api.z2six.dev: /v1/reports, /v1/purchases/verify, /v1/purchases/voided; app slug necro-imperium | | operator |
+| Internal track | 0.10.3-alpha vc 14 (since 2026-11-29 21:14 CET); vc 13 deactivated | | return 2b |
 | Internal testing opt-in | https://play.google.com/apps/internaltest/4701603062133312848 | | operator |
 | Upload/API service account | studio-operator@z2six-play-studio.iam.gserviceaccount.com (account Admin; broader than needed, recorded) | | return 2 |
 | Previous signing key SHA-1 | 47:86:1E:32:5F:65:7E:19:96:3D:41:CF:8B:CD:49:19:2A:D2:5D:A6 (registered in Firebase and PGS) | | return 2 |
