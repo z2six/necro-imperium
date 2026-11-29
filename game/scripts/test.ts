@@ -92,6 +92,34 @@ await test('region rules start in the third reign and eternal crypts after the f
   g.st.prestige.count = 4; assert.equal(g.upgradeCrypt('frost'), true); assert.equal(g.st.realm.crypts.frost, 1);
   assert.equal(g.upgradeCrypt('ash'), false, 'only regions you once ruled');
 });
+const OBJS = await import('../src/content/objectives');
+console.log('daily orders and weekly decrees');
+await test('three orders and three decrees, on different counters, the same all day', () => {
+  const g = new Game(); (g as any).today = () => 'day-a'; (g as any).week = () => 'w-1'; g.st.prestige.best = 40;
+  g.rollObjectives(); const d = g.st.obj.daily.map(s => s.id), w = g.st.obj.weekly.map(s => s.id);
+  assert.equal(d.length, 3); assert.equal(w.length, 3);
+  const { OBJ } = OBJS; assert.equal(new Set(d.map(i => OBJ[i].key)).size, 3);
+  g.st.obj.day = ''; g.rollObjectives(); assert.deepEqual(g.st.obj.daily.map(s => s.id), d, 'same day, same orders');
+  (g as any).today = () => 'day-b'; g.rollObjectives(); assert.deepEqual(g.st.obj.weekly.map(s => s.id), w, 'decrees stay all week');
+});
+await test('progress counts only what happens after the order is issued; claim once; set bonus after all three', () => {
+  const g = new Game(); (g as any).today = () => 'day-a'; (g as any).week = () => 'w-1';
+  g.st.tally.kill = 500; g.st.tally.wave = 50; g.rollObjectives();
+  const s = g.st.obj.daily[0]; const key = OBJS.OBJ[s.id].key;
+  assert.equal(g.objProgress(s), 0);
+  g.st.tally[key] = (g.st.tally[key] ?? 0) + s.target; g.checkObjectives(); assert.equal(s.done, true);
+  const sh = g.st.res.shards; assert.ok(g.claimObjective(s.id)); assert.ok(g.st.res.shards > sh); assert.equal(g.claimObjective(s.id), null, 'only once');
+  assert.equal(g.bonusReady(false), false);
+  for (const o of g.st.obj.daily) { g.st.tally[OBJS.OBJ[o.id].key] = (g.st.tally[OBJS.OBJ[o.id].key] ?? 0) + o.target; }
+  g.checkObjectives(); for (const o of g.st.obj.daily) g.claimObjective(o.id);
+  assert.equal(g.bonusReady(false), true); assert.ok(g.claimBonus(false)); assert.equal(g.claimBonus(false), null);
+});
+await test('succession keeps orders and counters, and counts itself', async () => {
+  const profiles = (await import('../src/dev/profiles.json', { with: { type: 'json' } })).default as any[];
+  const g = new Game(migrate(JSON.parse(JSON.stringify(profiles.find(p => p.id === 'presucc').state))));
+  g.st.tally.kill = 99; g.rollObjectives(); const ids = g.st.obj.daily.map(s => s.id);
+  g.succession(); assert.equal(g.st.tally.kill, 99); assert.equal(g.st.tally.succession, 1); assert.deepEqual(g.st.obj.daily.map(s => s.id), ids);
+});
 console.log('gift codes');
 const { parseGift, normCode } = await import('../src/content');
 await test('known reward strings parse, unknown and out-of-range ones do not', () => {

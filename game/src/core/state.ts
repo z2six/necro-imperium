@@ -1,8 +1,9 @@
 import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface UnitState { lvl: number; n: number }
+export interface ObjState { id: string; target: number; base: number; done: boolean; claimed: boolean }
 export interface ExpRun { id: string; start: number; end: number; squad: Record<string, number>; power: number }
 export interface Settings {
   autoHide: boolean; hideDelay: number; reduceMotion: boolean; quality: 'low' | 'med' | 'high';
@@ -29,6 +30,10 @@ export interface GameState {
   /** conquest. held: regions conquered this reign (reset by succession: the villagers take them back).
    *  record: region → last reign it was held (kept: faded banners on the map). crypts: eternal crypt levels (kept). */
   realm: { held: Record<string, boolean>; record: Record<string, number>; crypts: Record<string, number> };
+  /** counters that only grow (objectives read them); kept through succession */
+  tally: Record<string, number>;
+  /** daily orders and weekly decrees; kept through succession */
+  obj: { day: string; week: string; daily: ObjState[]; weekly: ObjState[]; dailyBonus: boolean; weeklyBonus: boolean };
   cosmetic: { crypt: string; vfx: string };
   settings: Settings;
   tut: { step: number; done: boolean; seen: Record<string, boolean> };
@@ -56,7 +61,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     codex: { kills: {}, bosses: {} },
     stats: { kills: 0, play: 0, spells: 0, raised: 0, deaths: 0, retreats: 0 },
     ads: { day: '', used: {} }, surgeUntil: 0,
-    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, cosmetic: { crypt: 'default', vfx: 'jade' },
+    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, cosmetic: { crypt: 'default', vfx: 'jade' },
     settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
     daily: { day: '', claimed: false, streak: 0 },

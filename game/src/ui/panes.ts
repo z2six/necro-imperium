@@ -14,6 +14,7 @@ import { cloud, CLOUD_CONFIG } from '../platform/cloud';
 import { SAVE_NS } from '../core/save';
 import { track } from '../platform/telemetry';
 import type { UI } from './ui';
+import { objReward, objText } from '../content/objectives';
 import { $, RES_ICON, TABS } from './shared';
 import type { Tab } from './shared';
 
@@ -140,8 +141,8 @@ export function paneThrone(ui: UI) {
 }
 
 export function paneCodex(ui: UI) {
-    const st = ui.g.st;
-    let h = `<div class="ph"><span>bestiary</span><span class="mute">${Object.keys(st.codex.kills).length}/${ENEMIES.length + BOSSES.length} discovered</span></div>`;
+    const g = ui.g, st = g.st; g.rollObjectives();
+    let h = orders(ui, false) + orders(ui, true) + `<div class="ph"><span>bestiary</span><span class="mute">${Object.keys(st.codex.kills).length}/${ENEMIES.length + BOSSES.length} discovered</span></div>`;
     for (const [ri, r] of REGIONS.entries()) {
       h += `<div class="sec"><span>${r.name}</span></div>`;
       for (const e of [...ENEMIES, ...BOSSES].filter(x => x.region === ri)) {
@@ -150,6 +151,23 @@ export function paneCodex(ui: UI) {
       }
     }
     return h + `<div class="sec"><span>chronicle</span></div><div class="note">kills ${fmt(st.stats.kills)} · spells ${fmt(st.stats.spells)} · raised ${fmt(st.stats.raised)} · retreats ${st.stats.retreats} · played ${fmtTime(st.stats.play)} · best wave ${st.prestige.best}</div>`;
+}
+
+/** daily orders and weekly decrees, with their set bonus */
+function orders(ui: UI, weekly: boolean) {
+    const g = ui.g, o = g.st.obj, list = weekly ? o.weekly : o.daily, best = g.st.prestige.best;
+    const rw = objReward(weekly, best);
+    let h = `<div class="ph"><span>${weekly ? 'weekly decrees' : 'daily orders'}</span><span class="mute">${list.filter(s => s.claimed).length}/${list.length} · ${weekly ? 'new on monday' : 'new at midnight'}</span></div>`;
+    for (const s of list) {
+      const p = g.objProgress(s), f = Math.max(0, Math.min(1, p / s.target));
+      h += `<div class="row ${s.claimed ? 'locked' : ''}"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(weekly ? 'crown' : 'relic')}</div><div class="mid"><span class="nm">${objText(s.id, s.target)}</span>
+        <div class="obar"><i style="width:${(f * 100).toFixed(1)}%"></i></div><span class="mute">${fmt(Math.max(0, p))} / ${fmt(s.target)} · ${ui.costs(rw as Cost).replace(/class="red"/g, '')}</span></div>
+        <div class="side">${s.claimed ? '<div class="cta sm"><span class="jade">claimed</span></div>' : s.done ? `<button class="cta ok" data-a="oclaim:${s.id}"><span class="l">claim</span></button>` : '<div class="cta sm"><span class="mute">in progress</span></div>'}</div></div>`;
+    }
+    const done = weekly ? o.weeklyBonus : o.dailyBonus;
+    h += `<div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico('chest')}</div><div class="mid"><span class="nm ${weekly ? 'amber' : ''}">${weekly ? 'all three decrees: 3 dark chests' : 'all three orders: a dark chest'}</span><span class="mute">claim every ${weekly ? 'decree' : 'order'} first</span></div>
+      <div class="side">${done ? '<div class="cta sm"><span class="jade">claimed</span></div>' : g.bonusReady(weekly) ? `<button class="cta amb ok" data-a="obonus:${weekly ? 'w' : 'd'}"><span class="l">open</span></button>` : '<div class="cta sm"><span class="mute">locked</span></div>'}</div></div>`;
+    return h;
 }
 
 export function adButton(ui: UI, p: AdPlacement, action: string, label: string) {

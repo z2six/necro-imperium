@@ -1,7 +1,9 @@
 import { GameState, newGame } from './state';
 import { UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH, parseGift, CRYPT_MAX, cryptCost } from './content';
 import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats, eternalUnlocked } from './mods';
-import { Battle, grantRandomRelic } from './battle';
+import { Battle, grantRandomRelic, tally } from './battle';
+import { DAILY, WEEKLY, DAILY_COUNT, WEEKLY_COUNT, pickObjectives, objReward } from '../content/objectives';
+import type { ObjState } from './state';
 import { live } from './live';
 import { Rng } from './rng';
 
@@ -15,7 +17,7 @@ export type Listener = (kind: string, data?: any) => void;
 
 export class Game {
   st: GameState; m: Mods; battle: Battle; rng = new Rng(Date.now() & 0xffff);
-  listeners: Listener[] = []; dirty = true; acc = 0;
+  listeners: Listener[] = []; dirty = true; acc = 0; objT = 0;
   constructor(st?: GameState) {
     this.st = st ?? newGame();
     this.m = computeMods(this.st);
@@ -52,6 +54,7 @@ export class Game {
         this.recompute();
       }
     }
+    this.objT += dt; if (this.objT >= 1) { this.objT = 0; this.checkObjectives(); }
     for (const e of st.exps) if (e.end <= st.clock && !(e as any).ready) { (e as any).ready = true; this.notify('expready', e.id); }
     if (st.surgeUntil > 0 && st.surgeUntil <= st.clock && st.surgeUntil > st.clock - dt) this.recompute();
   }
@@ -95,7 +98,7 @@ export class Game {
   applyOffline(rep: OfflineReport, mult = 1) {
     const st = this.st;
     for (const [k, v] of Object.entries(rep.gains)) st.res[k as Res] += (v ?? 0) * mult;
-    st.stats.kills += rep.kills;
+    st.stats.kills += rep.kills; tally(st, 'kill', rep.kills);
     // timers advance by the full elapsed time (research and expeditions are not capped)
     st.clock += rep.elapsed;
     for (const a of st.research.active) a.left -= rep.elapsed * researchSpeed(a.id, this.m.research);
@@ -147,7 +150,7 @@ export class Game {
     if (this.capFree() < unitCap(this.m, u)) return 'capacity';
     const c = summonCost(this.st, this.m, u);
     if (!canAfford(this.st, c)) return 'cost';
-    pay(this.st, c); this.note(c, 'summon');
+    pay(this.st, c); this.note(c, 'summon'); tally(this.st, 'summon');
     const us = this.st.units[id];
     if (us.n === 0 && us.lvl === 1) us.lvl = this.joinLevel(id);
     us.n++;
@@ -162,7 +165,7 @@ export class Game {
     if (lvl >= d.max || !this.structUnlocked(id)) return false;
     const c = structCost(id, lvl);
     if (!canAfford(this.st, c)) return false;
-    pay(this.st, c); this.note(c, 'structure'); this.st.structs[id] = lvl + 1;
+    pay(this.st, c); this.note(c, 'structure'); this.st.structs[id] = lvl + 1; tally(this.st, 'build');
     if (id === 'heart') this.battle.resetCrypt();
     this.recompute(); this.notify('struct', id); return true;
   }
@@ -170,14 +173,14 @@ export class Game {
     const d = RESEARCH_BY[id];
     if (!this.researchAvailable(id) || this.st.research.active.length >= this.m.desks) return false;
     if (!canAfford(this.st, d.cost)) return false;
-    pay(this.st, d.cost); this.note(d.cost, 'research'); this.st.research.active.push({ id, left: d.time, total: d.time });
+    pay(this.st, d.cost); this.note(d.cost, 'research'); this.st.research.active.push({ id, left: d.time, total: d.time }); tally(this.st, 'research');
     this.notify('change'); return true;
   }
   relicUpCost(id: string) { const l = this.st.relics.owned[id] ?? 1; return Math.ceil(4 * l * RARITY_UP[RELIC[id].rarity]); }
   upgradeRelic(id: string) {
     if (!this.st.relics.owned[id]) return false;
     const c = this.relicUpCost(id); if (this.st.res.shards < c || this.st.relics.owned[id] >= 20) return false;
-    this.st.res.shards -= c; this.note({ shards: c }, 'relic_upgrade'); this.st.relics.owned[id]++; this.recompute(); return true;
+    this.st.res.shards -= c; this.note({ shards: c }, 'relic_upgrade'); this.st.relics.owned[id]++; tally(this.st, 'relic'); this.recompute(); return true;
   }
   equipRelic(id: string) {
     const d = RELIC[id]; if (!this.st.relics.owned[id] || this.m.slots <= 0) return false;
@@ -223,7 +226,7 @@ export class Game {
     const rw = this.expRewards(e.id); for (const [r, v] of Object.entries(rw)) this.st.res[r as Res] += v!;
     let relic = ''; const ch = EXP[e.id].reward.relic ?? 0;
     if (this.rng.next() < ch) relic = grantRandomRelic(this.st, this.rng);
-    this.st.exps.splice(i, 1); this.recompute();
+    this.st.exps.splice(i, 1); tally(this.st, 'exp'); this.recompute();
     return { rw, relic };
   }
   hasten(i: number) { const e = this.st.exps[i]; if (!e) return; e.end = Math.max(this.st.clock, e.end - (e.end - this.st.clock) * .5); this.notify('change'); }
@@ -238,7 +241,7 @@ export class Game {
     const fresh = newGame(st.created, {
       prestige: { count: st.prestige.count + 1, nodes: st.prestige.nodes, earned: st.prestige.earned + gain, best: st.prestige.best },
       relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts,
-      realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
+      realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
       settings: st.settings, tut: st.tut,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });
@@ -288,6 +291,35 @@ export class Game {
       const y = new Date(Date.now() - 864e5); const yd = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
       st.daily = { day: t, claimed: false, streak: st.daily.day === yd ? st.daily.streak + 1 : 1 };
     }
+  }
+  // ---------------------------------------------------------------- daily orders / weekly decrees
+  /** Monday-based week index of the local calendar (the simulator replaces it, like today()) */
+  week() { const d = new Date(); const n = Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); return 'w' + Math.floor((n + 3) / 7); }
+  rollObjectives() {
+    const st = this.st, o = st.obj, best = st.prestige.best, t = this.today(), w = this.week();
+    const issue = (defs: typeof DAILY): ObjState[] => defs.map(d => ({ id: d.id, target: d.target(best), base: st.tally[d.key] ?? 0, done: false, claimed: false }));
+    if (o.day !== t) { o.day = t; o.daily = issue(pickObjectives(DAILY, DAILY_COUNT, 'd' + t + st.created, best)); o.dailyBonus = false; }
+    if (o.week !== w) { o.week = w; o.weekly = issue(pickObjectives(WEEKLY, WEEKLY_COUNT, w + st.created, best)); o.weeklyBonus = false; }
+  }
+  objProgress(s: ObjState) { const k = (DAILY.find(d => d.id === s.id) ?? WEEKLY.find(d => d.id === s.id))!.key; return Math.min(s.target, (this.st.tally[k] ?? 0) - s.base); }
+  /** marks finished objectives; notifies once per objective */
+  checkObjectives() {
+    this.rollObjectives();
+    for (const s of [...this.st.obj.daily, ...this.st.obj.weekly]) if (!s.done && this.objProgress(s) >= s.target) { s.done = true; this.notify('objdone', s.id); }
+  }
+  claimable() { const o = this.st.obj; return [...o.daily, ...o.weekly].filter(s => s.done && !s.claimed).length + (this.bonusReady(false) ? 1 : 0) + (this.bonusReady(true) ? 1 : 0); }
+  bonusReady(weekly: boolean) { const o = this.st.obj, l = weekly ? o.weekly : o.daily; return l.length > 0 && l.every(s => s.claimed) && !(weekly ? o.weeklyBonus : o.dailyBonus); }
+  claimObjective(id: string) {
+    const o = this.st.obj; const weekly = o.weekly.some(s => s.id === id);
+    const s = (weekly ? o.weekly : o.daily).find(x => x.id === id); if (!s || !s.done || s.claimed) return null;
+    s.claimed = true; const r = objReward(weekly, this.st.prestige.best); this.grant(r); return r;
+  }
+  claimBonus(weekly: boolean) {
+    if (!this.bonusReady(weekly)) return null;
+    if (weekly) this.st.obj.weeklyBonus = true; else this.st.obj.dailyBonus = true;
+    const total: Partial<Record<Res, number>> = {};
+    for (let i = 0; i < (weekly ? 3 : 1); i++) for (const [k, v] of Object.entries(this.chestReward())) total[k as Res] = (total[k as Res] ?? 0) + v!;
+    this.grant(total); return total;
   }
   adLeft(p: AdPlacement) { this.rollDay(); return AD_LIMITS[p] - (this.st.ads.used[p] ?? 0); }
   useAd(p: AdPlacement) { this.st.ads.used[p] = (this.st.ads.used[p] ?? 0) + 1; }

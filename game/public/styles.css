@@ -175,3 +175,5 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .wm-r .cta.sm { min-width: calc(var(--p) * 76); }
 .wm-h { font-size: calc(var(--p) * 12); }
 .wm-faded { color: #8a7a5c; opacity: .75; } .wm-faded .ico { filter: grayscale(1) brightness(.8); }
+.obar { height: calc(var(--p) * 2); background: #2a303a; margin: calc(var(--p) * 2) 0; }
+.obar i { display: block; height: 100%; background: var(--jade); box-shadow: 0 0 calc(var(--p) * 2) var(--jade); }

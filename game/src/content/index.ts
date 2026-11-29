@@ -9,5 +9,6 @@ export * from './research';
 export * from './relics';
 export * from './expeditions';
 export * from './sigils';
+export * from './objectives';
 export * from './store';
 export * from './gifts';

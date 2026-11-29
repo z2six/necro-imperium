@@ -31,7 +31,7 @@ const MILESTONES: [string, (g: any) => boolean][] = [
 
 function run(p: Profile, days: number) {
   let g = new Game(); g.battle.headless = true; g.st.spellAuto = true; g.st.tut.done = true;
-  let day = 0; (g as any).today = () => `sim-${day}`;
+  let day = 0; (g as any).today = () => `sim-${day}`; (g as any).week = () => `sim-w${Math.floor(day / 7)}`;
   const hit: Record<string, { day: number; active: number }> = {};
   let active = 0, adViews = 0;
   const check = () => { for (const [n, f] of MILESTONES) if (!hit[n] && f(g)) hit[n] = { day: +(day + 1).toFixed(0), active: +(active / 3600).toFixed(2) }; };

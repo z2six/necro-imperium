@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.12.0
+# Necro Imperium: Idle Defense · private Android alpha 0.13.0
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,19 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.13.0 (daily orders and weekly decrees)
+- **3 daily orders** (new at local midnight) and **3 weekly decrees** (new on Monday), picked from pools of 10 and 7:
+  - Examples: slay N of the living, holy foes or beasts; clear N waves; raise N undead; cast N spells; defeat champions; bring back expeditions; begin studies; build; conquer regions; perform a succession; empower relics.
+  - Targets scale with your best wave.
+  - An order only appears once you've reached what it needs.
+  - No two orders count the same thing.
+  - The same day always gives the same orders.
+- **Rewards:** each order pays shards, essence and corpses. Claiming all three dailies opens a dark chest; all three weeklies opens three.
+- **Where they show:** on top of the codex tab, with a completion toast. An "orders N" chip on the HUD shows how many are ready to claim and opens the tab.
+- **Survive succession:** progress is read from growing counters (`st.tally`), so orders and their progress carry over.
+- Save version 5.
+- New events: `objective_complete`, `objective_claim`, `objective_set`.
 
 ## What changed in 0.12.0 (pacing cadence, painted world map)
 - **Pacing (owner's cadence: a big unlock on days 1, 3 and 5):**

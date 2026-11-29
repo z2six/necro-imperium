@@ -3,6 +3,8 @@ import { GameState } from './state';
 import { UNIT, UNITS, ENEMY, EnemyDef, REGIONS, SpellId, SPELLS, WAVES_PER_REGION, UnitDef } from './content';
 import { Mods, gwOf, enemyHpMult, enemyDmgMult, rewardMult, unitStats, awayCount, lvlMult, activeRule } from './mods';
 import { Rng } from './rng';
+/** objective counters (content/objectives.ts) */
+export const tally = (st: GameState, k: string, n = 1) => { st.tally[k] = (st.tally[k] ?? 0) + n; };
 
 // the necromancer stands on the summoning circle in front of the crypt (crypt face at x≈86)
 export const F = { CRYPT_X: 84, NECRO_X: 104, HOLD_X: 182, ADV_X: 270, SPAWN_X: 500, MARCH_X: 312, Y0: 366, Y1: 460, CIRCLE_X: 104, CIRCLE_Y: 452 };
@@ -104,7 +106,7 @@ export class Battle {
   /** first time this reign the region's last boss falls: the land is yours */
   conquer(i: number) {
     const st = this.st, r = REGIONS[i]; if (!r || st.realm.held[r.id]) return;
-    st.realm.held[r.id] = true; st.realm.record[r.id] = st.prestige.count + 1;
+    st.realm.held[r.id] = true; st.realm.record[r.id] = st.prestige.count + 1; tally(st, 'conquer');
     this.conquered = true;
     this.emit({ t: 'conquer', v: i });
   }
@@ -194,6 +196,7 @@ export class Battle {
     }
     st.res.gold += gold; st.res.souls += soulsKept; this.acc.gold += gold; this.acc.souls += soulsKept; this.acc.kills++;
     st.stats.kills++; st.codex.kills[e.key] = (st.codex.kills[e.key] ?? 0) + 1;
+    tally(st, 'kill'); if (e.kind === 'holy') tally(st, 'kill_holy'); else if (e.kind === 'beast') tally(st, 'kill_beast');
     this.emit({ t: 'fdeath', x: e.x, y: e.y, s: e.sprite, v: soulsKept, big: e.boss });
     const chance = e.corpse * m.corpseChance * (e.kind === 'beast' && m.vsBeast > 0 ? 9 : 1);
     if (this.rng.next() < chance) this.corpses.push({ x: e.x, y: e.y, t: 0, sprite: e.sprite, flip: true });
@@ -202,7 +205,7 @@ export class Battle {
   bossKilled(e: Ent) {
     const st = this.st; const d = ENEMY[e.key];
     const first = !st.codex.bosses[e.key];
-    st.codex.bosses[e.key] = (st.codex.bosses[e.key] ?? 0) + 1;
+    st.codex.bosses[e.key] = (st.codex.bosses[e.key] ?? 0) + 1; tally(st, 'boss');
     const ess = 3 + st.region * 5 + (first ? 5 : 0);
     const shards = Math.round((2 + st.region * 2) * this.m.shards);
     st.res.essence += ess; st.res.shards += shards; this.acc.essence += ess;
@@ -264,7 +267,7 @@ export class Battle {
       this.zones.push({ kind: 'plague', x: e.x, y: e.y, r: 44, t: 7, dps: power * 1.4 * m.poison, hp: 0, maxHp: 0 });
       this.emit({ t: 'spell', s: id, x: e.x, y: e.y, r: 44 });
     }
-    this.cd[id] = sp.cd; st.stats.spells++;
+    this.cd[id] = sp.cd; st.stats.spells++; tally(st, 'spell');
     return true;
   }
   necroPower() {
@@ -512,7 +515,7 @@ export class Battle {
       const gw = this.waveGw;
       if (gw + 1 > st.maxGw) st.maxGw = gw + 1;
       if (st.maxGw > st.prestige.best) st.prestige.best = st.maxGw;
-      this.acc.waves++;
+      this.acc.waves++; tally(st, 'wave');
       this.emit({ t: 'clear', v: st.wave });
       const bonus = 6 * rewardMult(gw) * this.m.gold; st.res.gold += bonus; this.acc.gold += bonus;
       if (!st.farming) {

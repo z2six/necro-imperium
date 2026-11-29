@@ -1,0 +1,25 @@
+import { chromium } from 'playwright';
+import { readFileSync, existsSync } from 'node:fs';
+const dir = '/home/claude/necro/game/dist-dev';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true });
+const mime = p => p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.json') ? 'application/json' : p.endsWith('.png') ? 'image/png' : 'font/ttf';
+await ctx.route('https://appassets.necroimperium/**', r => { let p = new URL(r.request().url()).pathname.slice(1) || 'index.html'; const f = dir + '/' + p;
+  if (!existsSync(f)) return r.fulfill({ status: 404, body: 'nf' }); r.fulfill({ status: 200, body: readFileSync(f), headers: { 'content-type': mime(p) } }); });
+await ctx.addInitScript(() => { window.NecroNative = { vibrate() {}, flavor: () => 'dev', version: () => '0.11.0-test', keepAwake() {}, telemetry: () => true, track: (n, p) => { (window.__ev = window.__ev || []).push(n + ' ' + JSON.stringify(p ?? {})); } }; });
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.goto('https://appassets.necroimperium/index.html'); await p.waitForTimeout(3500);
+// skip the tutorial and close any open card
+await p.evaluate(() => { const { g, ui } = window.__necro; g.st.tut.done = true; ui.coach(null); ui.closeModal(); g.st.prestige.best = 40; g.st.maxGw = 40; g.st.obj.day = ''; g.st.obj.week = ''; g.rollObjectives();
+  const o = g.st.obj.daily[0]; const k = { d_kill: 'kill', d_holy: 'kill_holy', d_beast: 'kill_beast', d_wave: 'wave', d_summon: 'summon', d_spell: 'spell', d_boss: 'boss', d_exp: 'exp', d_research: 'research', d_build: 'build' }[o.id];
+  g.st.tally[k] = (g.st.tally[k] ?? 0) + o.target; });
+await p.waitForTimeout(2500);
+const chip = await p.evaluate(() => document.querySelector('#ordb')?.textContent + ' ' + getComputedStyle(document.querySelector('#ordb')).display);
+await p.click('#ordb'); await p.waitForTimeout(600);
+await p.screenshot({ path: 'shots/orders.png' });
+const before = await p.evaluate(() => window.__necro.g.st.res.shards);
+await p.click('[data-a^="oclaim"]'); await p.waitForTimeout(300);
+const after = await p.evaluate(() => window.__necro.g.st.res.shards);
+const ev = await p.evaluate(() => (window.__ev || []).filter(e => /objective/.test(e)));
+console.log(JSON.stringify({ chip, before, after, ev, errs }));
+await b.close();
