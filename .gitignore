@@ -11,3 +11,5 @@ game/.env
 *.jks
 out/
 shots/
+node_modules
+necro
