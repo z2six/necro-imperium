@@ -33,7 +33,7 @@ export class Battle {
   events: Ev[] = []; respawn: { key: string; t: number }[] = [];
   cd: Record<SpellId, number> = { raise: 2, burst: 4, wall: 6, plague: 6 };
   queue: string[] = []; spawnT = 0; waveT = 0; waveGw = 0; bossWave = false; bossId = ''; bossT = 0; clearT = 0; waveActive = false;
-  crypt = { hp: 1, max: 1 }; necroT = 0; necroCast = 0; nid = 1; time = 0; burstT = 0;
+  crypt = { hp: 1, max: 1 }; necroT = 0; necroCast = 0; necroFire = 0; necroTid = -1; nid = 1; time = 0; burstT = 0;
   acc = { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kills: 0, waves: 0, t: 0 };
   rng: Rng; headless = false; engaged = new Map<number, number>();
 
@@ -499,12 +499,17 @@ export class Battle {
   }
   stepNecro(dt: number) {
     this.necroT -= dt; this.necroCast = Math.max(0, this.necroCast - dt);
+    if (this.necroFire > 0 && (this.necroFire -= dt) <= 0) {   // the release frame: the bolt leaves his palm
+      let t = this.foes.find(f => f.id === this.necroTid && f.state !== 'dead');
+      if (!t) for (const f of this.foes) if (f.state !== 'dead' && f.x < F.MARCH_X && (!t || f.x < t.x)) t = f;
+      if (t) this.projs.push({ x: F.NECRO_X + 34, y: F.CIRCLE_Y - 54, tid: t.id, side: 0, dmg: this.necroPower(), kind: 'soul', spd: 240, magic: true, holy: 0, splash: 0, src: -1, life: 2.5 });
+    }
     if (this.necroT > 0) return;
     let best: Ent | undefined, bd = 1e9;
     for (const f of this.foes) if (f.state !== 'dead' && f.x < F.MARCH_X) { const d = f.x; if (d < bd) { bd = d; best = f; } }
     if (!best) { this.necroT = .2; return; }
-    this.necroT = 1.3; this.necroCast = .35;
-    this.projs.push({ x: F.NECRO_X + 14, y: F.CIRCLE_Y - 50, tid: best.id, side: 0, dmg: this.necroPower(), kind: 'soul', spd: 240, magic: true, holy: 0, splash: 0, src: -1, life: 2.5 });
+    // the cast: 6 frames at 12 fps, the bolt on frame 3 (0.25 s in)
+    this.necroT = 1.3; this.necroCast = .5; this.necroFire = .25; this.necroTid = best.id;
   }
   stepCorpses(dt: number) {
     const st = this.st, m = this.m;

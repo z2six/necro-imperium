@@ -1,0 +1,9 @@
+{
+ "w": 96,
+ "h": 90,
+ "cx": 54,
+ "foot": 86,
+ "frames": 10,
+ "anim": "caster",
+ "layout": "idle 0-1, walk 2-5, windup 6, strike 7, follow 8, recover 9"
+}

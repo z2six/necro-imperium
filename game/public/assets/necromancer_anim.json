@@ -1,0 +1,51 @@
+{
+ "w": 96,
+ "h": 90,
+ "cx": 54,
+ "foot": 86,
+ "facing": "right",
+ "states": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 6,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 6,
+   "fps": 8,
+   "loop": true
+  },
+  "cast": {
+   "row": 2,
+   "frames": 6,
+   "fps": 12,
+   "loop": false,
+   "hit": 3,
+   "emit": [
+    35,
+    -58
+   ]
+  },
+  "hurt": {
+   "row": 3,
+   "frames": 2,
+   "fps": 8,
+   "loop": false
+  },
+  "death": {
+   "row": 4,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "hold": true
+  },
+  "spawn": {
+   "row": 5,
+   "frames": 10,
+   "fps": 12,
+   "loop": false
+  }
+ }
+}

@@ -14,7 +14,11 @@ export interface Assets {
   crypt: { img: HTMLImageElement; em: HTMLImageElement; x: number; top: number; portal: HTMLImageElement | null; portalE: HTMLImageElement | null;
     pf: { frames: number; fps: number; w: number; h: number; x: number; y: number } | null } | null;
   fgPine: HTMLImageElement;
+  /** per-state animated sprites (one row per state): today the necromancer; null falls back to the atlas entry */
+  hero: Anim | null;
 }
+export interface AnimState { row: number; frames: number; fps: number; loop: boolean; hit?: number; emit?: [number, number]; hold?: boolean }
+export interface Anim { img: HTMLImageElement; em: HTMLImageElement; w: number; h: number; cx: number; foot: number; states: Record<string, AnimState> }
 
 function opt(src: string) { return img(src).catch(() => null); }
 function optJson(src: string) { return fetch(src).then(r => r.ok ? r.json() : null).catch(() => null); }
@@ -51,6 +55,8 @@ export async function loadAssets(onProgress?: (f: number) => void): Promise<Asse
     bg[b] = { col: L[`bg_${b}.png`], em: L[`bg_${b}_e.png`], lights: (lights ?? []) as BgLight[], moon, cshadow, cglow };
   }));
   const [cImg, cEm, cJson, pImg, pEm, pJson] = await Promise.all([opt(base + 'crypt.png'), opt(base + 'crypt_e.png'), optJson(base + 'crypt.json'), opt(base + 'portal.png'), opt(base + 'portal_e.png'), optJson(base + 'portal.json')]);
+  const [hImg, hEm, hJson] = await Promise.all([opt(base + 'necromancer_anim.png'), opt(base + 'necromancer_anim_e.png'), optJson(base + 'necromancer_anim.json')]);
+  const hero: Anim | null = hImg && hEm && hJson ? { img: hImg, em: hEm, ...hJson } : null;
   const crypt = cImg && cEm && cJson ? { img: cImg, em: cEm, x: cJson.x, top: cJson.top, portal: pImg, portalE: pEm, pf: pJson } : null;
-  return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'], crypt };
+  return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'], crypt, hero };
 }

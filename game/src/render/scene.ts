@@ -94,6 +94,24 @@ export class Scene {
     const c = this.shc.getContext('2d')!;
     this.x.globalAlpha = a; if (this.quality === 'high') this.x.filter = 'blur(.6px)'; this.x.drawImage(this.shc, 0, 0); this.x.filter = 'none'; this.x.globalAlpha = 1; c.clearRect(0, 0, this.vw, this.vh);
   }
+  /** the animated necromancer: spawn on arrival, idle, cast (driven by the battle), hurt on crypt hits, death on a breach */
+  hero: { s: string; t: number } = { s: 'spawn', t: 0 };
+  heroFrame(cast: number): [string, number] {
+    const H = this.A.hero!, h = this.hero, st = (n: string) => H.states[n], dur = (n: string) => st(n).frames / st(n).fps;
+    if (h.s === 'death' && h.t > dur('death') + 1.2) this.hero = { s: 'spawn', t: 0 };       // he falls, lies a moment, then rises anew
+    else if ((h.s === 'spawn' || h.s === 'hurt') && h.t >= dur(h.s)) this.hero = { s: 'idle', t: 0 };
+    let s = this.hero.s, t = this.hero.t;
+    if ((s === 'idle' || s === 'hurt') && cast > 0) { s = 'cast'; t = .5 - cast; }
+    const S = st(s); let f = Math.floor(t * S.fps);
+    if (s === 'idle') f = this.reduce ? 0 : Math.floor(this.time * S.fps) % S.frames;
+    else f = S.loop ? f % S.frames : Math.min(S.frames - 1, f);
+    return [s, f];
+  }
+  drawHero(ctx: CanvasRenderingContext2D, src: CanvasImageSource, s: string, f: number, fx: number, fy: number) {
+    const H = this.A.hero!, S = H.states[s], k = depthScale(fy + this.camY);
+    ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); ctx.scale(k, k);
+    ctx.drawImage(src, f * H.w, S.row * H.h, H.w, H.h, -H.cx, -H.foot, H.w, H.h); ctx.restore();
+  }
   spr(ctx: CanvasRenderingContext2D, src: CanvasImageSource, m: SpriteMeta, fx: number, fy: number, o: { t?: number; mode?: string; atk?: number; wind?: boolean; alpha?: number; rot?: number; facing?: number } = {}) {
     // scale about the foot point so the sprite stays planted where it stands
     const k = depthScale(fy + this.camY);
@@ -184,7 +202,7 @@ export class Scene {
           break;
         case 'spell': this.spellFx(ev); break;
         case 'explode': this.burstFx(ev.x!, ev.y! - 8, '#ffc070', 14); this.fx.push({ kind: 'boom', x: ev.x!, y: ev.y!, t: 0, max: .5, r: 26, col: '#ffb060' }); this.shakeIt(4); break;
-        case 'crypthit': if (Math.random() < .5) this.shakeIt(1.5); this.burstFx(ev.x! + 4, ev.y!, '#ffd0a0', 3); break;
+        case 'crypthit': if (this.hero.s === 'idle' || this.hero.s === 'hurt') this.hero = { s: 'hurt', t: 0 }; if (Math.random() < .5) this.shakeIt(1.5); this.burstFx(ev.x! + 4, ev.y!, '#ffd0a0', 3); break;
         case 'wallhit': this.burstFx(ev.x! + 3, ev.y!, '#e8ecf0', 3); break;
         case 'heal': this.text(ev.x!, ev.y!, '+' + fmt(ev.v!), '#9affdc', false); this.fx.push({ kind: 'ring', x: ev.x!, y: ev.y! + 20, t: 0, max: .4, r: 6, col: '#9affdc' }); break;
         case 'eheal': this.fx.push({ kind: 'ring', x: ev.x!, y: ev.y! + 20, t: 0, max: .5, r: 7, col: AMBER }); break;
@@ -192,7 +210,7 @@ export class Scene {
         case 'enrage': this.flashIt([1, .4, .3], .3); break;
         case 'bosskill': this.flashIt([1, 1, 1], .5); this.shakeIt(8); break;
         case 'region': this.flashIt([0, 0, 0], .8); break;
-        case 'retreat': this.flashIt([.4, 0, 0], .45); this.shakeIt(5); break;
+        case 'retreat': this.hero = { s: 'death', t: 0 }; this.flashIt([.4, 0, 0], .45); this.shakeIt(5); break;
         case 'miss': this.text(ev.x!, ev.y!, 'miss', '#8a96a6', false); break;
         case 'crumble': for (let i = 0; i < 5; i++) this.parts.push({ x: ev.x!, y: ev.y! - 8, vx: (Math.random() - .5) * 30, vy: -20 * Math.random(), life: 0, max: .5, col: '#a0a8b4', size: 1, em: 0, kind: 'chip', ax: 160 }); break;
       }
@@ -279,7 +297,7 @@ export class Scene {
     const reg = REGIONS[g.st.region];
     const bgId = bgFor(reg.bg, g.st.wave), bg = A.bg[bgId] ?? A.bg[reg.bg];
     const wide = bg.col.width > BW; this.bgL = wide ? -BG_MARGIN : 0; this.bgR = this.bgL + bg.col.width;
-    if (this.lastRegion !== g.st.region) { this.lastRegion = g.st.region; this.home(); }
+    if (this.lastRegion !== g.st.region) { this.lastRegion = g.st.region; this.home(); this.hero = { s: 'spawn', t: 0 }; }
     this.camX = this.clampCam(this.camX);
     const sh = this.shake > .1 ? (Math.random() - .5) * this.shake : 0, shy = this.shake > .1 ? (Math.random() - .5) * this.shake * .6 : 0;
     this.shake *= Math.pow(.02, dt); this.flash *= Math.pow(.05, dt);
@@ -512,11 +530,21 @@ export class Scene {
     // --- necromancer at the crypt door
     const nm = M.necromancer; const nx = F.NECRO_X, ny = F.CIRCLE_Y + 2;
     const casting = b.necroCast > 0;
-    const no = { t: this.time, mode: casting ? 'atk' : 'idle', atk: casting ? .2 : 0 };
-    if (shA) { const sa = this.sil(A.atlas); this.castShadow(SX(nx), SY(ny), key, c => this.spr(c, sa, nm, SX(nx), SY(ny), no)); this.flushShadows(shA); }
-    this.spr(x, A.atlas, nm, SX(nx), SY(ny), no);
-    e.globalAlpha = casting ? 1 : .7; this.spr(e, A.atlasE, nm, SX(nx), SY(ny), no); e.globalAlpha = 1;
-    light(nx + 12, ny - 50, casting ? 70 : 50, 'rgba(60,255,190,1)', casting ? 1 : .6);
+    if (A.hero) {
+      this.hero.t += dt;
+      const [hs, hf] = this.heroFrame(b.necroCast), H = A.hero;
+      if (shA) { const sh = this.sil(H.img); this.castShadow(SX(nx), SY(ny), key, c => this.drawHero(c, sh, hs, hf, SX(nx), SY(ny))); this.flushShadows(shA); }
+      this.drawHero(x, H.img, hs, hf, SX(nx), SY(ny));
+      e.globalCompositeOperation = 'lighter'; this.drawHero(e, H.em, hs, hf, SX(nx), SY(ny)); e.globalCompositeOperation = 'source-over';
+      const castLit = hs === 'cast' && hf >= 2 && hf <= 4;
+      light(nx + 30, ny - 56, castLit ? 70 : 44, 'rgba(60,255,190,1)', castLit ? 1 : hs === 'spawn' ? .9 : .5);
+    } else {
+      const no = { t: this.time, mode: casting ? 'atk' : 'idle', atk: casting ? .2 : 0 };
+      if (shA) { const sa = this.sil(A.atlas); this.castShadow(SX(nx), SY(ny), key, c => this.spr(c, sa, nm, SX(nx), SY(ny), no)); this.flushShadows(shA); }
+      this.spr(x, A.atlas, nm, SX(nx), SY(ny), no);
+      e.globalAlpha = casting ? 1 : .7; this.spr(e, A.atlasE, nm, SX(nx), SY(ny), no); e.globalAlpha = 1;
+      light(nx + 12, ny - 50, casting ? 70 : 50, 'rgba(60,255,190,1)', casting ? 1 : .6);
+    }
     // --- projectiles
     for (const p of b.projs) {
       const px = SX(p.x), py = SY(p.y);
