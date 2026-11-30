@@ -3,7 +3,7 @@ own place, plus one per stage of Aurelgard. Same recipe as mockups 3 and 4: a gr
 ground band where the armies walk, emissive windows and fires, then a light pass, fog, god rays, bloom and a grade.
 Called from game_assets.py with its namespace (sprites, theme, output folder).
 Battle layout is fixed: 520x480, horizon at y=330, the marching lane at y 384-430."""
-import numpy as np, math
+import numpy as np, math, os
 from PIL import Image
 from core import *
 from scene import *
@@ -11,7 +11,9 @@ from scene import *
 BW, BH, HZ = 520, 480, 330
 SHIPPED = {'frost', 'ash', 'eclipse'}          # regions in the game today; the rest are painted ahead of their content
 
-def paint(ns, out_dir, future_dir):
+def paint(ns, out_dir, future_dir, trial=None):
+    """trial: list of (region, variant) to render with the depth pass into future_dir/../persp (for review)"""
+    PERSP = [False]
     S, T, SPR, mkp, Mat, make_ramp, ramp = ns['S'], ns['T'], ns['SPR'], ns['mkp'], ns['Mat'], ns['make_ramp'], ns['ramp']
     RSP, RSE = ns['RSP'], ns['RSE']
     PINE = {h: mkp(S.snow_pine, T, None, rs=RSP, h=h, seed=70 + h) for h in (60, 80, 110, 140)}
@@ -159,18 +161,81 @@ def paint(ns, out_dir, future_dir):
         wd.light(cx, cy + r * 3, r * 7, (255, 200, 150), .8)
 
     def finish(wd, name, ambient, fogs, gradek, rays=None, region=None):
+        if PERSP[0]: foreground(wd, region or name, np.random.default_rng(3))
         img = light_pass(wd, ambient)
         img = apply_fog(img, [fog_band(BH, BW, y, h, c, a, seed=s, scale=3) for (y, h, c, a, s) in fogs])
         if rays: img = img + god_rays(BH, BW, *rays[:2], hx(rays[2]), strength=rays[3], n=14, seed=7, spread=rays[4] if len(rays) > 4 else .9, length=rays[5] if len(rays) > 5 else 1.0)
         img = img + blur_f(wd.em, 3) * .35
         img = grade(img, **gradek)
         d = out_dir if (region or name) in SHIPPED else future_dir
+        if PERSP[0]: d = os.path.join(os.path.dirname(future_dir), 'persp'); os.makedirs(d, exist_ok=True)
         Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGB').save(f'{d}/bg_{name}.png', optimize=True)
         Image.fromarray(np.clip(wd.em, 0, 255).astype(np.uint8), 'RGB').save(f'{d}/bg_{name}_e.png', optimize=True)
 
     def ground_std(wd, cols, path, tufts, seed, ns_=8, pebbles=None):
         ground(wd, HZ - 2, cols, seed=seed, noise_scale=ns_, path=dict(y0=384, y1=430, cols=path), tufts=dict(n=tufts[0], cols=tufts[1]))
-        if pebbles: scatter_pebbles(wd, HZ, BH, 220, pebbles, seed=seed + 1)
+        if PERSP[0]: depth_ground(wd, cols, path, tufts, seed)
+        elif pebbles: scatter_pebbles(wd, HZ, BH, 220, pebbles, seed=seed + 1)
+
+    VP = (260, HZ - 40)
+    def depth_ground(wd, cols, path, tufts, seed):
+        """re-texture the ground plane in perspective: patches stretch and grow toward the viewer, furrows and
+        wheel tracks converge on a vanishing point, the far field hazes into the horizon, near tufts are tall"""
+        rng = np.random.default_rng(seed + 50)
+        R = np.array([hx(c) for c in cols]); P = np.array([hx(c) for c in path])
+        N = value_noise(64, 1024, 18, seed + 3, 4)
+        for y in range(HZ - 1, BH):
+            s = (y - VP[1]) / (BH - VP[1])                       # 0 at the vanishing point, 1 at the bottom edge
+            zrow = int(np.clip((1 / max(s, .05) - 1) * 6, 0, 63))  # depth into the field
+            u = ((np.arange(BW) - VP[0]) / s + 512).astype(int) % 1024
+            n = N[zrow, u]
+            on_path = 384 <= y < 430
+            ramp_ = P if on_path else R
+            v = n * .75 + (1 - s) * .35 + (bayer(1, BW, 0, y)[0] - .5) * .2
+            if not on_path: v = v - (s - .6) * .5                   # near ground darker, far ground catches the sky
+            idx = np.clip(v * len(ramp_), 0, len(ramp_) - 1).astype(int)
+            wd.rgb[y] = ramp_[idx]
+        # converging tracks and furrows
+        for k in range(-14, 15):
+            xb = VP[0] + k * 46 + int(rng.integers(-14, 15))
+            for y in range(HZ + 2, BH):
+                if 380 <= y < 432 and abs(k) < 6: continue
+                t = (y - VP[1]) / (BH - VP[1]); x = int(VP[0] + (xb - VP[0]) * t)
+                if 0 <= x < BW:
+                    wd.rgb[y, x] *= .87
+                    if t > .7 and x + 1 < BW: wd.rgb[y, x + 1] *= .93
+        # wheel ruts along the lane, edges of the road in perspective
+        for yy_ in (386, 428):
+            wd.rgb[yy_:yy_ + 2] *= .8
+        # tufts: tiny near the horizon, tall near the viewer
+        tc = [hx(c) for c in tufts[1]]
+        for _ in range(tufts[0] * 2):
+            y = int(HZ + (BH - HZ) * rng.random() ** .7); x = int(rng.integers(0, BW))
+            if 382 <= y < 432: continue
+            s = (y - VP[1]) / (BH - VP[1]); hgt = max(1, int(s * s * 7))
+            for i in range(hgt):
+                for dx in ((0,) if hgt < 4 else (-1, 0, 1)):
+                    xx_ = x + dx + (i * dx) // 3
+                    if 0 <= y - i < BH and 0 <= xx_ < BW: wd.rgb[y - i, xx_] = tc[min(i * len(tc) // hgt, len(tc) - 1)]
+        # pebbles grow with nearness
+        for _ in range(160):
+            y = int(HZ + (BH - HZ) * rng.random() ** .6); x = int(rng.integers(0, BW - 4))
+            if 382 <= y < 432: continue
+            s = (y - VP[1]) / (BH - VP[1]); r_ = max(1, int(s * 3))
+            wd.rgb[y:y + r_, x:x + r_ + 1] *= .6; wd.rgb[y, x:x + r_] = np.minimum(255, wd.rgb[y, x:x + r_] * 1.25)
+
+    def foreground(wd, kind, rng):
+        """big dark shapes in front of the battle, cut by the frame: the viewer stands somewhere"""
+        dark = hx({'frost': '#0e1218', 'ash': '#0a0807', 'eclipse': '#0c0809', 'sunspire': '#1a100c', 'cathedral': '#0e100a'}.get(kind, '#0a0a0c'))
+        rim = hx({'frost': '#8a9ab0', 'ash': '#a0583a', 'eclipse': '#a04040', 'sunspire': '#ffb070', 'cathedral': '#d8c890'}.get(kind, '#666666'))
+        yy, xx = np.mgrid[0:BH, 0:BW]
+        for (cx, cy, rx, ry) in ((-10, 500, 90, 44), (540, 506, 110, 50), (150, 520, 50, 30)):
+            nn = value_noise(BH, BW, 30, abs(int(cx)) + 7, 3)
+            m = (((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 + (nn - .5) * .5) < 1
+            wd.rgb[m] = dark; wd.lit[m] = .15; wd.em[m] = 0
+            top = m & ~np.roll(m, 2, 0)
+            wd.rgb[top] = mix(dark, rim, .45)
+        return
 
     # ================================================================== I. FROSTGRAVE PASS
     def frost(v):
@@ -539,8 +604,14 @@ def paint(ns, out_dir, future_dir):
         finish(wd, f'capital{stage + 1}', (0.55, 0.6, 0.85), [(HZ - 24, 30, '#2a3050', .45, 1), (HZ + 6, 14, '#3a4060', .35, 2)],
                dict(sat=.92, contrast=1.06, gain=(.98, .98, 1.05)), region='capital')
 
+    FN = {'frost': frost, 'ash': ash, 'eclipse': eclipse_bg, 'marsh': marsh, 'sunspire': sunspire, 'iron': iron, 'cathedral': cathedral, 'capital': capital}
+    if trial:
+        PERSP[0] = True
+        for (k, v) in trial: FN[k](v)
+        PERSP[0] = False
+        return
     for v in range(3):
-        frost(v); ash(v); eclipse_bg(v); marsh(v); sunspire(v); iron(v); cathedral(v); capital(v)
+        for f in FN.values(): f(v)
 
     fg = PINE[140][0].copy(); fg[..., :3] *= np.array([.55, .6, .68])
     Image.fromarray(np.clip(fg, 0, 255).astype(np.uint8), 'RGBA').save(f'{out_dir}/fg_pine.png')

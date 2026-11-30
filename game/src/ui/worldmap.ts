@@ -16,6 +16,16 @@ export function worldMap(ui: UI, sel?: number) {
   const pick = sel ?? (ui as any).mapSel ?? st.region; (ui as any).mapSel = pick;
   const at = (x: number, y: number) => `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`;
   let over = '';
+  // where the legion stands: the distance along the road between the landmarks of its region
+  const youPos = () => {
+    const ns = WORLDMAP.nodes[REGIONS[st.region].id]; if (!ns) return null;
+    const w = Math.min(st.wave, WAVES_PER_REGION); let a = ns[0], b = ns[1];
+    if (w >= 15) { a = ns[1]; b = ns[2]; }
+    const t = Math.max(0, Math.min(1, (w - a.w) / Math.max(1, b.w - a.w)));
+    const d = a.d + (b.d - a.d) * t;
+    return { x: WORLDMAP.road[Math.min(WORLDMAP.road.length - 1, Math.round(d / 4))], y: (WORLDMAP.h - 1 - d) / WORLDMAP.h };
+  };
+  const youAt = () => youPos()?.y ?? null;
   REGIONS.forEach((r, i) => {
     const ns = WORLDMAP.nodes[r.id], band = WORLDMAP.bands[r.id]; if (!ns || !band) return;
     const held = !!st.realm.held[r.id], rec = st.realm.record[r.id], crypt = st.realm.crypts[r.id] ?? 0, reached = i <= st.regionUnlocked;
@@ -24,22 +34,20 @@ export function worldMap(ui: UI, sel?: number) {
       const gw = i * WAVES_PER_REGION + n.w - 1;
       const s = st.maxGw > gw ? 'done' : 'lock';
       const label = n.w === 1 ? '' : (s === 'lock' && !rec ? '???' : ENEMY[n.w === 15 ? r.midBoss : r.boss].name);
-      over += `<div class="wm-pin s-${s}${n.w === 30 ? ' boss' : ''}" style="${at(n.x, n.y)}"><i></i>${label ? `<span>${label}</span>` : ''}</div>`;
+      over += `<div class="wm-pin s-${s}${n.w === 30 ? ' boss' : ''}" style="${at(n.lx ?? n.x, n.ly ?? n.y)}"><i></i>${label ? `<span>${label}</span>` : ''}</div>`;
     });
-    const b = ns[2];
+    const b = { x: ns[2].lx ?? ns[2].x, y: ns[2].ly ?? ns[2].y };
     if (held) over += `<div class="wm-flag held" style="${at(b.x, b.y)}">${ui.ico('crown')}<span>${r.title}</span></div>`;
     else if (rec) over += `<div class="wm-flag faded" style="${at(b.x, b.y)}">${ui.ico('crown')}<span>held in reign ${rec}</span></div>`;
     if (crypt) over += `<div class="wm-crypt" style="${at(b.x, b.y + .012)}">crypt ${crypt}</div>`;
-    const py = (band.top + band.bottom) / 2, px = ns[1].x > .5 ? .06 : .56;
-    over += `<button class="wm-plaque ${i === pick ? 'sel' : ''} ${held ? 'held' : rec ? 'faded' : ''}" style="${at(px, py)}" data-a="wmreg:${i}"><b>${reached || rec ? r.name : '???'}</b><span>${held ? 'ruled' : rec ? `held in reign ${rec}` : reached ? 'unconquered' : 'unexplored'}</span></button>`;
+    const lb0 = WORLDMAP.labels[r.id] ?? { x: .3, y: (band.top + band.bottom) / 2 }, yy = youAt();
+    const lb = i === st.region && yy !== null && Math.abs(yy - lb0.y) < .022 ? { x: lb0.x, y: yy + .013 } : lb0;   // never under the legion
+    over += `<button class="wm-plaque ${i === pick ? 'sel' : ''} ${held ? 'held' : rec ? 'faded' : ''}" style="${at(Math.max(.02, Math.min(.6, lb.x - .19)), lb.y - .008)}" data-a="wmreg:${i}"><b>${reached || rec ? r.name : '???'}</b><span>${held ? 'ruled' : rec ? `held in reign ${rec}` : reached ? 'unconquered' : 'unexplored'}</span></button>`;
   });
   // the legion: on the road between the landmarks of its region
-  const ns = WORLDMAP.nodes[REGIONS[st.region].id];
-  if (ns) {
-    const w = Math.min(st.wave, WAVES_PER_REGION); let a = ns[0], b = ns[1];
-    if (w >= 15) { a = ns[1]; b = ns[2]; }
-    const t = Math.max(0, Math.min(1, (w - a.w) / Math.max(1, b.w - a.w)));
-    over += `<div class="wm-you" style="${at(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)}"><i></i><span>your legion · wave ${st.wave}</span></div>`;
+  const yp = youPos();
+  if (yp) {
+    over += `<div class="wm-you" style="${at(yp.x, yp.y)}"><i></i><span>your legion · wave ${st.wave}</span></div>`;
   }
   over += `<div class="wm-home" style="${at(WORLDMAP.crypt.x, WORLDMAP.crypt.y - .012)}">your crypt</div>`;
   // the rest of the kingdom, up to the crown city: painted, but under fog until those lands open

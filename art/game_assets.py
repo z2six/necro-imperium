@@ -241,4 +241,5 @@ print('atlas', col.shape, len(meta), 'sprites')
 import backgrounds
 FUTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'future_bgs'); os.makedirs(FUTURE, exist_ok=True)
 backgrounds.paint(globals(), OUT, FUTURE)
+if os.environ.get('BG_TRIAL'): backgrounds.paint(globals(), OUT, FUTURE, trial=[(k, int(v)) for k, v in (t.split(':') for t in os.environ['BG_TRIAL'].split(','))])
 print('backgrounds ok')

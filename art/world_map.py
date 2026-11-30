@@ -70,7 +70,7 @@ def river(dc, amp=6, wid=4.5):
     yc = dc + amp * np.sin(xx / 17) + 3 * np.sin(xx / 7)
     return np.abs(D - yc) < wid + (n_fine - .5) * 2
 rivers = river(1236, 6, 4.5) | river(1822, 5, 4)           # under the cliffs of Sunspire, under the cathedral meadows
-frozen = river(240, 8, 2.5) & (xx < W * .55)                   # a frozen stream in the pass
+frozen = river(240, 8, 2.5) & (xx < W * .55 + (n_big - .5) * 40)                   # a frozen stream in the pass
 moat = np.abs(D - (CITYWALL_D - 14)) < 3.5 + (n_fine - .5) * 1.5
 water = water | rivers | moat
 HP = h * 34                                                     # height in pixels
@@ -126,7 +126,7 @@ rgb[snow] = mix(rgb[snow], hx('#eef3f8'), .35)
 # ash: patchwork of burnt fields with furrows
 field_id = (np.floor((xx + (n_mid - .5) * 30) / 26) * 7 + np.floor((D + (n_mid - .5) * 30) / 22) * 3) % 5
 furrow = ((D + xx * .35 * (field_id % 2 * 2 - 1)) % 3 < 1)
-fm = band_m('ash') & (road_dist > 8) & (n_mid > .35) & (edge < .75)
+fm = band_m('ash') & (road_dist > 8) & (n_mid > .35) & (edge + (n_big - .5) * .5 < .78)
 fcols = np.array([hx('#3a2a1c'), hx('#4a3522'), hx('#2a1e17'), hx('#553c24'), hx('#33261c')])
 rgb[fm] = mix(rgb[fm], fcols[field_id[fm].astype(int)], .55)
 rgb[fm & furrow] *= .78
@@ -236,16 +236,35 @@ def claim(x, y, rx, ry):
 
 # ---- stamp builders (all tiny: the art is in the light)
 def pine(hgt, snow=False, burnt=False, dark='#13201d', lit='#24392f'):
-    st = Stamp(hgt + 2, hgt + 2); c = st.w // 2
+    """tiered conifer: each bough tier flares out then steps back in, lit from the left, snow on the tier tops"""
+    st = Stamp(hgt + 4, hgt + 2); c = st.w // 2
+    D_, L_ = hx(dark), hx(lit); HI = mix(L_, hx('#ffffff'), .18); SH = mix(D_, hx('#000000'), .35)
+    if burnt: D_, L_, HI, SH = hx('#120d0c'), hx('#1e1714'), hx('#2a201b'), hx('#080606')
     for i in range(hgt):
-        w = max(0, int((i + 1) * .42)) if i < hgt - 1 else 0
+        tier, j = i // 3, i % 3
+        w = int(tier * .9 + j * .8 + (1 if i == hgt - 1 else 0))
         for dx in range(-w, w + 1):
-            col = lit if dx < 0 else dark
-            if burnt: col = '#1c1513' if dx < 0 else '#120d0c'
-            if snow and (i % 3 == 1) and dx <= 0: col = '#d8e2ec'
-            if burnt and (i + dx) % 3 == 0 and abs(dx) > 0: continue
+            if burnt and (i + dx) % 3 == 0 and abs(dx) == w and w > 0: continue
+            col = L_ if dx < 0 else D_
+            if dx <= -w + 1 and dx < 0 and j < 2: col = HI
+            if j == 2 and abs(dx) >= w - 1: col = SH if dx > 0 else D_          # shadow under each bough
+            if snow and (j == 0 or (j == 1 and dx <= -w + 1)) and dx <= 0: col = hx('#e2eaf2') if dx < 0 else hx('#b8c6d4')
+            if snow and j == 0 and 0 < dx < w: col = hx('#9aaabb')
             st.p(c + dx, i, col)
-    st.p(c, hgt, '#2a1d17'); st.p(c, hgt + 1, '#2a1d17'); return st
+    st.p(c, hgt, '#2a1d17'); st.p(c, hgt + 1, '#1e140f'); return st
+
+def oak(r, dark='#1e2e1a', mid='#2f4526', lit='#4a6632', hi='#6a8a40'):
+    """round broadleaf tree: shaded canopy with a lit upper-left crown"""
+    st = Stamp(r * 2 + 3, r * 2 + 4); cx, cy = r + 1, r + 1
+    for y in range(st.h):
+        for x in range(st.w):
+            dxn, dyn = (x - cx) / r, (y - cy) / (r * .92)
+            d = dxn * dxn + dyn * dyn + (((x * 7 + y * 3) % 5) - 2) * .05
+            if d <= 1:
+                l = -dxn * .6 - dyn * .7 + (.3 if ((x + y * 2) % 4 == 0) else 0)
+                st.p(x, y, hi if l > .75 else lit if l > .2 else mid if l > -.45 else dark)
+    for j in range(3): st.p(cx, cy + r + j - 1, '#2a1d17')
+    return st
 
 def dead_tree(hgt, col='#1a1412', lit='#2e2420'):
     st = Stamp(9, hgt + 1); c = 4
@@ -425,10 +444,17 @@ def light(x, y, r, col, k=1.0, flick=True):
 NODES = {}
 def nodes_for(rid, a, b):
     NODES[rid] = [{'w': 1, 'd': a + 22}, {'w': 15, 'd': (a + b) / 2}, {'w': 30, 'd': b - 34}]
+    entrance(rid, a)
     return [(int(road_x(n['d'])), int(H - 1 - n['d'])) for n in NODES[rid]]
+LMK = {}      # road node (x, y) -> its landmark's centre, for the map pins
+LABEL = {}    # region -> where its name plaque sits (the settlement or the entrance)
 def beside(x, y, off=20):
     side = 1 if x < W / 2 else -1
+    LMK[(x, y)] = (int(x + side * off), y - 7)
     return int(x + side * off), y
+def entrance(rid, a):
+    d = a + 46; x = road_x(d); side = -1 if x > W / 2 else 1
+    LABEL.setdefault(rid, (x + side * 44, H - 1 - d))
 
 # ================================================================ HOME: your crypt among graves
 cx, cy = int(road_x(30)), H - 1 - 30
@@ -469,7 +495,18 @@ def ash_house(x, y, d):
     place(house(int(rng.integers(6, 10)), int(rng.integers(4, 6)), burnt=True, lit=rng.random() < .7, fire=burning,
                 wall=('#5e4a3c', '#3a2c24'), roof=('#4a3024', '#2e1e18')), x, y); claim(x, y, 6, 10)
     if burning: light(x, y - 8, 22, '#ff7a2a', 1.0)
-scatter('ash', 26, ash_house, minroad=10, r=6)
+# the hamlet itself: a cluster of homes by the road where the region begins, then a few farmsteads
+vd = a + 78; vside = -1 if road_x(vd) > W / 2 else 1; vx, vy = road_x(vd) + vside * 30, H - 1 - vd
+LABEL['ash'] = (vx + vside * 10, vy + 32)
+k = 0
+for t_ in range(400):
+    if k >= 18: break
+    ang = rng.uniform(0, 6.283); rr = math.sqrt(rng.random())
+    hx_, hy_ = vx + math.cos(ang) * 30 * rr, vy + math.sin(ang) * 26 * rr
+    if abs(hx_ - road_x(H - 1 - hy_)) < 9 or not free(int(hx_), int(hy_), 5) or not (6 < hx_ < W - 6): continue
+    CUR[:] = [int(hx_), int(hy_)]; ash_house(int(hx_), int(hy_), 0); k += 1
+place(tower(3, 9, stone=('#6a5646', '#3e3026'), cap=('#4a2a1e', '#2a1810'), win='#ffc46a'), int(vx), int(vy) + 2, key=1)   # the hamlet's bell tower
+scatter('ash', 7, ash_house, minroad=10, r=6)
 scatter('ash', 70, lambda x, y, d: place(pine(int(rng.integers(5, 9)), burnt=True)), minroad=7, r=2)
 scatter('ash', 40, lambda x, y, d: place(palisade(int(rng.integers(4, 8)))), minroad=9, r=4, test=lambda x, y, d: rng.random() < .5)
 
@@ -523,7 +560,8 @@ for d in range(a + 40, b - 50, 58):    # the beacon chain along the cliffs
     side = -1 if (d // 58) % 2 else 1
     x_ = int(road_x(d) + side * 15); y_ = H - 1 - d
     if free(x_, y_, 4): place(tower(4, 10, stone=('#e0c490', '#9a764e'), fire=True, crenel=False), x_, y_); claim(x_, y_, 4, 16); light(x_, y_ - 13, 18, '#ffb050', .9)
-scatter('sunspire', 70, lambda x, y, d: place(pine(int(rng.integers(6, 11)), dark='#2a3a1c', lit='#4a6026')), minroad=7, r=2)
+scatter('sunspire', 40, lambda x, y, d: place(pine(int(rng.integers(7, 12)), dark='#22301a', lit='#3e5224')), minroad=7, r=2)
+scatter('sunspire', 26, lambda x, y, d: place(oak(int(rng.integers(3, 5)), '#2a2a14', '#46461c', '#6a6a28', '#8e8a3a')), minroad=7, r=4)
 scatter('sunspire', 30, lambda x, y, d: place(bush(2, '#3a4a20', '#5a6e2a')), minroad=6, r=2)
 
 # ================================================================ VI. IRON MARCH
@@ -563,7 +601,7 @@ for d in range(a + 16, b - 10, 14):   # candle-lit pilgrim road
         x_ = int(road_x(d) + side); y_ = H - 1 - d
         if free(x_, y_, 1): place(lamp('#ffe0a0'), x_, y_, shadow=False); light(x_, y_ - 3, 10, '#ffd27a', .45, flick=(d // 14) % 2 == 0)
 scatter('cathedral', 60, lambda x, y, d: place(bush(int(rng.integers(2, 4)), '#2e3a20', '#4c5e30')), minroad=8, r=3)
-scatter('cathedral', 40, lambda x, y, d: place(pine(int(rng.integers(7, 12)), dark='#1e2c1a', lit='#34482a')), minroad=8, r=2)
+scatter('cathedral', 46, lambda x, y, d: place(oak(int(rng.integers(3, 6)))), minroad=8, r=4)
 scatter('cathedral', 16, lambda x, y, d: (place(house(int(rng.integers(6, 8)), 4, wall=('#c8bca0', '#8a7e66'), roof=('#4a5a78', '#2e3650'))), claim(x, y, 6, 10)), minroad=10, r=6)
 
 # ================================================================ VIII. AURELGARD, THE CROWN CITY (three stages)
@@ -671,7 +709,13 @@ if os.path.isdir(os.path.join(ROOT, 'shots')):
 
 # ---------------------------------------------------------------- data for the game
 f4 = lambda v: round(float(v), 4)
-nodes = {rid: [{'w': n['w'], 'x': f4(road_x(n['d']) / W), 'y': f4((H - 1 - n['d']) / H)} for n in ns] for rid, ns in NODES.items()}
+def node_out(n):
+    x, y = int(road_x(n['d'])), int(H - 1 - n['d']); o = {'w': n['w'], 'd': round(n['d']), 'x': f4(road_x(n['d']) / W), 'y': f4((H - 1 - n['d']) / H)}
+    if (x, y) in LMK: o.update(lx=f4(LMK[(x, y)][0] / W), ly=f4(LMK[(x, y)][1] / H))
+    return o
+nodes = {rid: [node_out(n) for n in ns] for rid, ns in NODES.items()}
+labels = {k: {'x': f4(v[0] / W), 'y': f4(v[1] / H)} for k, v in LABEL.items()}
+road_s = [f4(road_x(d) / W) for d in range(0, H, 4)]
 bands = {n: {'top': f4((H - 1 - b_) / H), 'bottom': f4((H - 1 - a_) / H)} for n, a_, b_ in BANDS if n not in ('home', 'sky')}
 bands.update({k: {'top': f4((H - 1 - b_) / H), 'bottom': f4((H - 1 - a_) / H)} for k, (a_, b_) in CAP.items()})
 FX = {'frost': 'snow', 'ash': 'embers', 'eclipse': 'ash', 'marsh': 'fireflies', 'sunspire': 'motes', 'iron': 'sparks', 'cathedral': 'dust',
@@ -682,7 +726,9 @@ crypt_xy = {'x': f4(cx / W), 'y': f4(cy / H)}
 ts = ('// Generated by art/world_map.py: road nodes, region bands, and the live FX layer for worldmap.png.\n'
       '// All positions are fractions of the image (x from the left, y from the top).\n'
       f'export const WORLDMAP = {{ w: {W}, h: {H}, crypt: {json.dumps(crypt_xy)},\n'
-      f'  nodes: {json.dumps(nodes)} as Record<string, {{ w: number; x: number; y: number }}[]>,\n'
+      f'  nodes: {json.dumps(nodes)} as Record<string, {{ w: number; d: number; x: number; y: number; lx?: number; ly?: number }}[]>,\n'
+      f'  labels: {json.dumps(labels)} as Record<string, {{ x: number; y: number }}>,\n'
+      f'  /** the road: x (fraction) every 4 map pixels up from the bottom edge */\n  road: {json.dumps(road_s)},\n'
       f'  bands: {json.dumps(bands)} as Record<string, {{ top: number; bottom: number }}>,\n'
       f'  wallY: {f4((H - 1 - WALL_D) / H)}, horizonY: {f4((H - 1 - HORIZON) / H)},\n'
       f'  fx: {{ zones: {json.dumps(zones)} as {{ top: number; bottom: number; kind: string }}[],\n'

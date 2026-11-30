@@ -822,18 +822,40 @@ def vampire_lord(T, seed=61):
     return sb, m
 
 def snow_pine(T, seed=70, h=90):
-    """Foreground conifer with snow-laden tiers."""
-    w = int(h * .62); sb = SB(w, h, seed); m = MM(T)
-    cx = w / 2
-    sb.rect(cx - 2, h - 12, 4, 12, m['bark'])
-    tiers = 6
+    """Foreground conifer: drooping boughs built from overlapping fronds, ragged needle fringes and snow clumps
+    resting on the upper side of each bough (light from the upper left)."""
+    w = int(h * .66); sb = SB(w, h, seed); m = MM(T); rng = np.random.default_rng(seed)
+    cx = w / 2 + rng.uniform(-1, 1)
+    sb.rect(cx - 2, h - 14, 4, 14, m['bark'], normal=(-.4, 0, 1))
+    tiers = max(6, int(h / 11))
     for i in range(tiers):
         t = i / (tiers - 1)
-        top = 2 + t * (h - 22) * .82
-        bw = (4 + t * (w / 2 - 4))
-        bot = top + 10 + t * 8
-        sb.poly([(cx, top), (cx + bw, bot), (cx + bw * .4, bot - 2), (cx, bot + 1), (cx - bw * .4, bot - 2), (cx - bw, bot)], m['needle'], normal=(-.2, -.3, 1), grad=(1, 0, .9))
-        sb.poly([(cx, top), (cx + bw * .75, bot - 3), (cx + bw * .3, bot - 4.5), (cx - bw * .2, bot - 3.5), (cx - bw * .7, bot - 3)], m['snow'], normal=(-.1, -.9, .6))
+        y0 = 3 + t * (h - 24) * .86 + rng.uniform(-1, 1)
+        reach = 3 + t * (w / 2 - 3) * rng.uniform(.88, 1.0)
+        drop = 5 + t * 9
+        for side in (-1, 1):
+            nf = 2 + int(t * 3)
+            for k in range(nf):
+                f = (k + 1) / nf
+                r = reach * (.45 + .55 * f) * rng.uniform(.9, 1.05)
+                tipx = cx + side * r; tipy = y0 + drop * (.55 + .45 * f) + rng.uniform(-1, 1.5)
+                base = y0 + (k * 1.5)
+                nrm = (side * .55 - .25, -.35 - .2 * (1 - f), 1)
+                sb.poly([(cx, base - 1), (tipx - side * r * .25, base + (tipy - base) * .35), (tipx, tipy), (tipx - side * r * .35, tipy + 1.5),
+                         (cx, base + 4 + drop * .3)], m['needle'], normal=nrm, grad=(1, 0, .9))
+                # ragged fringe under the bough
+                for j in range(int(r / 3)):
+                    fx = cx + side * (r * (j + .5) / max(1, int(r / 3)))
+                    fy = base + (tipy - base) * ((j + .5) / max(1, int(r / 3))) + 1.5
+                    sb.poly([(fx - 1.2, fy - 1), (fx + 1.2, fy - 1), (fx + side * .4, fy + 2 + rng.uniform(0, 1.5))], m['needle'], normal=(side * .3, .5, 1))
+                # snow resting on top of the bough, heavier toward the lit side
+                if rng.random() < (.9 if side < 0 else .7):
+                    sl = .55 + .3 * rng.random()
+                    sb.poly([(cx + side * 1, base - 1.2), (cx + side * r * sl, base + (tipy - base) * sl - 1.6), (cx + side * r * (sl + .12), base + (tipy - base) * (sl + .12) - .4),
+                             (cx + side * r * sl * .5, base + (tipy - base) * sl * .5 + .6)], m['snow'], normal=(-.25, -.9, .6))
+    # crown
+    sb.poly([(cx, 0), (cx + 2.5, 7), (cx - 2.5, 7)], m['needle'], normal=(-.3, -.4, 1))
+    sb.poly([(cx, 0), (cx + 1, 3), (cx - 1.5, 3.5)], m['snow'], normal=(-.2, -.9, .6))
     return sb, m
 
 def snow_rock(T, seed=71, w=40, h=22):
