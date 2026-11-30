@@ -1,4 +1,4 @@
-import { Assets, SpriteMeta } from './assets';
+import { Assets, SpriteMeta, bgFor } from './assets';
 import { Game } from '../core/game';
 import { Ent, F, Ev } from '../core/battle';
 import { REGIONS, ENEMY } from '../core/content';
@@ -216,7 +216,7 @@ export class Scene {
     if (this.manualT > 0) this.manualT -= dt;
     else { const t = this.camTarget(); this.camX += (t - this.camX) * Math.min(1, dt * 1.2); }
     const reg = REGIONS[g.st.region];
-    const bg = A.bg[reg.bg];
+    const bgId = bgFor(reg.bg, g.st.wave), bg = A.bg[bgId] ?? A.bg[reg.bg];
     const sh = this.shake > .1 ? (Math.random() - .5) * this.shake : 0, shy = this.shake > .1 ? (Math.random() - .5) * this.shake * .6 : 0;
     this.shake *= Math.pow(.02, dt); this.flash *= Math.pow(.05, dt);
     const camX = this.camX + sh, camY = this.camY + shy;
@@ -228,7 +228,7 @@ export class Scene {
     x.drawImage(bg.col, bx, by); e.drawImage(bg.em, bx, by);
     // tall portrait screens: extend the sky by stretching the top rows of the backdrop upward
     if (by > 0) {
-      const top = this.skyCol(reg.bg, bg.col);
+      const top = this.skyCol(bgId, bg.col);
       const gr = x.createLinearGradient(0, 0, 0, by + 1); gr.addColorStop(0, top[0]); gr.addColorStop(1, top[1]);
       x.fillStyle = gr; x.fillRect(0, 0, this.vw, by + 1);
     }

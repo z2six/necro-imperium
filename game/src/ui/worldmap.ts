@@ -3,8 +3,10 @@ import { REGIONS, ENEMY, WAVES_PER_REGION, CRYPT_MAX, cryptCost, RULES_FROM_REIG
 import { eternalUnlocked } from '../core/mods';
 import { WORLDMAP } from '../content/worldmap';
 import { track } from '../platform/telemetry';
+import { startWorldFx } from './worldfx';
 import type { UI } from './ui';
 
+const UNCHARTED = ['marsh', 'sunspire', 'iron', 'cathedral'];
 const pct = (x: number) => `+${Math.round(x * 100)}%`;
 
 export function worldMap(ui: UI, sel?: number) {
@@ -40,7 +42,14 @@ export function worldMap(ui: UI, sel?: number) {
     over += `<div class="wm-you" style="${at(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)}"><i></i><span>your legion · wave ${st.wave}</span></div>`;
   }
   over += `<div class="wm-home" style="${at(WORLDMAP.crypt.x, WORLDMAP.crypt.y - .012)}">your crypt</div>`;
-  over += `<div class="wm-beyond" style="top:${(WORLDMAP.wallY - .08) * 100}%">beyond the wall · uncharted</div>`;
+  // the rest of the kingdom, up to the crown city: painted, but under fog until those lands open
+  for (const id of UNCHARTED) {
+    const band = WORLDMAP.bands[id]; if (!band) continue;
+    over += `<div class="wm-fogband far" style="top:${band.top * 100}%;height:${(band.bottom - band.top) * 100}%"></div>`;
+    over += `<div class="wm-plaque far" style="${at(.56, (band.top + band.bottom) / 2)}"><b>???</b><span>uncharted</span></div>`;
+  }
+  const cap = WORLDMAP.bands.capital3;
+  if (cap) over += `<div class="wm-plaque crown" style="${at(.06, .006)}"><b>Aurelgard</b><span>the crown city · the king waits</span></div>`;
 
   // the selected region's card
   const r = REGIONS[pick], i = pick;
@@ -60,11 +69,12 @@ export function worldMap(ui: UI, sel?: number) {
   ui.modalCard(`<h2>the world</h2><div class="mute">reign ${reign} · ${Object.keys(st.realm.held).length} of ${REGIONS.length} regions ruled · tap a region</div>
     <div class="wmv"><div class="wmi" style="aspect-ratio:${WORLDMAP.w}/${WORLDMAP.h}"><img src="assets/worldmap.png" alt="">${over}</div></div>
     ${card}<div class="btns"><button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);
-  const v = document.querySelector('.wmv') as HTMLElement | null, you = document.querySelector('.wm-you') as HTMLElement | null;
+  const v = document.querySelector('.wmv') as HTMLElement | null, box = document.querySelector('.wmi') as HTMLElement | null, you = document.querySelector('.wm-you') as HTMLElement | null;
   if (v) {
     if (keep !== undefined) v.scrollTop = keep;
     else if (you) { const img = v.querySelector('img') as HTMLImageElement; const place = () => { v.scrollTop = you.offsetTop - v.clientHeight / 2; }; if (img.complete) place(); else img.onload = place; }
   }
+  if (v && box) startWorldFx(v, box, { reduce: st.settings.reduceMotion, quality: st.settings.quality });
   if (sel === undefined) track('map_open', { reign, gw: cur });
 }
 

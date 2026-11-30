@@ -1,0 +1,45 @@
+# The world of Necro Imperium (act I: the kingdom)
+
+Owner decisions of 2026-11-30:
+- The map is one tall scroll, from your crypt in the frozen pass up to the royal capital.
+- The capital is a region of its own: the last and hardest, made of several stages, with big rewards.
+- Until you take it, the capital sends **relief armies** that retake conquered land. The closer a region is to the capital, the sooner help arrives. The frozen pass is never retaken.
+- Retaken land loses its banner and tithe. A short **reclaim siege** (about 5 waves) wins it back and pays a bounty. At most two regions fall per absence. Upgrades can slow the armies by up to about +60%, never stop them.
+- Taking the capital opens **Dominion** (prestige II).
+- Art: simple pixel art made gorgeous with light, fog, particles and grading, the approach of mockups 3 and 4. Every region has three backgrounds (early waves, the mid boss stretch, the boss), all from the same biome but not the same.
+
+## Regions, bottom of the map to the top
+
+| # | Region | Biome and mood | Landmarks on the map | Enemies (faction) | Rule (from reign 3) | Relief army reaches it in |
+|---|---|---|---|---|---|---|
+| 1 | Frostgrave Pass | snow, pines, graves under a cold moon | your crypt, the last guard's tower | militia, wolves, frost paladins | deep snow | never (too cold) |
+| 2 | Ashen Hamlet | burning farms, embers, smoke, rain | Mother Mire's bog, the lantern chapel | peasants, guards, clergy | choking smoke | 12 h |
+| 3 | Greywall Barricades | the kingdom's wall under a crimson eclipse | the barricades, Hadrik's keep | soldiers, sappers, templars | crimson eclipse | 10 h |
+| 4 | Blackfen Marsh | green fog, drowned trees, stilt huts, fireflies | the plague hospice, the sunken shrine | plague hunters, beasts, alchemists | rot water: poison +, healing − | 8 h |
+| 5 | Sunspire Watch | sunlit cliffs at dawn, beacon towers, gold light | the beacon chain, the high spire | templars, priests, purifiers | dawn light: holy damage +, your spirits faster | 6 h |
+| 6 | Iron March | war camps, forges, artillery, black smoke | the foundry, the siege park | heavy warbands, artillery, dwarven breakers | iron rain: ranged +, armor + | 4 h |
+| 7 | Cathedral of Dawn | a vast cathedral, stained glass, candles | the cloister, the rose window | holy specialists, inquisitors | consecrated ground: undead heal − | 2 h |
+| 8 | Aurelgard, the crown city | the royal capital at night: walls, lanterns, palace | outer walls, lower city, the palace | royal guard, knights, champions, the king | the king's banner | — (it is the source) |
+
+The capital has three stages, each a region of 30 waves: the outer walls, the lower city, and the palace. Its final boss is the king.
+
+## Map layout (the scroll)
+- **Bottom:** your crypt in a graveyard, glowing jade.
+- **Regions 1–7:** stacked upward, each about one screen tall. The road winds through every region's landmarks.
+- **Between regions:** a border feature: a ridge, the wall, a river crossing, cliffs, a bridge.
+- **Top:** Aurelgard behind its walls. Above it, the sky.
+- **Fog:** unexplored regions sit under fog that lifts as you reach them.
+- **Live markers:** your legion, landmarks, banners (bright while held, faded "held in reign N"), crypts, and marching relief armies with their countdowns.
+
+## FX layers in the game (over the painted map)
+- **Particles per biome:** snow, embers and rain, ash, fireflies and spores, dawn motes, sparks, candle dust.
+- **Weather and light:** drifting fog layers, flickering light pulses on fires and windows, slow god rays at Sunspire and the cathedral.
+- **Framing:** a tilt-shift vignette at the scroll edges.
+- Everything is reduced or switched off with "reduce motion" and the low quality setting.
+
+## Relief armies, refined (owner proposal of 2026-11-30, under discussion)
+- Each arrival retakes **5 waves** at the front of a region, repeating until the region is full again (30, or its own length).
+- A fixed **time to full refill** per region sets the pace: about 10 days for the Ashen Hamlet, down to 24 hours for the Cathedral of Dawn beside the capital. The gap between arrivals is that time divided by the number of 5-wave steps.
+- The tithe shrinks with each arrival; the banner only falls when the region is fully retaken. Re-clearing lost waves pays a bounty per wave.
+- **Seal (ward):** a necromancer's seal stops relief at one region for 24 hours. One free seal recharges every 24 hours. A $0.99 pack holds extra seals (several regions or chained nights); the free seal must stay enough for a normal night.
+- The old cap of two regions per absence is no longer needed.
