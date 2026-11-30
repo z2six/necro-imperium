@@ -307,6 +307,18 @@ Role: auxiliary automation, corpse retrieval, passive effects.
 
 ---
 
+## 07b. Unit variants and upgrade paths (owner note, 2026-11-30; to design later)
+
+The Art pipeline draws each undead unit in three designs: A, B and C. All of them will be used:
+- **Option A** of every unit is the base unit, and it is the only one in the game for now.
+- **B and C** become variants that the player unlocks through an **upgrade path for units**. Each unit chooses its path, possibly as a **talent tree** per unit or per family.
+
+Still to design: costs, when the paths unlock, whether a choice can be undone, and how variants change stats and roles. No code yet.
+
+**Archer projectiles.** Each archer variant (longbowman, crossbowman, spine bow, and any later ranged design) gets its own projectile sprite. That sprite must match exactly the arrow, bolt or spine drawn on the unit's model. The game fires these sprites instead of the generic arrow. The same rule should carry over to other ranged units. To follow up later.
+
+---
+
 ## 08. Combat stats
 
 To keep the system understandable but deep, use a manageable set of combat stats.
