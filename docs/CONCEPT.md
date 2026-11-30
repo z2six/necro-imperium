@@ -684,6 +684,38 @@ Example:
 
 ---
 
+## 18b. Glimpses and Keepsakes
+
+**[Decided, owner 2026-11-30]** Hidden one-off scenes in the battle backdrops that the player has to spot, zoom in on, and tap. They reward players who actually watch their battles.
+
+### What a Glimpse is
+- A tiny animated scene in a battle backdrop, about 1 to 1.5 seconds long, that plays at random intervals while the battle screen is open. Example (Frostgrave Pass): a door opens, a villager peeks out, and the door slams shut again.
+- **One Glimpse per region.** It sits on one random backdrop out of that region's three, so the player knows the region but not the backdrop.
+- Difficulty rises toward the capital. Frostgrave's Glimpse is the easy one that teaches the mechanic. Later ones get much harder to spot (for example eyes blinking in the Blackfen fog, a Cathedral gargoyle that shifts, a cat on an Aurelgard rooftop).
+
+### Catching one
+- **Zoom gate:** a tap counts only while the camera is zoomed in, at any level above default, and only while the scene is playing.
+- On a catch the NPC reacts in a funny way (for example "eep!") and drops its **Keepsake**: an item that belongs in the scene. Frostgrave's villager drops a brass candle holder.
+- A caught Glimpse doesn't appear again for the rest of the current Dominion cycle.
+
+### Pools and draws
+- Each region has a **pool** of Glimpses, which grows with content updates and new regions.
+- At game start and after every Dominion (prestige II), the game draws one Glimpse per region from its pool, **with replacement**: a Glimpse caught before can be drawn again. That way the pool never runs out. Experienced players recognising one is fine.
+- A Glimpse that hasn't been caught stays drawn through every Throne Succession (prestige I) until it's caught or the next Dominion rerolls it.
+
+### Keepsakes
+- Every Keepsake is **permanent**. It survives every reign, Dominion and later prestige layer.
+- Catching a Glimpse whose Keepsake you already own **ranks that Keepsake up**, up to a rank cap.
+- **Intent:** Keepsakes matter. They should be strong enough that every player wants to watch for Glimpses, and they get stronger the closer the region is to the capital. They are not game-breaking.
+- **Numbers are deliberately open.** Effects, rank cap and power per rank will come from simulator runs that measure their effect on pacing, the other systems and monetization. Keepsakes are never sold.
+- Keepsakes get their own shelf and a "Glimpses" page in the codex (§18). The owner hasn't decided whether they also take part in mastery set bonuses.
+
+### What each part of the game needs (when it's built)
+- **Art (stage backdrops):** per region, a pool of Glimpse scenes, each with a short sprite or frame animation, a spot on a specific backdrop (anchor and tap box saved in that stage's JSON, like `portal.json`), the Keepsake drop sprite and its icon. Doors, windows and similar spots need a closed state that matches the backdrop.
+- **Code:** pinch-zoom on the battle view, sharing one idle return timer with drag-to-pan (about 3–4 s, to be tuned); a random scheduler for Glimpses (battle screen only); the zoom-gated tap test; the catch reaction and drop; the Keepsake shelf and codex page; the per-region draw at start and on Dominion, saved with the game; Keepsake ranks; and a simulator hook so Keepsakes can be balanced.
+
+---
+
 ## 19. Missions, contracts, and events
 
 To reduce monotony:
