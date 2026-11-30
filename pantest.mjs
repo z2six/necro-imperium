@@ -14,7 +14,7 @@ await p.waitForTimeout(1500); await p.screenshot({ path: 'shots/pan-start.png' }
 const s = () => p.evaluate(() => { const sc = window.__necro.ui.scene; return [Math.round(sc.camX), sc.minCam, sc.maxCam]; });
 console.log('start', await s());
 // real drag with touch-like pointer
-for (const [from, to, name] of [[100, 380, 'left'], [260, 10, 'right'], [260, 10, 'right2'], [260, 10, 'right3']]) {
+for (const [from, to, name] of [[100, 380, 'left'], [260, 10, 'right'], [260, 10, 'right2'], [260, 10, 'right3'], [260, 10, 'right4'], [260, 10, 'right5']]) {
   await p.mouse.move(from, 300); await p.mouse.down(); for (let i = 1; i <= 10; i++) await p.mouse.move(from + (to - from) * i / 10, 300); await p.mouse.up();
   await p.waitForTimeout(400); console.log(name, await s()); await p.screenshot({ path: `shots/pan-${name}.png` });
 }

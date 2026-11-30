@@ -1,0 +1,9 @@
+{
+ "frames": 12,
+ "fps": 10,
+ "w": 2,
+ "h": 43,
+ "x": 197,
+ "y": 197,
+ "note": "frame k is at strip x = k*w. Draw it at (cryptX + x, cryptTop + y) under the crypt sprite (cryptTop = foot - 300); add the _e strip to the emissive buffer at the same place."
+}

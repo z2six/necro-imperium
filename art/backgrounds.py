@@ -612,7 +612,8 @@ def paint(ns, out_dir, future_dir, trial=None):
         return
     # regions in the game are built stages (art/stages.py); the painted plains remain only for regions still to come
     import stages
-    for k, f in stages.STAGES.items(): f(ns, out_dir)
+    for k, f in stages.STAGES.items():
+        if k not in stages.IMPORTED: f(ns, out_dir)
     for v in range(3):
         for k, f in FN.items():
             if k not in SHIPPED: f(v)

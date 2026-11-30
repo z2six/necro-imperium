@@ -253,6 +253,14 @@ export class Scene {
       const gr = x.createLinearGradient(0, 0, 0, by + 1); gr.addColorStop(0, top[0]); gr.addColorStop(1, top[1]);
       x.fillStyle = gr; x.fillRect(0, 0, this.vw, by + 1);
     }
+    if (bg.moon) {    // the moon's glow: a smooth breathing halo on the emissive layer (bloomed in post), not pixel art
+      const m = bg.moon, mx = bx + m.x, my = by + m.y, br = 1 + (this.reduce ? 0 : Math.sin(this.time * .6) * .06);
+      for (const [rr, a] of [[m.r * 1.6, .55], [m.r * 4.5 * br, .28]] as [number, number][]) {
+        const gr = e.createRadialGradient(mx, my, m.r * .6, mx, my, rr); gr.addColorStop(0, m.glow); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        e.globalCompositeOperation = 'lighter'; e.globalAlpha = a; e.fillStyle = gr; e.fillRect(mx - rr, my - rr, rr * 2, rr * 2);
+      }
+      e.globalAlpha = 1; e.globalCompositeOperation = 'source-over';
+    }
     // light map
     l.globalCompositeOperation = 'source-over'; l.fillStyle = '#000'; l.fillRect(0, 0, this.vw, this.vh);
     l.globalCompositeOperation = 'lighter';
@@ -271,10 +279,25 @@ export class Scene {
     // --- crypt & dressing (grows with crypt heart)
     const M = A.meta, heart = g.st.structs.heart ?? 1;
     const crypt = M.crypt; const cryptX = -64, cryptBase = CRYPT_BASE;   // set back from the front edge, mid-row (owner 2026-11-30)
+    // the crypt's moon shadow and jade ground light (full-frame layers of the backdrop), then the crypt itself
+    if (bg.cshadow) x.drawImage(bg.cshadow, bx, by);
+    if (bg.cglow) { x.globalCompositeOperation = 'screen'; x.drawImage(bg.cglow, bx, by); x.globalCompositeOperation = 'source-over'; }
     if (g.st.cosmetic.crypt !== 'default') x.filter = g.st.cosmetic.crypt === 'moonlit' ? 'hue-rotate(95deg) saturate(1.3)' : 'hue-rotate(0deg) brightness(1.08)';
-    x.drawImage(A.atlas, crypt.x, crypt.y, crypt.w, crypt.h, SX(cryptX), SY(cryptBase - crypt.h), crypt.w, crypt.h);
-    x.filter = 'none';
-    e.drawImage(A.atlasE, crypt.x, crypt.y, crypt.w, crypt.h, SX(cryptX), SY(cryptBase - crypt.h), crypt.w, crypt.h);
+    const C3 = A.crypt;
+    if (C3) {
+      const cx0 = SX(C3.x), cy0 = SY(C3.top);
+      if (C3.portal && C3.pf) {      // the door's portal: a looping strip drawn under the crypt
+        const f = Math.floor(this.time * C3.pf.fps) % C3.pf.frames, pf = C3.pf;
+        x.drawImage(C3.portal, f * pf.w, 0, pf.w, pf.h, cx0 + pf.x, cy0 + pf.y, pf.w, pf.h);
+        if (C3.portalE) e.drawImage(C3.portalE, f * pf.w, 0, pf.w, pf.h, cx0 + pf.x, cy0 + pf.y, pf.w, pf.h);
+      }
+      x.drawImage(C3.img, cx0, cy0); x.filter = 'none';
+      e.globalCompositeOperation = 'lighter'; e.drawImage(C3.em, cx0, cy0); e.globalCompositeOperation = 'source-over';
+    } else {
+      x.drawImage(A.atlas, crypt.x, crypt.y, crypt.w, crypt.h, SX(cryptX), SY(cryptBase - crypt.h), crypt.w, crypt.h);
+      x.filter = 'none';
+      e.drawImage(A.atlasE, crypt.x, crypt.y, crypt.w, crypt.h, SX(cryptX), SY(cryptBase - crypt.h), crypt.w, crypt.h);
+    }
     light(10, CRYPT_BASE - 50, 70, 'rgba(60,255,190,1)', .45 + Math.sin(this.time * 2) * .05);
     const cHp = b.crypt.hp / b.crypt.max;
     if (cHp < .5 && Math.random() < dt * 6) this.parts.push({ x: 20 + Math.random() * 40, y: CRYPT_BASE - 70 + Math.random() * 40, vx: 0, vy: -12, life: 0, max: 1.2, col: '#5a606a', size: 2, em: 0, kind: 'smoke' });
@@ -456,7 +479,7 @@ export class Scene {
     }
     x.globalAlpha = 1; e.globalAlpha = 1;
     // --- foreground
-    if (reg.bg === 'frost') { const fp = A.fgPine; x.filter = 'brightness(.7)'; x.drawImage(fp, SX(BW - 28), SY(BH + 24 - fp.height)); x.filter = 'none'; }
+    if (reg.bg === 'frost' && !wide) { const fp = A.fgPine; x.filter = 'brightness(.7)'; x.drawImage(fp, SX(BW - 28), SY(BH + 24 - fp.height)); x.filter = 'none'; }
     // --- weather
     this.weatherStep(dt, reg.weather);
     // regional ambient light tint

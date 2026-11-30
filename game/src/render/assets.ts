@@ -7,10 +7,17 @@ export const BG_MARGIN = 260;
 export interface Assets {
   atlas: HTMLImageElement; atlasE: HTMLImageElement; white: HTMLCanvasElement; dim: HTMLCanvasElement;
   meta: Record<string, SpriteMeta>;
-  bg: Record<string, { col: HTMLImageElement; em: HTMLImageElement; lights: BgLight[] }>;
+  bg: Record<string, { col: HTMLImageElement; em: HTMLImageElement; lights: BgLight[];
+    /** optional, from the 3D pipeline: the moon (backdrop pixels) for a live glow; the crypt's moon shadow and jade ground light (full frame) */
+    moon: { x: number; y: number; r: number; glow: string } | null; cshadow: HTMLImageElement | null; cglow: HTMLImageElement | null }>;
+  /** the rendered crypt (3D pipeline) with its door portal strip; null falls back to the atlas crypt */
+  crypt: { img: HTMLImageElement; em: HTMLImageElement; x: number; top: number; portal: HTMLImageElement | null; portalE: HTMLImageElement | null;
+    pf: { frames: number; fps: number; w: number; h: number; x: number; y: number } | null } | null;
   fgPine: HTMLImageElement;
 }
 
+function opt(src: string) { return img(src).catch(() => null); }
+function optJson(src: string) { return fetch(src).then(r => r.ok ? r.json() : null).catch(() => null); }
 function img(src: string) {
   return new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('asset ' + src)); i.src = src; });
 }
@@ -39,7 +46,11 @@ export async function loadAssets(onProgress?: (f: number) => void): Promise<Asse
   const meta = await (await fetch(base + 'atlas.json')).json();
   onProgress?.(1);
   const bg: Assets['bg'] = {};
-  const lights = await Promise.all(BGS.map(b => fetch(base + `bg_${b}.lights.json`).then(r => r.ok ? r.json() : []).catch(() => [])));
-  BGS.forEach((b, i) => bg[b] = { col: L[`bg_${b}.png`], em: L[`bg_${b}_e.png`], lights: lights[i] as BgLight[] });
-  return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'] };
+  await Promise.all(BGS.map(async b => {
+    const [lights, moon, cshadow, cglow] = await Promise.all([optJson(base + `bg_${b}.lights.json`), optJson(base + `bg_${b}.moon.json`), opt(base + `bg_${b}_cshadow.png`), opt(base + `bg_${b}_cglow.png`)]);
+    bg[b] = { col: L[`bg_${b}.png`], em: L[`bg_${b}_e.png`], lights: (lights ?? []) as BgLight[], moon, cshadow, cglow };
+  }));
+  const [cImg, cEm, cJson, pImg, pEm, pJson] = await Promise.all([opt(base + 'crypt.png'), opt(base + 'crypt_e.png'), optJson(base + 'crypt.json'), opt(base + 'portal.png'), opt(base + 'portal_e.png'), optJson(base + 'portal.json')]);
+  const crypt = cImg && cEm && cJson ? { img: cImg, em: cEm, x: cJson.x, top: cJson.top, portal: pImg, portalE: pEm, pf: pJson } : null;
+  return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'], crypt };
 }

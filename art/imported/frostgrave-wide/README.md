@@ -1,0 +1,46 @@
+# Frostgrave, wide and moonlit (bg_frost)
+
+The first stage built to the new rules: 1040 px wide for the drag camera, the moon drives all the light, the sky,
+mountains and valley are drawn pixel art over the 3D render, and the crypt is a separate sprite with its own moon
+shadow and jade glow layers, so the game can still move, shake or flash it.
+
+All coordinates are backdrop pixels of the 1040x480 image unless they say "world". World x = pixel x - 260
+(today's x 0 is pixel 260). Rows are unchanged: horizon row 140, lane rows 366-460.
+
+| File | What it is | How to draw it |
+|---|---|---|
+| `bg_frost.png`, `bg_frost_e.png` | Backdrop and its emissive map, 1040x480. | As today. |
+| `moon.json` | Moon centre `x, y` (pixels) and radius `r`. The disc is drawn into the backdrop. | Draw a smooth additive glow there, colour `glow`, slow breathing. Not pixel art. |
+| `bg_frost.lights.json` | 27 lights: `[x (world), y, r, '#rrggbb', strength 0..1, 'fire' or 'lamp']`. 7 are fires (torches, brazier). One lantern that sits behind the crypt was left out. | Animated glow overlays: fire flickers, lamp breathes. |
+| `crypt/crypt.png`, `crypt_e.png` | Crypt sprite 286x300 and its emissive map. | At world x -140, top 170 (foot 470). |
+| `crypt/portal.png`, `portal_e.png`, `portal.json` | Door portal strip, 12 frames of 2x43 px at 10 fps. | Under the crypt, at crypt x + 197, crypt top + 197. |
+| `crypt_shadow.png`, `crypt_glow.png`, `layers.json` | The crypt's moon shadow and jade light on the ground, full frame. | After the backdrop, before the crypt. Shadow: normal alpha. Glow: screen or add. Offset them by the same amount if the crypt moves. |
+| `crypt_front_lit/` | The same crypt with its earlier front light (more pop, but lit from the wrong side for this moon). Same size and place. | Alternative only. |
+| `preview_wide.png`, `preview_start_view.png` | The whole stage at 1x, and the opening view (270 wide, camera on the necromancer) at 2x. | Reference. |
+
+## What changed for the game
+
+- The crypt sprite is now **286x300 at world x -140** (was 210x300 at x -64). In the wide stage the crypt's back
+  tower is on screen, and the old box cut it off. The right edge (x 146), the door (x 57) and the foot (470) are
+  unchanged, so hit points and unit positions stay the same.
+- The crypt is lit by the stage moon (key light from the moon's direction, a soft fill from the camera side, its own
+  jade lights), so its shading and its shadow agree with the backdrop.
+
+## How the moon and the light agree
+
+The moon's pixel sets both where the disc is drawn and the direction of the 3D moonlight:
+`d = ((x - 520) / 577.8, 1, (140 - y) / 577.8)`, normalised. This moon is at (420, 22), 11.4 degrees up, behind the
+scene and a little left, so the stage is backlit and every shadow falls toward the camera and slightly right.
+
+## Rebuild
+
+    venv/bin/python scenes/frostgrave.py -- --wide --light night_moon --moon 420,22 --scale 4 --samples 128 --passes --out out/fgw/fgw_s4.exr --save blend/frostgrave_wide.blend
+    venv/bin/python pixel/run.py out/fgw/fgw_s4.exr 4 out/fgw/conv final
+    NI3D_OLDART=<old art folder> venv/bin/python tools/drawn_backdrop.py out/fgw/conv final out/fgw/drawn
+    venv/bin/python tools/export_lights.py -- blend/frostgrave_wide.blend out/fgw/bg_frost.lights.json
+    NI3D_EXTRA_L=150 venv/bin/python scenes/crypt.py -- --scale 4 --samples 160 --x -13.02 --y 3.5 --cam level44 --yaw 90 --size 1.3 --box=-140,170,286,300 --moon 160,22.1 --front 2.6 --passes --out out/cis5/v2n_crypt_s4.exr
+    venv/bin/python pixel/sprite.py out/cis5/v2n_crypt_s4.exr 4 out/cis5/v2n/crypt '{"exposure": 2.0}' 25
+    venv/bin/python tools/portal.py out/cis5/v2n/crypt_hole.png out/cis5/v2n/crypt_hole.json out/cis5/v2n/portal 12 10
+    venv/bin/python tools/crypt_option5.py -- bgwide blend/frostgrave_wide.blend out/fgw/fgw_crypt2_s4.exr 4 128 0 40,200,700,280
+    venv/bin/python tools/crypt_shadow_layer.py out/fgw/conv/D.npz out/fgw/D_crypt2.npz out/fgw/drawn/final.png out/fgw/shadow2 120,170,286,300 40,200,700,280
+    venv/bin/python tools/stage_preview.py out/fgw/drawn/final.png out/fgw/drawn/moon.json out/cis5/v2n out/fgw/shadow2 out/fgw/preview 260

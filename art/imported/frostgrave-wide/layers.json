@@ -1,0 +1,11 @@
+{
+ "note": "Full-frame layers in backdrop pixels (1040x480). Draw crypt_shadow (normal alpha) and crypt_glow (screen or add) after the backdrop and before the crypt sprite. They belong to the crypt at world x -140, top 170: if the crypt moves, offset them by the same amount.",
+ "bbox": [
+  41,
+  205,
+  729,
+  480
+ ],
+ "shadow_px": 27652,
+ "glow_px": 9853
+}

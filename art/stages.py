@@ -618,4 +618,7 @@ def trial(ns, out):
         if only == '1' or k in only.split(','): f(ns, out)
 
 
+# stages now delivered by the 3D art pipeline (art/imported/...): not repainted here, their files are copied as is
+IMPORTED = {'frost'}
+
 STAGES = {'frost': frost_terrace, 'frost_1': frost_bridge, 'frost_2': frost_tower, 'ash': ash_street, 'ash_1': ash_bog, 'ash_2': ash_chapel, 'eclipse': eclipse_breach, 'eclipse_1': eclipse_rampart, 'eclipse_2': eclipse_keep}
