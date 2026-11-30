@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.15.2
+# Necro Imperium: Idle Defense · private Android alpha 0.15.3
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,9 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.15.3 (fire shadows)
+- **Fires and lamps cast shadows too:** torches, campfires, lamps and the crypt's braziers each throw a shadow straight away from themselves, on top of the moon's. Strength fades with distance (far from a fire, no shadow), the nearer the fire the longer the shadow, and it flickers with the flame. A fighter between the moon and a fire gets two shadows; between two fires, three.
 
 ## What changed in 0.15.2 (cast shadows, crypt grounds)
 - **Cast shadows:** the crypt, every fighter, the necromancer and the crypt's buildings throw a live shadow away from the scene's key light (the moon where a backdrop has one). Shadows fan out left and right from under the moon and follow each frame of animation. Off on low quality.

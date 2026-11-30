@@ -34,8 +34,8 @@ android {
         applicationId 'com.necroimperium.alpha'
         minSdk 24
         targetSdk 36
-        versionCode 24
-        versionName '0.15.2-alpha'
+        versionCode 25
+        versionName '0.15.3-alpha'
         buildConfigField 'String', 'HUB_KEY', "\"${hubKey}\""
         resValue 'string', 'game_services_project_id', '107840599257'
         // purchase checks through api.z2six.dev/v1/purchases/verify: on once the operator confirms the route (local.properties)

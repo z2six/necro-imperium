@@ -70,9 +70,24 @@ export class Scene {
     return [side * key.len, .26 * key.len] as const;
   }
   /** draw a shear-projected shadow with `draw` (which paints in normal sprite space, foot at fy) */
-  castShadow(fx: number, fy: number, key: { x: number; y: number; len: number }, draw: (c: CanvasRenderingContext2D) => void, flat = 1) {
+  /** nearby point lights this frame (screen coords): torches, fires, lamps and braziers, with their live flicker */
+  locals: { x: number; y: number; r: number; w: number }[] = [];
+  castShadow(fx: number, fy: number, key: { x: number; y: number; len: number }, draw: (c: CanvasRenderingContext2D) => void, flat = 1, local = true) {
     const c = this.shc.getContext('2d')!, [kx, k0] = this.shadowK(fx, fy, key), ky = k0 * flat;
-    c.save(); c.translate(0, Math.round(fy)); c.transform(1, 0, -kx, -ky, 0, 0); c.translate(0, -Math.round(fy)); draw(c); c.restore();
+    const shear = (kx: number, ky: number) => { c.save(); c.translate(0, Math.round(fy)); c.transform(1, 0, -kx, -ky, 0, 0); c.translate(0, -Math.round(fy)); draw(c); c.restore(); };
+    shear(kx, ky);
+    if (!local) return;
+    // each nearby fire throws a second, shorter shadow straight away from itself, as strong as the light is where the sprite
+    // stands and flickering with the flame; the nearer the fire, the longer the shadow (at most the two strongest lights)
+    type S = { kx: number; ky: number; w: number }; let a: S | null = null as S | null, b: S | null = null as S | null;
+    for (const L of this.locals) {
+      const dx = fx - L.x, dy = fy - L.y, d = Math.hypot(dx, dy * 1.3); if (d > L.r) continue;
+      const w = L.w * (1 - d / L.r); if (w < .06) continue;
+      const len = Math.min(1.5, .5 + 14 / Math.max(10, d)), n = Math.max(8, Math.hypot(dx, dy));
+      const s = { kx: dx / n * len, ky: Math.max(-.15, dy / n * len * .4), w };
+      if (!a || w > a.w) { b = a; a = s; } else if (!b || w > b.w) b = s;
+    }
+    for (const s of [a, b]) if (s) { c.globalAlpha = Math.min(.9, s.w * 1.5); shear(s.kx, s.ky); c.globalAlpha = 1; }
   }
   /** lay the shadow canvas onto the scene and clear it */
   flushShadows(a: number) {
@@ -298,10 +313,13 @@ export class Scene {
       l.globalAlpha = a; l.fillStyle = gr; l.fillRect(px - r, py - r, r * 2, r * 2); l.globalAlpha = 1;
     };
     // the backdrop's own lights, live: fires flicker and swell, lamps breathe slowly (off with reduce motion)
-    if (!this.reduce && this.quality !== 'low') for (let i = 0; i < bg.lights.length; i++) {
+    this.locals.length = 0;
+    if (this.quality !== 'low') for (let i = 0; i < bg.lights.length; i++) {
       const [lx, ly, lr, lc, ls, kind] = bg.lights[i]; const t = this.time + i * 1.7;
-      const f = kind === 'fire' ? .78 + Math.sin(t * 9.1) * .08 + Math.sin(t * 13.7 + 1) * .07 + Math.sin(t * 3.3) * .07 : .88 + Math.sin(t * 1.4) * .12;
-      light(lx, ly, lr * (kind === 'fire' ? .55 + f * .25 : .6), lc, Math.min(1, ls) * .42 * f);
+      const f = this.reduce ? .85 : kind === 'fire' ? .78 + Math.sin(t * 9.1) * .08 + Math.sin(t * 13.7 + 1) * .07 + Math.sin(t * 3.3) * .07 : .88 + Math.sin(t * 1.4) * .12;
+      if (!this.reduce) light(lx, ly, lr * (kind === 'fire' ? .55 + f * .25 : .6), lc, Math.min(1, ls) * .42 * f);
+      // fires and lamps also cast shadows on whatever stands near them
+      this.locals.push({ x: lx - camX, y: ly - camY + (kind === 'fire' ? 4 : 10), r: Math.min(130, lr * 1.8), w: Math.min(1, ls) * (kind === 'fire' ? .65 : .4) * f });
     }
     const SX = (v: number) => Math.round(v - camX), SY = (v: number) => Math.round(v - camY);
     // --- crypt & dressing (grows with crypt heart)
@@ -318,7 +336,7 @@ export class Scene {
     if (C3) {
       const cx0 = SX(C3.x), cy0 = SY(C3.top);
       if (shA) {   // a building stands on a footprint, not a line: cast from the middle of its depth so the shadow lies beside it, flatter
-        const sil = this.sil(C3.img), foot = cy0 + C3.img.height - 50; this.castShadow(SX(57), foot, key, c => c.drawImage(sil, cx0, cy0), .8); this.flushShadows(shA);
+        const sil = this.sil(C3.img), foot = cy0 + C3.img.height - 50; this.castShadow(SX(57), foot, key, c => c.drawImage(sil, cx0, cy0), .8, false); this.flushShadows(shA);
       }
       if (C3.portal && C3.pf) {      // the door's portal: a looping strip drawn under the crypt
         const f = Math.floor(this.time * C3.pf.fps) % C3.pf.frames, pf = C3.pf;
@@ -388,10 +406,11 @@ export class Scene {
       else if (k === 'reliq') light(px, py - 18, 22, 'rgba(255,190,110,1)', .4);
       else if (k.startsWith('stone')) light(px, py - 8, 14, 'rgba(60,255,190,1)', .25 + Math.sin(this.time * 2 + px) * .1);
     };
+    for (const [k, px, py, i] of props) if (k === 'brazier') this.locals.push({ x: SX(px), y: SY(py - 22) + 6, r: 70, w: .5 * (this.reduce ? .85 : .9 + Math.sin(this.time * 9 + i) * .1) });
     if (shA) {
       const sa = this.sil(A.atlas);
       for (const [k, px, py] of [...back, ...props]) { const m = M[k]; if (!m) continue;
-        this.castShadow(SX(px), SY(py), key, c => c.drawImage(sa, m.x, m.y, m.w, m.h, SX(px - m.w / 2), SY(py - m.h), m.w, m.h)); }
+        this.castShadow(SX(px), SY(py), key, c => c.drawImage(sa, m.x, m.y, m.w, m.h, SX(px - m.w / 2), SY(py - m.h), m.w, m.h), 1, k !== 'brazier'); }
       this.flushShadows(shA);
     }
     for (const p of back) drawProp(p);
