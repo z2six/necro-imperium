@@ -7,9 +7,9 @@ as a fallback.
 | Row | State | Frames | fps | Notes |
 |---|---|---|---|---|
 | 0 | idle | 6 | 6 | Loops. Breathing, sway of the cloak and hem, the flame flickers, the crystal swings, and the eyes dim for one frame. |
-| 1 | walk | 6 | 8 | Loops. A slow glide. Boot toes show under the swinging hem, the staff swings, and the cloak trails. The dev says the hero doesn't need it; it's included in case. |
+| 1 | walk | 6 | 8 | Loops. He levitates a few pixels off the ground and glides with a slow bob. The cloak and robe stream back with a ripple running down them, and soul mist trails off the hem. The dev says the hero doesn't need it; it's included in case. |
 | 2 | cast | 6 | 12 | Gather (arm up, flame swells), throw, **release on frame index 3** (`hit: 3`, the bolt leaves the palm), follow-through, recover. |
-| 3 | hurt | 2 | 8 | Recoil, then halfway back. |
+| 3 | hurt | 4 | 12 | In the spawn's spectral style. On the blow he flashes pale cyan, a glowing cyan line runs round his silhouette, a dithered after-image is knocked back out of him, and soul shards fly from his chest. Then the cyan drains off as he recovers. |
 | 4 | death | 8 | 10 | Struck, staggers, folds into the robes; the staff crumbles to soul dust, the soul leaves as a wisp, and a heap of cloth and the staff's skull stay. **Hold the last frame.** |
 | 5 | spawn | 10 | 12 | A soul portal opens at his feet, he rises through it soaked in cyan light, stands, the light drains off him, the eyes flare and the portal closes. |
 
@@ -20,7 +20,8 @@ Files:
 - `necromancer_10f.png`, `_e.png` and `.json`: the old layout (idle 0-1, walk 2-5, windup 6, strike 7, follow-through 8, recover 9), at the same 96x90 frame size and anchor.
 - `necromancer_anim_preview.png`: every row at 2x, labelled.
 - `gifs/`: each state at 3x.
-- `necromancer_frostgrave.gif`: the necromancer at the crypt door among the original units, at 2x. It plays spawn, idle, cast, idle, cast, idle, hurt and idle.
+- `necromancer_all.gif`: every state playing side by side at its own speed, at 3x.
+- `necromancer_frostgrave.gif`: the necromancer at the crypt door among the original units, at 2x. It plays spawn, idle, cast, idle, cast, idle, hurt, idle and a gliding walk.
 
 Frames face right; the game never flips. The frames have clean alpha, so they work as cast-shadow silhouettes.
 
