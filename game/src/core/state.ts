@@ -1,6 +1,6 @@
 import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface UnitState { lvl: number; n: number }
 export interface ObjState { id: string; target: number; base: number; done: boolean; claimed: boolean }
@@ -34,6 +34,8 @@ export interface GameState {
   tally: Record<string, number>;
   /** daily orders and weekly decrees; kept through succession */
   obj: { day: string; week: string; daily: ObjState[]; weekly: ObjState[]; dailyBonus: boolean; weeklyBonus: boolean };
+  /** the necromancer's level (from total xp) and talent ranks; never reset */
+  necro: { xp: number; talents: Record<string, number>; seen: number };
   cosmetic: { crypt: string; vfx: string };
   settings: Settings;
   tut: { step: number; done: boolean; seen: Record<string, boolean> };
@@ -61,7 +63,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     codex: { kills: {}, bosses: {} },
     stats: { kills: 0, play: 0, spells: 0, raised: 0, deaths: 0, retreats: 0 },
     ads: { day: '', used: {} }, surgeUntil: 0,
-    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, cosmetic: { crypt: 'default', vfx: 'jade' },
+    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, necro: { xp: 0, talents: {}, seen: 1 }, cosmetic: { crypt: 'default', vfx: 'jade' },
     settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
     daily: { day: '', claimed: false, streak: 0 },
@@ -84,6 +86,7 @@ export function migrate(raw: any): GameState {
   };
   const st = merge(base, raw) as GameState;
   if ((raw?.v ?? 0) < 4) { backfillRealm(st); if (st.codex.bosses.lantern || st.prestige.count > 0) st.research.done.rite = true; } // 0.11: earlier players keep their throne path
+  if ((raw?.v ?? 0) < 6) { const t = st.tally; st.necro.xp = (t.wave ?? 0) * 5 + (t.boss ?? 0) * 30 + (t.conquer ?? 0) * 150; } // 0.14: earlier play counts
   st.v = SAVE_VERSION;
   for (const k of Object.keys(st.res) as Res[]) if (!isFinite(st.res[k]) || st.res[k] < 0) st.res[k] = 0;
   return st;

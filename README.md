@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.13.0
+# Necro Imperium: Idle Defense · private Android alpha 0.14.0
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,11 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.14.0 (the world to Aurelgard, three backdrops per region, necromancer talents)
+- **World map:** repainted as one tall scroll from your crypt through eight regions to Aurelgard, the crown city, under the night sky (docs/WORLD.md). Hill-shaded land with cast shadows, glowing windows and fires, bloom, fog between regions, god rays. A live layer adds snow, embers, fireflies, dust and lanterns, flickering lights and drifting fog (off with reduce motion, halved on low quality). Lands not yet in the game sit under fog; Aurelgard is named at the top.
+- **Battle backdrops:** every region has three (early waves, the mid boss stretch from wave 13, the boss from wave 25); Aurelgard has one per stage. The three current regions switch in battle; the five future ones are painted and kept in art/out until their content lands.
+- **Necromancer level and talents:** experience from waves, bosses, conquest, research, orders and offline kills; levels are never lost. One point per level (to 60) across six branches (harvest, command, sorcery, fleshcraft, gravecraft, spiritweaving), three tiers and a mastery each, opened by points spent in that branch. Unbinding is free up to 5 points, then costs relic shards. Older saves get experience for the play they already did. Save version 6.
 
 ## What changed in 0.13.0 (daily orders and weekly decrees)
 - **3 daily orders** (new at local midnight) and **3 weekly decrees** (new on Monday), picked from pools of 10 and 7:

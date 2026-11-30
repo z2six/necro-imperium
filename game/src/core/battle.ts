@@ -3,6 +3,8 @@ import { GameState } from './state';
 import { UNIT, UNITS, ENEMY, EnemyDef, REGIONS, SpellId, SPELLS, WAVES_PER_REGION, UnitDef } from './content';
 import { Mods, gwOf, enemyHpMult, enemyDmgMult, rewardMult, unitStats, awayCount, lvlMult, activeRule } from './mods';
 import { Rng } from './rng';
+import { gainXp } from './necro';
+import { XP } from '../content/talents';
 /** objective counters (content/objectives.ts) */
 export const tally = (st: GameState, k: string, n = 1) => { st.tally[k] = (st.tally[k] ?? 0) + n; };
 
@@ -106,7 +108,7 @@ export class Battle {
   /** first time this reign the region's last boss falls: the land is yours */
   conquer(i: number) {
     const st = this.st, r = REGIONS[i]; if (!r || st.realm.held[r.id]) return;
-    st.realm.held[r.id] = true; st.realm.record[r.id] = st.prestige.count + 1; tally(st, 'conquer');
+    st.realm.held[r.id] = true; st.realm.record[r.id] = st.prestige.count + 1; tally(st, 'conquer'); gainXp(st, XP.conquer);
     this.conquered = true;
     this.emit({ t: 'conquer', v: i });
   }
@@ -205,7 +207,7 @@ export class Battle {
   bossKilled(e: Ent) {
     const st = this.st; const d = ENEMY[e.key];
     const first = !st.codex.bosses[e.key];
-    st.codex.bosses[e.key] = (st.codex.bosses[e.key] ?? 0) + 1; tally(st, 'boss');
+    st.codex.bosses[e.key] = (st.codex.bosses[e.key] ?? 0) + 1; tally(st, 'boss'); gainXp(st, XP.boss(this.waveGw));
     const ess = 3 + st.region * 5 + (first ? 5 : 0);
     const shards = Math.round((2 + st.region * 2) * this.m.shards);
     st.res.essence += ess; st.res.shards += shards; this.acc.essence += ess;
@@ -515,7 +517,7 @@ export class Battle {
       const gw = this.waveGw;
       if (gw + 1 > st.maxGw) st.maxGw = gw + 1;
       if (st.maxGw > st.prestige.best) st.prestige.best = st.maxGw;
-      this.acc.waves++; tally(st, 'wave');
+      this.acc.waves++; tally(st, 'wave'); gainXp(st, XP.wave(gw));
       this.emit({ t: 'clear', v: st.wave });
       const bonus = 6 * rewardMult(gw) * this.m.gold; st.res.gold += bonus; this.acc.gold += bonus;
       if (!st.farming) {

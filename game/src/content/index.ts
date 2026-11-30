@@ -12,3 +12,4 @@ export * from './sigils';
 export * from './objectives';
 export * from './store';
 export * from './gifts';
+export * from './talents';

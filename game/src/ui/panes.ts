@@ -17,10 +17,11 @@ import type { UI } from './ui';
 import { objReward, objText } from '../content/objectives';
 import { $, RES_ICON, TABS } from './shared';
 import type { Tab } from './shared';
+import { necroRow } from './talents';
 
 export function paneLegion(ui: UI) {
     const g = ui.g, st = g.st, m = g.m; const bm = st.settings.buyMult;
-    let h = `<div class="ph"><span>legion ${usedCap(st, m)}/${m.cap}</span><span class="opts">${[1, 10, 0].map(v => `<button data-a="mult:${v}" class="${bm === v ? 'on' : 'mute'}">${v ? 'x' + v : 'max'}</button>`).join('')}</span></div>`;
+    let h = necroRow(ui) + `<div class="ph"><span>legion ${usedCap(st, m)}/${m.cap}</span><span class="opts">${[1, 10, 0].map(v => `<button data-a="mult:${v}" class="${bm === v ? 'on' : 'mute'}">${v ? 'x' + v : 'max'}</button>`).join('')}</span></div>`;
     for (const u of UNITS) {
       const us = st.units[u.id]; const unl = g.unitUnlocked(u.id);
       if (!unl) {

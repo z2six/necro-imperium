@@ -17,6 +17,9 @@ import type { Tab } from './shared';
 import * as P from './panes';
 import * as M from './menus';
 import * as W from './worldmap';
+import { talentCard } from './talents';
+import { TALENT } from '../content/talents';
+import { pointsFree } from '../core/necro';
 import { objText } from '../content/objectives';
 
 
@@ -118,7 +121,7 @@ export class UI {
   buildHud() {
     this.hud.innerHTML = `
       <div class="tl t"><div class="region"></div><div class="wave"><span class="big" id="wv">1</span><span class="mute">wave</span></div><div class="wbar"><i id="wp"></i></div>
-        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button><button class="chip on" id="ordb" data-a="orders" style="display:none"></button></div></div>
+        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button><button class="chip on" id="ordb" data-a="orders" style="display:none"></button><button class="chip on" id="talbtn" data-a="talents" style="display:none"></button></div></div>
       <div class="tr t"><div class="res" id="r-souls"></div><div class="rest"><div class="res mute" id="r-gold"></div><div class="res mute" id="r-corpses"></div><div class="res mute" id="r-bones"></div><div class="res mute" id="r-essence"></div></div>
         <div class="rate jade" id="rate"></div></div>
       <div id="boss" class="t"><div class="bh"><span class="amber" id="bn"></span><span id="bl"></span></div><div class="bar"><i id="bh"></i><b style="left:25%"></b><b style="left:50%"></b><b style="left:75%"></b></div><div class="sub mute" id="bt"></div></div>
@@ -147,6 +150,7 @@ export class UI {
     set('r-essence', st.res.essence > 0 || st.structs.well ? `<span>${fmt(st.res.essence)}</span>${this.ico('essence')}` : '');
     set('rate', st.rates.souls > 0 ? `+${fmt(st.rates.souls)}/s` : '');
     const farm = $('#farm'); farm.style.display = st.farming ? '' : 'none';
+    const tb = $('#talbtn'), tp = pointsFree(st); tb.style.display = tp > 0 ? '' : 'none'; if (tp > 0 && tb.textContent !== `talents ${tp}`) tb.textContent = `talents ${tp}`;
     const ordb = $('#ordb'); const oc = g.claimable(); ordb.style.display = oc > 0 ? '' : 'none'; if (oc > 0 && ordb.textContent !== `orders ${oc}`) ordb.textContent = `orders ${oc}`;
     const surge = $('#surge'); const sl = st.surgeUntil - st.clock; surge.style.display = sl > 0 ? '' : 'none'; if (sl > 0) surge.textContent = `soul surge ${fmtTime(sl)}`;
     // boss
@@ -268,6 +272,10 @@ export class UI {
       case 'orders': this.tab = 'codex'; this.setOpen(true); this.renderPane(true); break;
       case 'oclaim': { const r = g.claimObjective(v); if (r) { audio.play('relic'); this.toast('reward: ' + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_claim', { id: v }); } break; }
       case 'obonus': { const r = g.claimBonus(v === 'w'); if (r) { audio.play('victory'); this.toast(`${v === 'w' ? 'weekly' : 'daily'} set complete: ` + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_set', { kind: v === 'w' ? 'weekly' : 'daily' }); } break; }
+      case 'talents': talentCard(this); break;
+      case 'talb': talentCard(this, v); break;
+      case 'learn': if (g.learnTalent(v)) { audio.play('relic'); track('talent', { id: v, rank: st.necro.talents[v] }); talentCard(this); } break;
+      case 'respec': if (g.respecTalents()) { track('talent_respec', {}); talentCard(this); } else this.toast('not enough relic shards'); break;
       case 'map': (this as any).mapSel = undefined; W.worldMap(this); break;
       case 'wmreg': W.worldMap(this, Number(v)); break;
       case 'crypt': if (g.upgradeCrypt(v)) { audio.play('relic'); track('eternal_crypt', { region: v, level: st.realm.crypts[v] }); W.worldMap(this, (this as any).mapSel); } else this.toast('not enough relic shards'); break;
@@ -407,6 +415,7 @@ export class UI {
   onGame(k: string, d: any) {
     if (k === 'research') { this.toast(`research complete: ${RESEARCH.find(r => r.id === d)!.name}`); audio.play('relic'); }
     if (k === 'objdone') { this.toast(`order complete: ${objText(d, this.g.st.obj.daily.concat(this.g.st.obj.weekly).find(s => s.id === d)?.target ?? 0)}`); audio.play('relic'); track('objective_complete', { id: d }); }
+    if (k === 'levelup') { this.banner(`the necromancer reaches level ${d}`, 'jade'); this.toast('a talent point to spend: legion tab, talents'); audio.play('victory'); track('necro_level', { level: Number(d) }); }
     if (k === 'expready') this.toast(`${EXP[d].name}: the party has returned`);
     if (k === 'change' && this.open) this.renderPane();
   }

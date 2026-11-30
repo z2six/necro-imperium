@@ -1,4 +1,5 @@
 import { GameState } from './state';
+import { applyTalents } from './necro';
 import { UNIT, RELIC, UnitDef, capFromHeart, respawnTime, refineEff, Cost, Res, STRUCT, SIGIL, Family, REGIONS, RegionRule, RULES_FROM_REIGN, ETERNAL_AFTER } from './content';
 
 export const gwOf = (region: number, wave: number) => region * 30 + (wave - 1);
@@ -84,6 +85,7 @@ export function computeMods(st: GameState): Mods {
       case 'holyres': m.holyRes += v; break;
     }
   }
+  applyTalents(st, m);
   // conquest: tithe from regions held this reign, plus eternal crypts
   for (const r of REGIONS) {
     const k = (st.realm?.held[r.id] ? r.tithe.held : 0) + (st.realm?.crypts[r.id] ?? 0) * r.tithe.perCrypt;

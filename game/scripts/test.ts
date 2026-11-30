@@ -67,6 +67,39 @@ await test('succession keeps purchases and permanent progress', async () => {
   assert.equal(g.st.prestige.count, reign + 1); assert.equal(g.st.res.sigils, sig + gain);
   assert.ok(g.st.ent.patronage && g.st.ent.moonlit); assert.equal(g.st.cosmetic.crypt, 'moonlit'); assert.equal(g.st.maxGw < 5, true);
 });
+console.log('necromancer level and talents');
+await test('levels come from experience and grant one point each', async () => {
+  const { necroLevel, pointsFree } = await import('../src/core/necro'); const { xpNeed } = await import('../src/content/talents');
+  const g = new Game(); assert.equal(necroLevel(0).lvl, 1); assert.equal(pointsFree(g.st), 0);
+  g.st.necro.xp = xpNeed(1) + xpNeed(2); assert.equal(necroLevel(g.st.necro.xp).lvl, 3); assert.equal(pointsFree(g.st), 2);
+});
+await test('deeper tiers open with points in the branch; ranks cap', async () => {
+  const { necroLevel } = await import('../src/core/necro');
+  const g = new Game(); g.st.necro.xp = 1e7; assert.ok(necroLevel(g.st.necro.xp).lvl >= 30);
+  assert.equal(g.learnTalent('quickening'), false, 'tier 2 is closed at first');
+  for (let i = 0; i < 6; i++) g.learnTalent('reaping'); assert.equal(g.st.necro.talents.reaping, 5);
+  assert.equal(g.learnTalent('quickening'), true);
+  assert.equal(g.learnTalent('warhost'), true, 'other branches stay open: hybrid builds');
+});
+await test('talents change the legion, and survive succession', async () => {
+  const profiles = (await import('../src/dev/profiles.json', { with: { type: 'json' } })).default as any[];
+  const g = new Game(migrate(JSON.parse(JSON.stringify(profiles.find(p => p.id === 'presucc').state))));
+  g.st.necro.xp = 1e6; const cap = g.m.cap, souls = g.m.souls;
+  g.learnTalent('warhost'); g.learnTalent('reaping');
+  assert.equal(g.m.cap, cap + 1); assert.ok(Math.abs(g.m.souls / souls - 1.06) < 1e-9);
+  const xp = g.st.necro.xp; g.succession();
+  assert.equal(g.st.necro.xp, xp); assert.equal(g.st.necro.talents.warhost, 1);
+});
+await test('waves, bosses and conquest give experience; unbinding refunds points', async () => {
+  const { pointsFree } = await import('../src/core/necro');
+  const g = new Game(); g.st.wave = 30; g.battle.conquer(0); assert.ok(g.st.necro.xp >= 150);
+  g.st.necro.xp = 5000; const free = pointsFree(g.st); g.learnTalent('reaping'); g.learnTalent('reaping');
+  g.st.res.shards = 1000; assert.ok(g.respecTalents()); assert.equal(pointsFree(g.st), free);
+});
+await test('older saves get experience for the play they already did', () => {
+  const g = new Game(); const raw = JSON.parse(JSON.stringify(g.st)); raw.v = 5; delete raw.necro; raw.tally = { wave: 100, boss: 4, conquer: 2 };
+  assert.equal(migrate(raw).necro.xp, 100 * 5 + 4 * 30 + 2 * 150);
+});
 console.log('conquest and realm');
 await test('winning a region\'s last wave conquers it once and raises the tithe', async () => {
   const { REGIONS } = await import('../src/content');

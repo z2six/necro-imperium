@@ -6,6 +6,8 @@ import { DAILY, WEEKLY, DAILY_COUNT, WEEKLY_COUNT, pickObjectives, objReward } f
 import type { ObjState } from './state';
 import { live } from './live';
 import { Rng } from './rng';
+import { gainXp, necroLevel, canLearn, rank, spentIn } from './necro';
+import { XP, respecCost } from '../content/talents';
 
 export const DT = 1 / 20;
 /** the rite of succession is a fixed night of real time: library and sigil speed-ups don't apply */
@@ -50,11 +52,11 @@ export class Game {
       const done = st.research.active.filter(r => r.left <= 0);
       if (done.length) {
         st.research.active = st.research.active.filter(r => r.left > 0);
-        for (const r of done) { st.research.done[r.id] = true; this.notify('research', r.id); }
+        for (const r of done) { st.research.done[r.id] = true; gainXp(st, XP.research); this.notify('research', r.id); }
         this.recompute();
       }
     }
-    this.objT += dt; if (this.objT >= 1) { this.objT = 0; this.checkObjectives(); }
+    this.objT += dt; if (this.objT >= 1) { this.objT = 0; this.checkObjectives(); this.checkLevel(); }
     for (const e of st.exps) if (e.end <= st.clock && !(e as any).ready) { (e as any).ready = true; this.notify('expready', e.id); }
     if (st.surgeUntil > 0 && st.surgeUntil <= st.clock && st.surgeUntil > st.clock - dt) this.recompute();
   }
@@ -98,7 +100,7 @@ export class Game {
   applyOffline(rep: OfflineReport, mult = 1) {
     const st = this.st;
     for (const [k, v] of Object.entries(rep.gains)) st.res[k as Res] += (v ?? 0) * mult;
-    st.stats.kills += rep.kills; tally(st, 'kill', rep.kills);
+    st.stats.kills += rep.kills; tally(st, 'kill', rep.kills); gainXp(st, Math.floor(rep.kills * XP.offlineKills));
     // timers advance by the full elapsed time (research and expeditions are not capped)
     st.clock += rep.elapsed;
     for (const a of st.research.active) a.left -= rep.elapsed * researchSpeed(a.id, this.m.research);
@@ -241,7 +243,7 @@ export class Game {
     const fresh = newGame(st.created, {
       prestige: { count: st.prestige.count + 1, nodes: st.prestige.nodes, earned: st.prestige.earned + gain, best: st.prestige.best },
       relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts,
-      realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
+      realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, necro: st.necro, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
       settings: st.settings, tut: st.tut,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });
@@ -303,6 +305,13 @@ export class Game {
   }
   objProgress(s: ObjState) { const k = (DAILY.find(d => d.id === s.id) ?? WEEKLY.find(d => d.id === s.id))!.key; return Math.min(s.target, (this.st.tally[k] ?? 0) - s.base); }
   /** marks finished objectives; notifies once per objective */
+  /** notifies once per new necromancer level */
+  checkLevel() { const l = necroLevel(this.st.necro.xp).lvl; if (l > this.st.necro.seen) { this.st.necro.seen = l; this.notify('levelup', String(l)); } }
+  learnTalent(id: string) { if (!canLearn(this.st, id)) return false; this.st.necro.talents[id] = rank(this.st, id) + 1; tally(this.st, 'talent'); this.recompute(); return true; }
+  respecTalents() {
+    const c = respecCost(spentIn(this.st)); if (this.st.res.shards < c) return false;
+    this.st.res.shards -= c; if (c) this.note({ shards: c }, 'talent_respec'); this.st.necro.talents = {}; this.recompute(); return true;
+  }
   checkObjectives() {
     this.rollObjectives();
     for (const s of [...this.st.obj.daily, ...this.st.obj.weekly]) if (!s.done && this.objProgress(s) >= s.target) { s.done = true; this.notify('objdone', s.id); }
@@ -312,7 +321,7 @@ export class Game {
   claimObjective(id: string) {
     const o = this.st.obj; const weekly = o.weekly.some(s => s.id === id);
     const s = (weekly ? o.weekly : o.daily).find(x => x.id === id); if (!s || !s.done || s.claimed) return null;
-    s.claimed = true; const r = objReward(weekly, this.st.prestige.best); this.grant(r); return r;
+    s.claimed = true; const r = objReward(weekly, this.st.prestige.best); gainXp(this.st, weekly ? XP.weekly : XP.daily); this.grant(r); return r;
   }
   claimBonus(weekly: boolean) {
     if (!this.bonusReady(weekly)) return null;

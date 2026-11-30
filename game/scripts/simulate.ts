@@ -3,6 +3,7 @@
 // rewarded ads and purchases use the real reward functions. Prints milestone times and writes docs/sim-latest.md.
 // Usage: tsx scripts/simulate.ts [days=7] [--smoke]   (--smoke: 1 day, 2 profiles, no file written; used by verify)
 import { writeFileSync } from 'node:fs';
+import { necroLevel } from '../src/core/necro';
 (globalThis as any).__DEV_TOOLS__ = false;
 (globalThis as any).__BUILD_FLAVOR__ = 'test';
 const { Game, DT } = await import('../src/core/game');
@@ -27,6 +28,9 @@ const MILESTONES: [string, (g: any) => boolean][] = [
   ['first succession', g => g.st.prestige.count >= 1],
   ['second succession (reign 3: region rules)', g => g.st.prestige.count >= 2],
   ['eternal crypts (4th succession)', g => g.st.prestige.count >= 4],
+  ['necromancer lv 10', g => necroLevel(g.st.necro.xp).lvl >= 10],
+  ['lv 20', g => necroLevel(g.st.necro.xp).lvl >= 20],
+  ['lv 30', g => necroLevel(g.st.necro.xp).lvl >= 30],
 ];
 
 function run(p: Profile, days: number) {
@@ -55,7 +59,7 @@ function run(p: Profile, days: number) {
     }
   }
   check();
-  return { p, hit, adViews, end: { gw: g.st.maxGw, region: g.st.regionUnlocked + 1, reigns: g.st.prestige.count, sigils: g.st.prestige.earned, activeH: +(active / 3600).toFixed(1) } };
+  return { p, hit, adViews, end: { gw: g.st.maxGw, region: g.st.regionUnlocked + 1, reigns: g.st.prestige.count, sigils: g.st.prestige.earned, activeH: +(active / 3600).toFixed(1), lvl: necroLevel(g.st.necro.xp).lvl } };
 }
 
 const smoke = process.argv.includes('--smoke');
@@ -66,7 +70,7 @@ const res = list.map(p => run(p, days));
 const fmt = (h?: { day: number; active: number }) => h ? `d${h.day} (${h.active}h)` : '–';
 const head = `| profile | ${MILESTONES.map(m => m[0]).join(' | ')} | end of day ${days} | ad views |`;
 const sep = `|${'---|'.repeat(MILESTONES.length + 3)}`;
-const rows = res.map(r => `| ${r.p.label} | ${MILESTONES.map(m => fmt(r.hit[m[0]])).join(' | ')} | wave ${r.end.gw}, region ${r.end.region}, ${r.end.reigns} reign(s), ${r.end.activeH}h played | ${r.adViews} |`);
+const rows = res.map(r => `| ${r.p.label} | ${MILESTONES.map(m => fmt(r.hit[m[0]])).join(' | ')} | wave ${r.end.gw}, region ${r.end.region}, ${r.end.reigns} reign(s), ${r.end.activeH}h played, lv ${r.end.lvl} | ${r.adViews} |`);
 const table = [head, sep, ...rows].join('\n');
 console.log(table);
 // invariants the simulator enforces on every run

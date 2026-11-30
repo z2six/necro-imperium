@@ -10,6 +10,7 @@
 
 ## In progress
 - Audience 13+ (owner decision): 0.10.5 built; operator trip 4 `docs/OPERATOR_REQUEST_4.md` (target audience, AdMob T rating, privacy Children section).
+- 0.14.0: tall world map to Aurelgard with live FX; 24 battle backdrops (3 per region); necromancer level and talents (next in the audit: challenges/contracts).
 - 0.12.0: pacing cadence (days 1/3/5 for the typical player) and the painted world map. Systems audit: many design-doc systems missing (doc 'Necro Imperium: systems audit'); objectives done in 0.13.0; next is necromancer level and talents.
 - Known: engaged players chain many short reigns after the first (15 reigns in 7 days in the simulator). Dominion (Prestige II) is the planned answer.
 

@@ -1,4 +1,5 @@
 // Greedy auto-player used by the balance script, test-profile generator and the dev menu's "bot" toggle. Dev only.
+const TALENT_ORDER = ['warhost', 'reaping', 'bulwark_t', 'gravedigger', 'honed', 'marrowed', 'drill', 'warbanner', 'quickening', 'dreamer', 'channel', 'plunder', 'muster', 'endless', 'bounty', 'sinew', 'maw', 'ether_t', 'charnel', 'ossuary', 'sepulchre'];
 import { Game } from '../core/game';
 import { UNITS, STRUCTS, RESEARCH } from '../core/content';
 import { lvlCost, summonCost, structCost, canAfford, unitStats, unitCap } from '../core/mods';
@@ -37,5 +38,7 @@ export function bot(g: Game, opts: { succeedAt?: number; log?: (s: string) => vo
   // orders and decrees
   g.checkObjectives(); for (const s of [...st.obj.daily, ...st.obj.weekly]) if (s.done && !s.claimed) g.claimObjective(s.id);
   g.claimBonus(false); g.claimBonus(true);
+  // talents: a balanced build, command and harvest first, then whatever opens
+  for (let k = 0; k < 3; k++) for (const id of TALENT_ORDER) if (g.learnTalent(id)) break;
   for (const id of ['majesty', 'legion', 'graves', 'hoard', 'rites', 'kings']) g.buySigil(id);
 }

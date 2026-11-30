@@ -181,3 +181,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .wm-faded { color: #8a7a5c; opacity: .75; } .wm-faded .ico { filter: grayscale(1) brightness(.8); }
 .obar { height: calc(var(--p) * 2); background: #2a303a; margin: calc(var(--p) * 2) 0; }
 .obar i { display: block; height: 100%; background: var(--jade); box-shadow: 0 0 calc(var(--p) * 2) var(--jade); }
+.opts.tal { display: flex; flex-wrap: wrap; gap: calc(var(--p) * 2); }
+.opts.tal button { border: var(--p) solid var(--line); padding: calc(var(--p) * 2) calc(var(--p) * 3); font-size: calc(var(--p) * 7); }
+.opts.tal button.on { border-color: var(--jade); }
+.opts.tal button i { font-style: normal; color: var(--amber); margin-left: calc(var(--p) * 2); }
+.tlist { max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
+.nrow .nm .jade { margin-left: calc(var(--p) * 2); }

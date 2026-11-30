@@ -1,7 +1,7 @@
 {
   "name": "necro-imperium",
   "private": true,
-  "version": "0.13.0",
+  "version": "0.14.0",
   "type": "module",
   "scripts": {
     "assets": "python3 ../art/game_assets.py public/assets && python3 ../art/make_font.py public/assets/vesper.ttf",
