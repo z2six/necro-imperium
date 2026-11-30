@@ -248,3 +248,126 @@ The living, in 8 regions from the frozen pass up to the capital (`docs/WORLD.md`
 | Others | crypt | 3 | 4 |
 
 The names and looks of planned enemies (regions 4–8) and bosses are proposals that follow the region table in `docs/WORLD.md`. Change any of them freely before art starts.
+
+---
+
+## 6. Current assets (0.15.0)
+
+Everything in the game is drawn by code: Python scripts in `art/` paint the sprites at their final pixel size, and `python3 art/game_assets.py game/public/assets` rebuilds the lot. There are no hand-drawn source files. The pipeline thread's new renders can replace these entries one by one: keep the sprite key, the size and the frame layout, and the game picks them up.
+
+### Where the files are
+| File | What it holds |
+|---|---|
+| `game/public/assets/atlas.png` | All characters, props and icons on one 2048-wide sheet (RGBA). |
+| `game/public/assets/atlas_e.png` | The same sheet, emissive only: what glows (eyes, fire, runes). Added as light in the game. |
+| `game/public/assets/atlas.json` | Where each sprite sits: `x, y, w, h` (one frame), `frames`, `anim`, `cx` (centre x), `foot` (y of the feet), `legs` (y where legs start), `enemy`. |
+| `game/public/assets/bg_*.png`, `bg_*_e.png` | The 9 battle stages (520×480) and their glow maps. |
+| `game/public/assets/fg_pine.png` | A foreground pine drawn over the battle. |
+| `game/public/assets/worldmap.png` | The tall world map (180×2640). |
+| `art/out/future_bgs/` | Old flat paintings for regions 4–8 and the capital (not in the game). |
+
+### Animations: how they work today
+Every character has **10 frames side by side** in the atlas, starting at its `x,y` and each `w` wide:
+
+| Frame | Pose |
+|---|---|
+| 0, 1 | idle (breathing) |
+| 2, 3, 4, 5 | walk cycle |
+| 6 | attack windup |
+| 7 | strike |
+| 8 | follow-through |
+| 9 | recover |
+
+The 10 frames are **pose warps of one painted sprite** (the script bends the body, legs and weapon arm), not separately drawn frames. That is why the motion is stiff, and it is the biggest gain available from a new pipeline. The game also does these in code, with no frames of their own:
+- **Hit:** the sprite flashes white.
+- **Death:** the sprite tips over and fades.
+- **Corpse:** the dead sprite lies on the ground, darkened (enemies only), until raised or cleared.
+- **Rising (summons):** the unit climbs out of a grave mound (`mound`).
+- **Floating:** spirits bob up and down.
+- **Depth:** sprites scale from 90% to 108% by how far down the lane they stand.
+
+Undead face right and enemies face left (enemies are painted, then mirrored).
+### The player and the summons
+| Entity | Sprite key | Atlas position x,y · frame size | Animation type | Made by |
+|---|---|---|---|---|
+| the necromancer | `necromancer` | 2,244 · 52×60 × 10 frames (sheet 520×60) | caster: robe sway, casting pose | `art/sprites.py` necromancer() |
+| skeleton thrall | `thrall` | 2,450 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites.py` skeleton_warrior() |
+| skeleton warrior | `warrior` | 384,450 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites.py` skeleton_warrior() |
+| bone archer | `archer` | 766,450 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites.py` skeleton_archer() |
+| bone spearman | `spearman` | 1420,306 · 42×44 × 10 frames (sheet 420×44) | walker: legs and body animate separately | `art/sprites2.py` skeleton_spearman() |
+| bone guard | `boneguard` | 2,358 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites2.py` bone_guard() |
+| rotting corpse | `rotting` | 1148,450 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites2.py` rotting_corpse() |
+| ghoul | `ghoul` | 1590,538 · 42×38 × 10 frames (sheet 420×38) | quadruped: 4 legs | `art/sprites.py` ghoul() |
+| bile ghoul | `bileghoul` | 2,582 · 42×38 × 10 frames (sheet 420×38) | quadruped: 4 legs | `art/sprites2.py` bile_ghoul() |
+| corpse hulk | `hulk` | 1166,244 · 64×58 × 10 frames (sheet 640×58) | heavy/blob: lumbering body | `art/sprites.py` abomination() |
+| grave wisp | `wisp` | 488,582 · 28×30 × 10 frames (sheet 280×30) | floater: bobs, no legs | `art/sprites2.py` wisp() |
+| wraith | `wraith` | 936,306 · 42×46 × 10 frames (sheet 420×46) | floater: bobs, no legs | `art/sprites.py` wraith() |
+| acolyte | `acolyte` | 1530,450 · 38×42 × 10 frames (sheet 380×42) | caster: robe sway, casting pose | `art/sprites2.py` acolyte() |
+| grave priest | `gravepriest` | 2,306 · 44×50 × 10 frames (sheet 440×50) | caster: robe sway, casting pose | `art/sprites2.py` grave_priest() |
+
+### Enemies, regions 1–3
+| Entity | Sprite key | Atlas position x,y · frame size | Animation type | Made by |
+|---|---|---|---|---|
+| heavy footman | `heavy` | 462,306 · 44×48 × 10 frames (sheet 440×48) | walker: legs and body animate separately | `art/sprites2.py` soldier() |
+| frost paladin | `paladin` | 404,358 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites.py` footman() |
+| holy sister | `sister` | 806,358 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites.py` priest() |
+| village guard | `vguard` | 1208,358 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites2.py` soldier() |
+| plague hunter | `plague` | 1610,358 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites2.py` plague_hunter() |
+| shieldman | `shieldman` | 2,404 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites2.py` soldier() |
+| knight initiate | `initiate` | 404,404 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites2.py` soldier() |
+| templar novice | `templar` | 806,404 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites2.py` soldier() |
+| banner captain | `captain` | 1208,404 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites2.py` soldier() |
+| pavise pikeman | `pikeman` | 1610,404 · 40×44 × 10 frames (sheet 400×44) | walker: legs and body animate separately | `art/sprites2.py` soldier() |
+| torchbearer | `torchbearer` | 2,494 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites2.py` peasant() |
+| militia recruit | `recruit` | 384,494 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites2.py` peasant() |
+| pass warden | `warden` | 766,494 · 40×42 × 10 frames (sheet 400×42) | walker: legs and body animate separately | `art/sprites.py` crossbowman() |
+| snow ranger | `ranger` | 1168,494 · 40×42 × 10 frames (sheet 400×42) | walker: legs and body animate separately | `art/sprites2.py` archer_scout() |
+| torch farmer | `farmer` | 1570,494 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites2.py` peasant() |
+| archer scout | `scout` | 2,538 · 40×42 × 10 frames (sheet 400×42) | walker: legs and body animate separately | `art/sprites2.py` archer_scout() |
+| priest acolyte | `pacolyte` | 404,538 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites2.py` peasant() |
+| crossbowman | `xbow` | 786,538 · 40×42 × 10 frames (sheet 400×42) | walker: legs and body animate separately | `art/sprites.py` crossbowman() |
+| siege sapper | `sapper` | 1188,538 · 40×42 × 10 frames (sheet 400×42) | walker: legs and body animate separately | `art/sprites2.py` sapper() |
+| tracker wolf | `wolf` | 770,582 · 44×28 × 10 frames (sheet 440×28) | quadruped: 4 legs | `art/sprites.py` hound() |
+| war hound | `hound` | 1212,582 · 44×28 × 10 frames (sheet 440×28) | quadruped: 4 legs | `art/sprites.py` hound() |
+
+### Bosses
+| Entity | Sprite key | Atlas position x,y · frame size | Animation type | Made by |
+|---|---|---|---|---|
+| huntmaster brann | `huntmaster` | 1126,174 · 58×62 × 10 frames (sheet 580×62) | walker: legs and body animate separately | `art/sprites2.py` huntmaster() |
+| sir aldren | `aldren` | 154,2 · 72×74 × 10 frames (sheet 720×74) | walker: legs and body animate separately | `art/sprites.py` boss_knight() |
+| mother mire | `mire` | 524,244 · 64×60 × 10 frames (sheet 640×60) | heavy/blob: lumbering body | `art/sprites2.py` mother_mire() |
+| the lantern priest | `lantern` | 2,174 · 56×68 × 10 frames (sheet 560×68) | caster: robe sway, casting pose | `art/sprites2.py` tall_cleric() |
+| the sunlit exorcist | `exorcist` | 564,174 · 56×68 × 10 frames (sheet 560×68) | caster: robe sway, casting pose | `art/sprites2.py` tall_cleric() |
+| iron marshal hadrik | `hadrik` | 876,2 · 72×74 × 10 frames (sheet 720×74) | walker: legs and body animate separately | `art/sprites.py` boss_knight() |
+
+### The crypt and its grounds (static, no animation)
+| Sprite key | Atlas position x,y · size | What it is | Made by |
+|---|---|---|---|
+| `crypt` | 2,2 · 150×170 | the crypt (drawn at x −64, foot at y 436) | `art/sprites.py` crypt() |
+| `chapel2` | 1708,174 · 30×62 | library of ash, level 5 | `art/props3.py` chapel() |
+| `banner` | 444,306 · 16×50 | crypt banner (Crypt Heart 6+) | `art/sprites.py` banner() |
+| `chapel` | 904,306 · 30×48 | library of ash | `art/props3.py` chapel() |
+| `palisade` | 1358,306 · 60×46 | bone palisade (Crypt Heart 15+) | `art/sprites.py` bone_palisade() |
+| `throne` | 2012,404 · 30×44 | throne of night | `art/props3.py` throne() |
+| `wseg2` | 424,582 · 16×34 | bone wall spell segment | `art/props3.py` wall_seg() |
+| `reliq` | 442,582 · 26×34 | reliquary | `art/props3.py` reliquary() |
+| `wseg1` | 470,582 · 16×31 | bone wall spell segment | `art/props3.py` wall_seg() |
+| `wseg0` | 1654,582 · 16×28 | bone wall spell segment | `art/props3.py` wall_seg() |
+| `well` | 1672,582 · 30×28 | soul well | `art/props3.py` soul_well() |
+| `brazier` | 1704,582 · 14×26 | jade brazier (Crypt Heart 3+) | `art/sprites.py` brazier() |
+| `stone2` | 1720,582 · 10×26 | standing stone (circle 10+) | `art/props3.py` standing_stone() |
+| `stone1` | 1732,582 · 10×22 | standing stone | `art/props3.py` standing_stone() |
+| `skullcrown` | 1744,582 · 34×22 | skull crown on the crypt (Crypt Heart 20) | `art/props3.py` skull_crown() |
+| `grave0` | 1780,582 · 16×20 | grave (graveyard) | `art/sprites.py` gravestone() |
+| `grave1` | 1798,582 · 16×20 | grave (graveyard) | `art/sprites.py` gravestone() |
+| `grave2` | 1816,582 · 16×20 | grave (graveyard) | `art/sprites.py` gravestone() |
+| `stone0` | 1834,582 · 10×18 | standing stone (circle 5+) | `art/props3.py` standing_stone() |
+| `circle` | 1846,582 · 56×16 | summoning circle under the necromancer | `art/sprites.py` summoning_circle() |
+| `corpse` | 326,622 · 26×10 | a generic corpse | `art/sprites.py` corpse() |
+| `bones` | 354,622 · 18×8 | bone pile (bone yard) | `art/sprites.py` bones_pile() |
+| `mound` | 374,622 · 18×6 | grave mound summons rise from | `art/props3.py` mound() |
+
+### Icons (16×16, used in the interface)
+`i_soul`, `i_gold`, `i_bone`, `i_corpse`, `i_essence`, `i_relic`, `i_skull`, `i_sword`, `i_shield`, `i_scroll`, `i_crown`, `i_chest`, `i_tower`, `i_flask`, `i_map`, `i_hourglass`, `i_gear`, `i_raise`, `i_burst`, `i_wall`, `i_plague`, `i_haste`, `i_heart`, `i_ad`, `i_portal`, `i_blood`.
+### Entities with no asset yet
+Everything marked **Planned** in sections 2–4: 18 summons and 5 swarms, all 45 enemies and bosses of regions 4–8, the relief-army marker, the champion squad and the rival necromancer. The two necromancer cosmetics are colour filters, not their own sprites.
