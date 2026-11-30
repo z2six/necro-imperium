@@ -5,6 +5,11 @@ import { REGIONS, ENEMY } from '../core/content';
 import { fmt } from '../core/format';
 
 export const BW = 520, BH = 480, HZ = 330;
+/** the crypt's foot line: set back from the front edge so it stands mid-row in the built stages */
+export const CRYPT_BASE = 436;
+/** perspective gimmick: sprites grow a little the lower (nearer) they stand. Mild on purpose: far units stay readable */
+export const DEPTH_FAR = 360, DEPTH_NEAR = 470, SCALE_FAR = .9, SCALE_NEAR = 1.08;
+export const depthScale = (y: number) => SCALE_FAR + (SCALE_NEAR - SCALE_FAR) * Math.max(0, Math.min(1, (y - DEPTH_FAR) / (DEPTH_NEAR - DEPTH_FAR)));
 interface P { x: number; y: number; vx: number; vy: number; life: number; max: number; col: string; size: number; em: number; kind: string; tx?: number; ty?: number; ax?: number }
 interface FText { x: number; y: number; t: number; s: string; col: string; big: boolean }
 interface Fx { kind: string; x: number; y: number; t: number; max: number; r: number; col: string; done?: boolean; seed?: number }
@@ -47,6 +52,13 @@ export class Scene {
 
   // ------------------------------------------------------------- sprites
   spr(ctx: CanvasRenderingContext2D, src: CanvasImageSource, m: SpriteMeta, fx: number, fy: number, o: { t?: number; mode?: string; atk?: number; wind?: boolean; alpha?: number; rot?: number; facing?: number } = {}) {
+    // scale about the foot point so the sprite stays planted where it stands
+    const k = depthScale(fy + this.camY);
+    if (Math.abs(k - 1) < .01) return this.sprAt(ctx, src, m, fx, fy, o);
+    ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); ctx.scale(k, k); ctx.translate(-Math.round(fx), -Math.round(fy));
+    this.sprAt(ctx, src, m, fx, fy, o); ctx.restore();
+  }
+  private sprAt(ctx: CanvasRenderingContext2D, src: CanvasImageSource, m: SpriteMeta, fx: number, fy: number, o: { t?: number; mode?: string; atk?: number; wind?: boolean; alpha?: number; rot?: number; facing?: number } = {}) {
     const x0 = Math.round(fx - m.cx), y0 = Math.round(fy - m.foot);
     ctx.globalAlpha = o.alpha ?? 1;
     if (o.rot) {
@@ -244,14 +256,14 @@ export class Scene {
     const SX = (v: number) => Math.round(v - camX), SY = (v: number) => Math.round(v - camY);
     // --- crypt & dressing (grows with crypt heart)
     const M = A.meta, heart = g.st.structs.heart ?? 1;
-    const crypt = M.crypt; const cryptX = -64, cryptBase = 470;
+    const crypt = M.crypt; const cryptX = -64, cryptBase = CRYPT_BASE;   // set back from the front edge, mid-row (owner 2026-11-30)
     if (g.st.cosmetic.crypt !== 'default') x.filter = g.st.cosmetic.crypt === 'moonlit' ? 'hue-rotate(95deg) saturate(1.3)' : 'hue-rotate(0deg) brightness(1.08)';
     x.drawImage(A.atlas, crypt.x, crypt.y, crypt.w, crypt.h, SX(cryptX), SY(cryptBase - crypt.h), crypt.w, crypt.h);
     x.filter = 'none';
     e.drawImage(A.atlasE, crypt.x, crypt.y, crypt.w, crypt.h, SX(cryptX), SY(cryptBase - crypt.h), crypt.w, crypt.h);
-    light(10, 420, 70, 'rgba(60,255,190,1)', .45 + Math.sin(this.time * 2) * .05);
+    light(10, CRYPT_BASE - 50, 70, 'rgba(60,255,190,1)', .45 + Math.sin(this.time * 2) * .05);
     const cHp = b.crypt.hp / b.crypt.max;
-    if (cHp < .5 && Math.random() < dt * 6) this.parts.push({ x: 20 + Math.random() * 40, y: 400 + Math.random() * 40, vx: 0, vy: -12, life: 0, max: 1.2, col: '#5a606a', size: 2, em: 0, kind: 'smoke' });
+    if (cHp < .5 && Math.random() < dt * 6) this.parts.push({ x: 20 + Math.random() * 40, y: CRYPT_BASE - 70 + Math.random() * 40, vx: 0, vy: -12, life: 0, max: 1.2, col: '#5a606a', size: 2, em: 0, kind: 'smoke' });
     // circle
     const ci = M.circle; x.globalAlpha = .9;
     x.drawImage(A.atlas, ci.x, ci.y, ci.w, ci.h, SX(F.CIRCLE_X - ci.w / 2), SY(F.CIRCLE_Y - ci.h / 2), ci.w, ci.h); x.globalAlpha = 1;
@@ -261,14 +273,14 @@ export class Scene {
     // crypt grounds grow with every structure: [sprite, x, baseY, seed]
     const S = g.st.structs, lv = (k: string) => S[k] ?? 0;
     const props: [string, number, number, number][] = [];
-    if (heart >= 3) props.push(['brazier', 80, 472, 0]);
-    if (heart >= 6) props.push(['banner', 88, 452, 0]);
-    if (heart >= 10) props.push(['brazier', 18, 478, 1]);
-    if (heart >= 15) props.push(['palisade', 34, 482, 0]);
-    if (lv('yard') >= 1) props.push(['bones', 62, 480, 0]);
-    if (lv('yard') >= 5) props.push(['bones', 46, 476, 0]);
-    if (lv('yard') >= 10) props.push(['bones', 74, 484, 0]);
-    if (lv('well') >= 1) props.push(['well', 64, 480, 0]);
+    if (heart >= 3) props.push(['brazier', 80, CRYPT_BASE + 2, 0]);
+    if (heart >= 6) props.push(['banner', 88, CRYPT_BASE - 18, 0]);
+    if (heart >= 10) props.push(['brazier', 18, CRYPT_BASE + 8, 1]);
+    if (heart >= 15) props.push(['palisade', 34, CRYPT_BASE + 12, 0]);
+    if (lv('yard') >= 1) props.push(['bones', 62, CRYPT_BASE + 10, 0]);
+    if (lv('yard') >= 5) props.push(['bones', 46, CRYPT_BASE + 6, 0]);
+    if (lv('yard') >= 10) props.push(['bones', 74, CRYPT_BASE + 14, 0]);
+    if (lv('well') >= 1) props.push(['well', 64, CRYPT_BASE + 10, 0]);
     if (lv('circle') >= 5) { props.push(['stone0', 76, 450, 0]); props.push(['stone1', 132, 452, 0]); }
     if (lv('circle') >= 10) { props.push(['stone2', 90, 438, 0]); props.push(['stone1', 120, 438, 0]); }
     // behind the field, up on the hill
@@ -288,7 +300,7 @@ export class Scene {
       else if (k.startsWith('stone')) light(px, py - 8, 14, 'rgba(60,255,190,1)', .25 + Math.sin(this.time * 2 + px) * .1);
     };
     for (const p of back) drawProp(p);
-    if (heart >= 20) { const sc = M.skullcrown; if (sc) { x.drawImage(A.atlas, sc.x, sc.y, sc.w, sc.h, SX(11 - sc.w / 2), SY(338 - sc.h), sc.w, sc.h); e.drawImage(A.atlasE, sc.x, sc.y, sc.w, sc.h, SX(11 - sc.w / 2), SY(338 - sc.h), sc.w, sc.h); light(11, 326, 40, 'rgba(60,255,190,1)', .5); } }
+    if (heart >= 20) { const sc = M.skullcrown; if (sc) { x.drawImage(A.atlas, sc.x, sc.y, sc.w, sc.h, SX(11 - sc.w / 2), SY(CRYPT_BASE - 132 - sc.h), sc.w, sc.h); e.drawImage(A.atlasE, sc.x, sc.y, sc.w, sc.h, SX(11 - sc.w / 2), SY(CRYPT_BASE - 132 - sc.h), sc.w, sc.h); light(11, CRYPT_BASE - 144, 40, 'rgba(60,255,190,1)', .5); } }
     for (const p of props) drawProp(p);
     // --- ground decals (grave mounds, burst scorch)
     this.ground = this.ground.filter(f => (f.t += dt) < f.max);
