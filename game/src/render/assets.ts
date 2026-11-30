@@ -1,8 +1,13 @@
 export interface SpriteMeta { x: number; y: number; w: number; h: number; anim: string; legs: number; foot: number; cx: number; enemy: boolean; frames?: number }
+/** a point light baked into a backdrop, replayed live: x, y (world), radius, colour, strength, 'fire' flickers / 'lamp' breathes */
+export type BgLight = [number, number, number, string, number, string];
+/** backdrops may be wider than the 520-unit battle world: a wider one extends BG_MARGIN units past the left edge
+ *  (so the whole crypt shows: art plan 1040 wide, world x 0 at pixel 260) and the rest past the right (the gate the living pour out of). Height stays 480. */
+export const BG_MARGIN = 260;
 export interface Assets {
   atlas: HTMLImageElement; atlasE: HTMLImageElement; white: HTMLCanvasElement; dim: HTMLCanvasElement;
   meta: Record<string, SpriteMeta>;
-  bg: Record<string, { col: HTMLImageElement; em: HTMLImageElement }>;
+  bg: Record<string, { col: HTMLImageElement; em: HTMLImageElement; lights: BgLight[] }>;
   fgPine: HTMLImageElement;
 }
 
@@ -34,6 +39,7 @@ export async function loadAssets(onProgress?: (f: number) => void): Promise<Asse
   const meta = await (await fetch(base + 'atlas.json')).json();
   onProgress?.(1);
   const bg: Assets['bg'] = {};
-  for (const b of BGS) bg[b] = { col: L[`bg_${b}.png`], em: L[`bg_${b}_e.png`] };
+  const lights = await Promise.all(BGS.map(b => fetch(base + `bg_${b}.lights.json`).then(r => r.ok ? r.json() : []).catch(() => [])));
+  BGS.forEach((b, i) => bg[b] = { col: L[`bg_${b}.png`], em: L[`bg_${b}_e.png`], lights: lights[i] as BgLight[] });
   return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'] };
 }

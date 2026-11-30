@@ -1,4 +1,4 @@
-import { Assets, SpriteMeta, bgFor } from './assets';
+import { Assets, BG_MARGIN, SpriteMeta, bgFor } from './assets';
 import { Game } from '../core/game';
 import { Ent, F, Ev } from '../core/battle';
 import { REGIONS, ENEMY } from '../core/content';
@@ -6,7 +6,7 @@ import { fmt } from '../core/format';
 
 export const BW = 520, BH = 480, HZ = 330;
 /** the crypt's foot line: set back from the front edge so it stands mid-row in the built stages */
-export const CRYPT_BASE = 436;
+export const CRYPT_BASE = 470;   // owner 2026-11-30: keep the original placement
 /** perspective gimmick: sprites grow a little the lower (nearer) they stand. Mild on purpose: far units stay readable */
 export const DEPTH_FAR = 360, DEPTH_NEAR = 470, SCALE_FAR = .9, SCALE_NEAR = 1.08;
 export const depthScale = (y: number) => SCALE_FAR + (SCALE_NEAR - SCALE_FAR) * Math.max(0, Math.min(1, (y - DEPTH_FAR) / (DEPTH_NEAR - DEPTH_FAR)));
@@ -212,15 +212,21 @@ export class Scene {
 
   // ------------------------------------------------------------- frame
   /** camera: free horizontal pan by drag; after a few idle seconds it eases back to follow the fighting */
-  manualT = 0;
-  get maxCam() { return Math.max(0, BW - this.vw); }
-  pan(dx: number) { this.camX = Math.max(0, Math.min(this.maxCam, this.camX + dx)); this.manualT = 6; }
+  manualT = 0; lastRegion = -1;
+  /** the backdrop's extent in world units: 0..520 for a classic one, -BG_MARGIN..(width - BG_MARGIN) for a wide one */
+  bgL = 0; bgR = BW;
+  get minCam() { return this.bgL; }
+  get maxCam() { return Math.max(this.bgL, this.bgR - this.vw); }
+  clampCam(v: number) { return Math.max(this.minCam, Math.min(this.maxCam, v)); }
+  pan(dx: number) { this.camX = this.clampCam(this.camX + dx); this.manualT = 8; }
+  /** start on the necromancer (owner 2026-11-30); the player drags freely from there */
+  home() { this.camX = this.clampCam(F.NECRO_X - this.vw * .4); this.manualT = 8; }
   camTarget() {
     const b = this.g.battle;
     let front = F.HOLD_X; for (const u of b.units) if (u.state !== 'dead' && u.x > front) front = u.x;
     let foe = 1e9; for (const f of b.foes) if (f.state !== 'dead' && f.x < F.MARCH_X + 40 && f.x < foe) foe = f.x;
     const focus = foe < 1e9 ? (Math.max(front, foe - 60) + foe) / 2 : front;
-    return Math.max(0, Math.min(this.maxCam, focus - this.vw * .5));
+    return this.clampCam(focus - this.vw * .5);
   }
   frame(dt: number, alpha: number) {
     const g = this.g, b = g.battle, A = this.A, x = this.x, e = this.e, l = this.l;
@@ -229,6 +235,9 @@ export class Scene {
     else { const t = this.camTarget(); this.camX += (t - this.camX) * Math.min(1, dt * 1.2); }
     const reg = REGIONS[g.st.region];
     const bgId = bgFor(reg.bg, g.st.wave), bg = A.bg[bgId] ?? A.bg[reg.bg];
+    const wide = bg.col.width > BW; this.bgL = wide ? -BG_MARGIN : 0; this.bgR = this.bgL + bg.col.width;
+    if (this.lastRegion !== g.st.region) { this.lastRegion = g.st.region; this.home(); }
+    this.camX = this.clampCam(this.camX);
     const sh = this.shake > .1 ? (Math.random() - .5) * this.shake : 0, shy = this.shake > .1 ? (Math.random() - .5) * this.shake * .6 : 0;
     this.shake *= Math.pow(.02, dt); this.flash *= Math.pow(.05, dt);
     const camX = this.camX + sh, camY = this.camY + shy;
@@ -236,7 +245,7 @@ export class Scene {
     x.globalCompositeOperation = 'source-over'; e.globalCompositeOperation = 'source-over';
     x.fillStyle = reg.bg === 'frost' ? '#141820' : reg.bg === 'ash' ? '#100e0e' : '#0e0a0c'; x.fillRect(0, 0, this.vw, this.vh);
     e.fillStyle = '#000'; e.fillRect(0, 0, this.vw, this.vh);
-    const by = Math.round(-camY), bx = Math.round(-camX);
+    const by = Math.round(-camY), bx = Math.round(this.bgL - camX);
     x.drawImage(bg.col, bx, by); e.drawImage(bg.em, bx, by);
     // tall portrait screens: extend the sky by stretching the top rows of the backdrop upward
     if (by > 0) {
@@ -244,7 +253,6 @@ export class Scene {
       const gr = x.createLinearGradient(0, 0, 0, by + 1); gr.addColorStop(0, top[0]); gr.addColorStop(1, top[1]);
       x.fillStyle = gr; x.fillRect(0, 0, this.vw, by + 1);
     }
-    // flicker on baked fire emissive (ash/eclipse)
     // light map
     l.globalCompositeOperation = 'source-over'; l.fillStyle = '#000'; l.fillRect(0, 0, this.vw, this.vh);
     l.globalCompositeOperation = 'lighter';
@@ -253,6 +261,12 @@ export class Scene {
       const gr = l.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
       l.globalAlpha = a; l.fillStyle = gr; l.fillRect(px - r, py - r, r * 2, r * 2); l.globalAlpha = 1;
     };
+    // the backdrop's own lights, live: fires flicker and swell, lamps breathe slowly (off with reduce motion)
+    if (!this.reduce && this.quality !== 'low') for (let i = 0; i < bg.lights.length; i++) {
+      const [lx, ly, lr, lc, ls, kind] = bg.lights[i]; const t = this.time + i * 1.7;
+      const f = kind === 'fire' ? .78 + Math.sin(t * 9.1) * .08 + Math.sin(t * 13.7 + 1) * .07 + Math.sin(t * 3.3) * .07 : .88 + Math.sin(t * 1.4) * .12;
+      light(lx, ly, lr * (kind === 'fire' ? .55 + f * .25 : .6), lc, Math.min(1, ls) * .42 * f);
+    }
     const SX = (v: number) => Math.round(v - camX), SY = (v: number) => Math.round(v - camY);
     // --- crypt & dressing (grows with crypt heart)
     const M = A.meta, heart = g.st.structs.heart ?? 1;

@@ -7,12 +7,26 @@ from stage import *
 
 
 def finish(wd, path, ambient, fogs, gradek):
+    export_lights(wd, path + '.lights.json')
     img = light_pass(wd, ambient)
     img = apply_fog(img, [fog_band(BH, BW, y, h, c, a, seed=s, scale=3) for (y, h, c, a, s) in fogs])
     img = img + blur_f(wd.em, 3) * .35
     img = grade(img, **gradek)
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGB').save(path + '.png', optimize=True)
     Image.fromarray(np.clip(wd.em, 0, 255).astype(np.uint8), 'RGB').save(path + '_e.png', optimize=True)
+
+
+def export_lights(wd, path, x0=0):
+    """the scene's point lights for the game's live glow layer: [x, y, r, '#rrggbb', strength, kind]. x is in world
+    units (pixel x minus the backdrop's left margin). kind 'fire' flickers, 'lamp' breathes; big sky lights are left out"""
+    import json
+    out = []
+    for (x, y, r, col, inten, sy, power) in wd.lights:
+        if r > 160 or inten < .5: continue          # skip sky lights and small window glows
+        c = [int(v) for v in np.clip(col, 0, 255)]
+        kind = 'fire' if c[0] > 200 and c[1] < 200 and c[2] < 140 else 'lamp'
+        out.append([round(float(x) - x0, 1), round(float(y), 1), round(float(r), 1), '#%02x%02x%02x' % tuple(c), round(float(inten), 2), kind])
+    json.dump(out, open(path, 'w'))
 
 
 def torch(wd, x, y, rng, s=.6):
