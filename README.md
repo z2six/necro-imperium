@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.14.1
+# Necro Imperium: Idle Defense · private Android alpha 0.15.1
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,17 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.15.1 (wide Frostgrave, new crypt, camera drag, lights)
+- **Battle camera:** starts on the necromancer; drag left and right to look over the whole backdrop.
+- **Frostgrave** is now a wide, hand-painted moonlit valley from the art pipeline, with a soft breathing moon glow.
+- **New crypt:** a rendered crypt with a shadow cast from the scene's lights, a warm glow layer and an animated portal.
+- **Live lights:** fires flicker and lamps breathe (off with reduce motion or low quality).
+- Mild depth scaling of units by their foot line; the crypt stays on its original line.
+
+## What changed in 0.15.0 (Dominion, built battle stages)
+- **Dominion** (prestige II, throne tab): after reign 5 with Greywall held, ascend for dominion shards; pick a doctrine (legion, rot, spectral, sovereign) and rank it; buy edicts. Kept across successions. Coronation is shown but not yet playable.
+- **Battle stages:** the nine shipped backdrops are rebuilt as places (castle terraces, bridges, towers, streets, chapels, ramparts) instead of flat ground and horizon. Fixed the pine seam, the trunk gap and floating tree rows.
 
 ## What changed in 0.14.1 (challenges, dark contracts, map and tree fixes)
 - **Challenges** (rites tab, after the first region): three a week, each 5–6 waves under altered rules (frenzy, ironclad, swarm, glass legion, silence, no spirits, champions, zeal, famine), in bronze, silver and gold (starting wave from your best). Your legion fights as it stands; the campaign position is kept and restored; a retreat just ends the attempt. Rewards: relic shards, essence, experience. New weekly decree: win 2 challenges.
