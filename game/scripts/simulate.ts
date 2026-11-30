@@ -28,6 +28,7 @@ const MILESTONES: [string, (g: any) => boolean][] = [
   ['first succession', g => g.st.prestige.count >= 1],
   ['second succession (reign 3: region rules)', g => g.st.prestige.count >= 2],
   ['eternal crypts (4th succession)', g => g.st.prestige.count >= 4],
+  ['a challenge won', g => (g.st.tally.challenge ?? 0) >= 1],
   ['necromancer lv 10', g => necroLevel(g.st.necro.xp).lvl >= 10],
   ['lv 20', g => necroLevel(g.st.necro.xp).lvl >= 20],
   ['lv 30', g => necroLevel(g.st.necro.xp).lvl >= 30],

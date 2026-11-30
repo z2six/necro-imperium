@@ -5,6 +5,7 @@ import { Mods, gwOf, enemyHpMult, enemyDmgMult, rewardMult, unitStats, awayCount
 import { Rng } from './rng';
 import { gainXp } from './necro';
 import { XP } from '../content/talents';
+import { CHALLENGE, CONTRACT, challengeReward, MutId } from '../content/challenges';
 /** objective counters (content/objectives.ts) */
 export const tally = (st: GameState, k: string, n = 1) => { st.tally[k] = (st.tally[k] ?? 0) + n; };
 
@@ -39,11 +40,14 @@ export class Battle {
   constructor(public st: GameState, public m: Mods, seed = 1) { this.rng = new Rng(seed); this.resetCrypt(); this.startWave(); }
 
   get region() { return REGIONS[this.st.region]; }
+  /** active challenge mutator? */
+  mut(id: MutId) { const c = this.st.challenge; return !!c && CHALLENGE[c.id].muts.includes(id); }
+  get pact() { return CONTRACT[this.st.contract]; }
   resetCrypt() { this.crypt.max = 400 * this.m.cryptHp; this.crypt.hp = this.crypt.max; }
   emit(e: Ev) { if (!this.headless) this.events.push(e); }
 
   // ----------------------------------------------------------------- army management
-  desired(id: string) { return Math.max(0, (this.st.units[id]?.n ?? 0) - awayCount(this.st, id)); }
+  desired(id: string) { if (UNIT[id]?.family === 'spirit' && (this.mut('nospirit') || this.pact?.noSpirit)) return 0; return Math.max(0, (this.st.units[id]?.n ?? 0) - awayCount(this.st, id)); }
   syncArmy() {
     for (const u of UNITS) {
       const want = this.desired(u.id);
@@ -96,6 +100,7 @@ export class Battle {
 
   /** the region's rule (from the third reign): applied when an entity spawns, and to the legion on region change */
   applyRule(e: Ent) {
+    if (e.side === 0 && this.mut('glass')) { e.maxHp *= .6; e.hp *= .6; e.dmg *= 1.4; }
     const r = activeRule(this.st); if (!r) return;
     if (r.speed) e.speed *= r.speed;
     if (r.range && e.role === 'ranged') e.range = Math.max(40, e.range * r.range);
@@ -117,15 +122,19 @@ export class Battle {
 
   // ----------------------------------------------------------------- waves
   startWave() {
-    const st = this.st, reg = this.region, w = st.wave;
-    this.waveGw = gwOf(st.region, w);
+    const st = this.st, reg = this.region, ch = st.challenge, cd = ch ? CHALLENGE[ch.id] : null;
+    const w = ch ? Math.min(30, 6 + ch.wave * 2) : st.wave;
+    this.waveGw = ch ? ch.gw + ch.wave - 1 : gwOf(st.region, w);
     const inRegion = ((w - 1) % WAVES_PER_REGION) + 1;
-    this.bossWave = w === 15 || w === 30;
-    const avail = reg.pool.filter((_, i) => inRegion >= i * 4 + 1 || w > 30);
+    const champ = !!cd && (ch!.wave === cd.waves || (this.mut('champions') && ch!.wave % 3 === 0));
+    this.bossWave = cd ? champ : w === 15 || w === 30;
+    let avail = reg.pool.filter((_, i) => inRegion >= i * 4 + 1 || w > 30);
+    if (this.mut('zeal') || this.pact?.holyMore) avail = [...avail, ...avail.filter(id => ENEMY[id].kind === 'holy'), ...avail.filter(id => ENEMY[id].kind === 'holy')];
     let n = Math.min(22, 5 + Math.floor(inRegion * .4) + st.region * 2 + (w > 30 ? Math.floor((w - 30) / 5) : 0));
+    if (this.mut('swarm')) n *= 2;
     const q: string[] = [];
     if (this.bossWave) {
-      this.bossId = w === 15 ? reg.midBoss : reg.boss;
+      this.bossId = cd ? (ch!.wave === cd.waves ? reg.boss : reg.midBoss) : w === 15 ? reg.midBoss : reg.boss;
       n = Math.ceil(n * .5);
     } else this.bossId = '';
     for (let i = 0; i < n; i++) {
@@ -135,7 +144,7 @@ export class Battle {
     }
     if (this.bossId) q.splice(Math.min(2, q.length), 0, this.bossId);
     this.queue = q; this.waveT = 0; this.spawnT = 1; this.bossT = 75; this.waveActive = true;
-    this.emit({ t: 'wave', v: w, big: this.bossWave, s: this.bossId });
+    this.emit({ t: 'wave', v: ch ? ch.wave : w, big: this.bossWave, s: this.bossId });
   }
   spawnFoe(id: string) {
     const d = ENEMY[id]; const gw = this.waveGw;
@@ -151,6 +160,11 @@ export class Battle {
       gold: d.gold * rw, souls: d.souls * rw, corpse: d.corpse, deadT: 0, enraged: false,
     };
     e.px = e.x; e.py = e.y; this.applyRule(e);
+    if (this.mut('frenzy')) { e.speed *= 1.3; e.dmg *= 1.2; }
+    if (this.mut('ironclad')) e.armor = Math.min(.8, e.armor + .25);
+    if (this.mut('swarm') && !e.boss) { e.hp *= .5; e.maxHp *= .5; }
+    if (this.mut('zeal') && e.heal) e.heal *= 2;
+    if (this.pact?.foeHp) { e.hp *= this.pact.foeHp; e.maxHp *= this.pact.foeHp; }
     this.foes.push(e);
     if (d.boss) this.emit({ t: 'boss', s: id, x: e.x, y: e.y });
   }
@@ -168,6 +182,7 @@ export class Battle {
     } else {
       if (!o.magic && !o.spell) d *= 1 - tgt.armor;
       if (o.ranged && tgt.rangedResist) d *= 1 - tgt.rangedResist;
+      if (o.spell && tgt.kind === 'holy' && this.mut('zeal')) d *= .6;
       if (tgt.kind === 'beast') d *= 1 + this.m.vsBeast;
       if (tgt.boss) d *= 1 + this.m.vsBoss;
       if (src && src.side === 0 && this.rng.next() < .08) { d *= 2.2; crit = true; }
@@ -201,7 +216,7 @@ export class Battle {
     tally(st, 'kill'); if (e.kind === 'holy') tally(st, 'kill_holy'); else if (e.kind === 'beast') tally(st, 'kill_beast');
     this.emit({ t: 'fdeath', x: e.x, y: e.y, s: e.sprite, v: soulsKept, big: e.boss });
     const chance = e.corpse * m.corpseChance * (e.kind === 'beast' && m.vsBeast > 0 ? 9 : 1);
-    if (this.rng.next() < chance) this.corpses.push({ x: e.x, y: e.y, t: 0, sprite: e.sprite, flip: true });
+    if (this.rng.next() < chance && !this.mut('famine')) this.corpses.push({ x: e.x, y: e.y, t: 0, sprite: e.sprite, flip: true });
     if (e.boss) this.bossKilled(e);
   }
   bossKilled(e: Ent) {
@@ -224,6 +239,7 @@ export class Battle {
   castable(id: SpellId) {
     const sp = SPELLS.find(s => s.id === id)!;
     if (this.st.maxGw < sp.unlockGw) return false;
+    if (this.mut('silence') || this.pact?.noSpells) return false;
     if (this.cd[id] > 0) return false;
     if (id === 'raise' && this.st.res.corpses < 1) return false;
     return true;
@@ -515,6 +531,7 @@ export class Battle {
       if (this.clearT < (this.headless ? .2 : 1.2)) return;
       this.clearT = 0;
       const gw = this.waveGw;
+      if (st.challenge) { this.challengeWaveWon(); return; }
       if (gw + 1 > st.maxGw) st.maxGw = gw + 1;
       if (st.maxGw > st.prestige.best) st.prestige.best = st.maxGw;
       this.acc.waves++; tally(st, 'wave'); gainXp(st, XP.wave(gw));
@@ -533,8 +550,27 @@ export class Battle {
       this.startWave();
     }
   }
+  /** a challenge wave fell: next wave, or the prize and back to the campaign */
+  challengeWaveWon() {
+    const st = this.st, ch = st.challenge!, d = CHALLENGE[ch.id];
+    tally(st, 'wave'); gainXp(st, XP.wave(this.waveGw)); this.emit({ t: 'clear', v: ch.wave });
+    this.crypt.hp = Math.min(this.crypt.max, this.crypt.hp + this.crypt.max * .25);
+    if (ch.wave < d.waves) { ch.wave++; this.startWave(); return; }
+    const r = challengeReward(st.prestige.best, ch.tier);
+    st.res.shards += Math.round(r.shards * this.m.shards); st.res.essence += r.essence; gainXp(st, r.xp);
+    st.chal.done[ch.id] = Math.max(st.chal.done[ch.id] ?? 0, ch.tier + 1); tally(st, 'challenge');
+    this.emit({ t: 'chalwon', s: ch.id, v: ch.tier });
+    this.leaveChallenge();
+  }
+  /** back to where the campaign stood */
+  leaveChallenge() {
+    const st = this.st, ch = st.challenge; if (!ch) return;
+    st.challenge = null; this.resetCrypt();
+    this.advanceTo(ch.back.region, ch.back.wave); st.farming = ch.back.farming; this.syncArmy();
+  }
   retreat(why: string) {
     const st = this.st;
+    if (st.challenge) { const id = st.challenge.id; for (const f of this.foes) { f.state = 'dead'; f.deadT = .5; } this.emit({ t: 'chalfail', s: id }); this.leaveChallenge(); return; }
     st.stats.retreats++;
     for (const f of this.foes) { f.state = 'dead'; f.deadT = .5; }
     this.foes = []; this.projs = this.projs.filter(p => p.side === 0); this.queue = [];

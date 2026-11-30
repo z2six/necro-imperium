@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.14.0
+# Necro Imperium: Idle Defense · private Android alpha 0.14.1
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,12 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.14.1 (challenges, dark contracts, map and tree fixes)
+- **Challenges** (rites tab, after the first region): three a week, each 5–6 waves under altered rules (frenzy, ironclad, swarm, glass legion, silence, no spirits, champions, zeal, famine), in bronze, silver and gold (starting wave from your best). Your legion fights as it stands; the campaign position is kept and restored; a retreat just ends the attempt. Rewards: relic shards, essence, experience. New weekly decree: win 2 challenges.
+- **Dark contracts** (rites tab, from the second reign): one pact per reign, signed while still in the first region: harder foes for +30% sigils, a holy choir for +40% souls, no spirits for +50% shards, no spells for +25% sigils. Breaking it forfeits the reward.
+- **World map:** the legion walks the painted road; boss pins sit on their buildings; the Ashen Hamlet is a village by the road with its name on it; fixed a straight seam at the field edges; tiered pines and round broadleaf trees.
+- **Battle pines** rebuilt from drooping, snow-laden boughs.
 
 ## What changed in 0.14.0 (the world to Aurelgard, three backdrops per region, necromancer talents)
 - **World map:** repainted as one tall scroll from your crypt through eight regions to Aurelgard, the crown city, under the night sky (docs/WORLD.md). Hill-shaded land with cast shadows, glowing windows and fires, bloom, fog between regions, god rays. A live layer adds snow, embers, fireflies, dust and lanterns, flickering lights and drifting fog (off with reduce motion, halved on low quality). Lands not yet in the game sit under fog; Aurelgard is named at the top.

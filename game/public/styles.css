@@ -187,3 +187,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .opts.tal button i { font-style: normal; color: var(--amber); margin-left: calc(var(--p) * 2); }
 .tlist { max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
 .nrow .nm .jade { margin-left: calc(var(--p) * 2); }
+.row.chal .tiers { display: flex; gap: calc(var(--p) * 2); flex-wrap: wrap; margin-top: calc(var(--p) * 2); }
+.row.chal .tiers .cta.sm { min-width: 0; flex: 1; }
+.row.chal .tiers .tier { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--p); padding: calc(var(--p) * 2); border: var(--p) solid var(--line); background: rgba(12, 14, 18, .7); color: var(--mute); font-size: calc(var(--p) * 6); }
+.row.chal .tiers .tier b { font-weight: normal; font-size: calc(var(--p) * 7); color: var(--ink); }
+.row.chal .tiers .tier.ok { border-color: var(--jade); } .row.chal .tiers .tier.ok b { color: var(--jade); }
+.row.chal .tiers .tier.done { border-color: #5a4c34; } .row.chal .tiers .tier.done b { color: var(--amber); }
+.row.chal .tiers .tier .ico { vertical-align: middle; }

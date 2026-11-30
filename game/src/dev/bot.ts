@@ -38,6 +38,8 @@ export function bot(g: Game, opts: { succeedAt?: number; log?: (s: string) => vo
   // orders and decrees
   g.checkObjectives(); for (const s of [...st.obj.daily, ...st.obj.weekly]) if (s.done && !s.claimed) g.claimObjective(s.id);
   g.claimBonus(false); g.claimBonus(true);
+  // challenges: try the lowest open tier of this week's board, one at a time
+  if (g.challengesOpen() && !st.challenge && (g as any).__chalDay !== g.today()) for (const id of g.challengeBoard()) { const t = st.chal.done[id] ?? 0; if (t < 1 && g.startChallenge(id, t)) { (g as any).__chalDay = g.today(); break; } }
   // talents: a balanced build, command and harvest first, then whatever opens
   for (let k = 0; k < 3; k++) for (const id of TALENT_ORDER) if (g.learnTalent(id)) break;
   for (const id of ['majesty', 'legion', 'graves', 'hoard', 'rites', 'kings']) g.buySigil(id);

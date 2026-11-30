@@ -100,6 +100,37 @@ await test('older saves get experience for the play they already did', () => {
   const g = new Game(); const raw = JSON.parse(JSON.stringify(g.st)); raw.v = 5; delete raw.necro; raw.tally = { wave: 100, boss: 4, conquer: 2 };
   assert.equal(migrate(raw).necro.xp, 100 * 5 + 4 * 30 + 2 * 150);
 });
+console.log('challenges and dark contracts');
+await test('a challenge runs apart from the campaign and pays once won', async () => {
+  const { CHALLENGE } = await import('../src/content/challenges');
+  const g = new Game(); g.st.prestige.best = 60; g.st.maxGw = 60; g.st.region = 1; g.st.wave = 12; g.st.regionUnlocked = 1;
+  const id = g.challengeBoard()[0]; assert.equal(g.startChallenge(id, 1), false, 'silver needs bronze first');
+  assert.ok(g.startChallenge(id, 0)); assert.equal(g.st.region, CHALLENGE[id].region);
+  const shards = g.st.res.shards, gw = g.st.maxGw;
+  for (let i = 0; i < CHALLENGE[id].waves; i++) g.battle.challengeWaveWon();
+  assert.equal(g.st.challenge, null); assert.ok(g.st.res.shards > shards); assert.equal(g.st.chal.done[id], 1);
+  assert.equal(g.st.region, 1); assert.equal(g.st.wave, 12); assert.equal(g.st.maxGw, gw, 'challenges never move the campaign');
+  assert.ok(g.startChallenge(id, 1), 'silver opens after bronze');
+});
+await test('a retreat ends a challenge with no prize', () => {
+  const g = new Game(); g.st.prestige.best = 60; g.st.region = 0; g.st.wave = 7;
+  const id = g.challengeBoard()[1]; assert.ok(g.startChallenge(id, 0)); const sh = g.st.res.shards;
+  g.battle.retreat('test'); assert.equal(g.st.challenge, null); assert.equal(g.st.res.shards, sh); assert.equal(g.st.wave, 7);
+});
+await test('the board is the same three all week and changes with the week', () => {
+  const g = new Game(); (g as any).week = () => 'w100'; const a = g.challengeBoard(); assert.equal(a.length, 3); assert.equal(new Set(a).size, 3);
+  assert.deepEqual(g.challengeBoard(), a);
+  (g as any).week = () => 'w101'; const b = g.challengeBoard(); assert.equal(g.st.chal.week, 'w101'); assert.equal(b.length, 3);
+});
+await test('dark contracts: signed early in a later reign, they bind and pay', async () => {
+  const { sigilsForSuccession } = await import('../src/core/mods');
+  const g = new Game(); assert.equal(g.signContract('hardened'), false, 'not in the first reign');
+  g.st.prestige.count = 1; g.st.maxGw = 100; const base = sigilsForSuccession(g.st, g.m);
+  assert.ok(g.signContract('hardened')); assert.ok(sigilsForSuccession(g.st, g.m) > base);
+  g.cancelContract(); g.st.res.souls = 1e9; g.st.res.corpses = 1e9; g.st.maxGw = 200;
+  assert.ok(g.signContract('marrow')); assert.equal(g.summon('wraith'), 'pact');
+  g.st.regionUnlocked = 1; g.cancelContract(); assert.equal(g.signContract('choir'), false, 'only while in the first region');
+});
 console.log('conquest and realm');
 await test('winning a region\'s last wave conquers it once and raises the tithe', async () => {
   const { REGIONS } = await import('../src/content');

@@ -20,6 +20,7 @@ import * as W from './worldmap';
 import { talentCard } from './talents';
 import { TALENT } from '../content/talents';
 import { pointsFree } from '../core/necro';
+import { CHALLENGE, CONTRACT, TIERS, challengeReward } from '../content/challenges';
 import { objText } from '../content/objectives';
 
 
@@ -121,7 +122,7 @@ export class UI {
   buildHud() {
     this.hud.innerHTML = `
       <div class="tl t"><div class="region"></div><div class="wave"><span class="big" id="wv">1</span><span class="mute">wave</span></div><div class="wbar"><i id="wp"></i></div>
-        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button><button class="chip on" id="ordb" data-a="orders" style="display:none"></button><button class="chip on" id="talbtn" data-a="talents" style="display:none"></button></div></div>
+        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button><button class="chip on" id="ordb" data-a="orders" style="display:none"></button><button class="chip on" id="talbtn" data-a="talents" style="display:none"></button><button class="chip warn" id="chalb" data-a="chalquit" style="display:none">leave challenge</button></div></div>
       <div class="tr t"><div class="res" id="r-souls"></div><div class="rest"><div class="res mute" id="r-gold"></div><div class="res mute" id="r-corpses"></div><div class="res mute" id="r-bones"></div><div class="res mute" id="r-essence"></div></div>
         <div class="rate jade" id="rate"></div></div>
       <div id="boss" class="t"><div class="bh"><span class="amber" id="bn"></span><span id="bl"></span></div><div class="bar"><i id="bh"></i><b style="left:25%"></b><b style="left:50%"></b><b style="left:75%"></b></div><div class="sub mute" id="bt"></div></div>
@@ -139,10 +140,12 @@ export class UI {
     const ch = document.getElementById('crypthp'); if (ch) ch.style.transform = `translateX(${-Math.round(this.scene.camX) * this.p}px)`;
     const g = this.g, st = g.st, b = g.battle, reg = REGIONS[st.region];
     const set = (id: string, h: string) => { const e = document.getElementById(id); if (e && e.innerHTML !== h) e.innerHTML = h; };
-    set('wv', String(st.wave));
-    const rg = this.hud.querySelector('.region') as HTMLElement; const rn = reg.name + (st.wave > WAVES_PER_REGION ? ' · endless' : ''); if (rg.textContent !== rn) rg.textContent = rn;
+    const chl = st.challenge, cdef = chl ? CHALLENGE[chl.id] : null;
+    set('wv', chl ? `${chl.wave}/${cdef!.waves}` : String(st.wave));
+    const rg = this.hud.querySelector('.region') as HTMLElement; const rn = cdef ? `challenge · ${cdef.name} · ${TIERS[chl!.tier].name}` : reg.name + (st.wave > WAVES_PER_REGION ? ' · endless' : ''); if (rg.textContent !== rn) rg.textContent = rn;
     const inR = ((st.wave - 1) % WAVES_PER_REGION) + 1;
-    ($('#wp')).style.width = (st.wave > 30 ? 100 : inR / WAVES_PER_REGION * 100) + '%';
+    ($('#wp')).style.width = (cdef ? (chl!.wave - 1) / cdef.waves * 100 : st.wave > 30 ? 100 : inR / WAVES_PER_REGION * 100) + '%';
+    const cb = $('#chalb'); cb.style.display = chl ? '' : 'none';
     set('r-souls', `<span>${fmt(st.res.souls)}</span>${this.ico('soul')}`);
     set('r-gold', `<span>${fmt(st.res.gold)}</span>${this.ico('gold')}`);
     set('r-corpses', `<span>${fmt(st.res.corpses)}</span>${this.ico('corpse')}`);
@@ -273,6 +276,10 @@ export class UI {
       case 'oclaim': { const r = g.claimObjective(v); if (r) { audio.play('relic'); this.toast('reward: ' + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_claim', { id: v }); } break; }
       case 'obonus': { const r = g.claimBonus(v === 'w'); if (r) { audio.play('victory'); this.toast(`${v === 'w' ? 'weekly' : 'daily'} set complete: ` + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_set', { kind: v === 'w' ? 'weekly' : 'daily' }); } break; }
       case 'talents': talentCard(this); break;
+      case 'chal': { const [id, t] = v.split('.'); if (g.startChallenge(id, Number(t))) { this.setOpen(false); audio.play('summon'); track('challenge_start', { id, tier: Number(t) }); } break; }
+      case 'chalquit': g.abandonChallenge(); this.toast('you left the challenge. back to the campaign.'); break;
+      case 'pact': if (g.signContract(v)) { audio.play('relic'); this.toast(`${CONTRACT[v].name} signed: ${CONTRACT[v].reward}`); track('contract_sign', { id: v }); } break;
+      case 'unpact': { const id = st.contract; g.cancelContract(); this.toast('the pact is broken. its reward is lost.'); track('contract_cancel', { id }); break; }
       case 'talb': talentCard(this, v); break;
       case 'learn': if (g.learnTalent(v)) { audio.play('relic'); track('talent', { id: v, rank: st.necro.talents[v] }); talentCard(this); } break;
       case 'respec': if (g.respecTalents()) { track('talent_respec', {}); talentCard(this); } else this.toast('not enough relic shards'); break;
@@ -426,6 +433,8 @@ export class UI {
       else if (e.t === 'conquer') { const i = e.v!; audio.play('victory'); native.vibrate(30); this.whenFree(() => W.conquest(this, i)); }
       else if (e.t === 'bosskill') { audio.play('victory'); this.toast(`${ENEMY[e.s!].name} falls · +${e.v} essence · +${e.r} shards`); }
       else if (e.t === 'relic') this.relicFound(e.s!);
+      else if (e.t === 'chalwon') { const r = challengeReward(this.g.st.prestige.best, e.v!); audio.play('victory'); this.banner(`${CHALLENGE[e.s!].name} · ${TIERS[e.v!].name} won`, 'amber'); this.toast(`challenge won: ${fmt(r.shards)} shards, ${fmt(r.essence)} essence, ${fmt(r.xp)} experience`); track('challenge_won', { id: e.s!, tier: e.v! }); }
+      else if (e.t === 'chalfail') { audio.play('retreat'); this.toast(`${CHALLENGE[e.s!].name}: the legion broke. back to the campaign.`); track('challenge_failed', { id: e.s! }); }
       else if (e.t === 'retreat') { this.toast(`${e.s}. the legion falls back to farm wave ${this.g.st.wave}.`); audio.play('retreat'); }
       else if (e.t === 'hit' && e.side === 1) audio.play(Math.random() < .5 ? 'hit' : 'bone');
       else if (e.t === 'fdeath') audio.play('soul');

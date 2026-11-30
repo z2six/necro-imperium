@@ -8,6 +8,7 @@ import { live } from './live';
 import { Rng } from './rng';
 import { gainXp, necroLevel, canLearn, rank, spentIn } from './necro';
 import { XP, respecCost } from '../content/talents';
+import { CHALLENGE, CONTRACT, CHALLENGES_FROM_GW, challengeGw, weekChallenges } from '../content/challenges';
 
 export const DT = 1 / 20;
 /** the rite of succession is a fixed night of real time: library and sigil speed-ups don't apply */
@@ -149,6 +150,7 @@ export class Game {
   summon(id: string) {
     const u = UNIT[id];
     if (!this.unitUnlocked(id)) return 'locked';
+    if (u.family === 'spirit' && CONTRACT[this.st.contract]?.noSpirit) return 'pact';
     if (this.capFree() < unitCap(this.m, u)) return 'capacity';
     const c = summonCost(this.st, this.m, u);
     if (!canAfford(this.st, c)) return 'cost';
@@ -236,6 +238,7 @@ export class Game {
   canSucceed() { return (this.st.structs.throne ?? 0) > 0 && sigilsForSuccession(this.st, this.m) > 0; }
   succession() {
     if (!this.canSucceed()) return 0;
+    if (this.st.challenge) this.battle.leaveChallenge();
     const st = this.st; const gain = sigilsForSuccession(st, this.m);
     const keepResearch: Record<string, boolean> = {};
     for (const r of RESEARCH) if (r.permanent && st.research.done[r.id]) keepResearch[r.id] = true;
@@ -277,9 +280,9 @@ export class Game {
     this.recompute(); this.notify('crypt', id); return true;
   }
   cast(id: SpellId) { const ok = this.battle.cast(id); if (ok) this.notify('cast', id); return ok; }
-  advance() { this.st.farming = false; this.st.wave++; this.battle.advanceTo(this.st.region, this.st.wave); this.notify('change'); }
+  advance() { if (this.st.challenge) return; this.st.farming = false; this.st.wave++; this.battle.advanceTo(this.st.region, this.st.wave); this.notify('change'); }
   travel(region: number) {
-    if (region > this.st.regionUnlocked) return;
+    if (region > this.st.regionUnlocked || this.st.challenge) return;
     this.st.farming = region < this.st.regionUnlocked;
     this.battle.advanceTo(region, region < this.st.regionUnlocked ? WAVES_PER_REGION - 1 : 1); this.notify('change');
   }
@@ -312,6 +315,24 @@ export class Game {
     const c = respecCost(spentIn(this.st)); if (this.st.res.shards < c) return false;
     this.st.res.shards -= c; if (c) this.note({ shards: c }, 'talent_respec'); this.st.necro.talents = {}; this.recompute(); return true;
   }
+  // ---------------------------------------------------------------- challenges and dark contracts
+  challengesOpen() { return this.st.prestige.best >= CHALLENGES_FROM_GW; }
+  /** this week's board (rolls on Monday) */
+  challengeBoard() { const c = this.st.chal, w = this.week(); if (c.week !== w) { c.week = w; c.done = {}; } return weekChallenges(w + this.st.created); }
+  startChallenge(id: string, tier: number) {
+    const st = this.st, d = CHALLENGE[id];
+    if (!d || st.challenge || !this.challengesOpen() || !this.challengeBoard().includes(id) || tier < 0 || tier > 2) return false;
+    if ((st.chal.done[id] ?? 0) < tier) return false;          // win the tier below first
+    st.challenge = { id, tier, wave: 1, gw: challengeGw(st.prestige.best, tier), back: { region: st.region, wave: st.wave, farming: st.farming } };
+    this.battle.resetCrypt(); this.battle.advanceTo(d.region, 1); this.battle.syncArmy(); this.notify('change'); return true;
+  }
+  abandonChallenge() { if (!this.st.challenge) return; this.battle.leaveChallenge(); this.battle.syncArmy(); this.notify('change'); }
+  canSignContract() { return !this.st.contract && this.st.regionUnlocked === 0 && this.st.prestige.count > 0; }
+  signContract(id: string) {
+    if (!CONTRACT[id] || !this.canSignContract()) return false;
+    this.st.contract = id; tally(this.st, 'contract'); this.recompute(); this.battle.syncArmy(); return true;
+  }
+  cancelContract() { if (!this.st.contract) return; this.st.contract = ''; this.recompute(); this.battle.syncArmy(); }
   checkObjectives() {
     this.rollObjectives();
     for (const s of [...this.st.obj.daily, ...this.st.obj.weekly]) if (!s.done && this.objProgress(s) >= s.target) { s.done = true; this.notify('objdone', s.id); }

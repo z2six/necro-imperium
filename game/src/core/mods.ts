@@ -1,5 +1,6 @@
 import { GameState } from './state';
 import { applyTalents } from './necro';
+import { CONTRACT } from '../content/challenges';
 import { UNIT, RELIC, UnitDef, capFromHeart, respawnTime, refineEff, Cost, Res, STRUCT, SIGIL, Family, REGIONS, RegionRule, RULES_FROM_REIGN, ETERNAL_AFTER } from './content';
 
 export const gwOf = (region: number, wave: number) => region * 30 + (wave - 1);
@@ -92,6 +93,7 @@ export function computeMods(st: GameState): Mods {
     if (!k) continue;
     if (r.tithe.stat === 'souls') m.souls *= 1 + k; else if (r.tithe.stat === 'corpse') m.corpse *= 1 + k; else m.dmgAll *= 1 + k;
   }
+  const pact = CONTRACT[st.contract]; if (pact?.souls) m.souls *= 1 + pact.souls; if (pact?.shards) m.shards *= 1 + pact.shards;
   if (st.surgeUntil > st.clock) m.souls *= 2;
   return m;
 }
@@ -145,7 +147,7 @@ export function pay(st: GameState, c: Cost) {
 export function sigilsForSuccession(st: GameState, m: Mods) {
   const g = st.maxGw;
   if (g < 60) return 0;
-  return Math.floor(Math.pow((g - 40) / 5, 1.3) * m.sigilGain);
+  return Math.floor(Math.pow((g - 40) / 5, 1.3) * m.sigilGain * (1 + (CONTRACT[st.contract]?.sigils ?? 0)));
 }
 export const sigilNodeCost = (id: string, lvl: number) => SIGIL[id].cost(lvl);
 

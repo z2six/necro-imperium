@@ -3,7 +3,7 @@
 import type { Res } from './types';
 
 /** counters the game increments (core/battle.ts and core/game.ts) */
-export type TallyKey = 'kill' | 'kill_holy' | 'kill_beast' | 'wave' | 'boss' | 'summon' | 'spell' | 'exp' | 'research' | 'build' | 'relic' | 'conquer' | 'succession';
+export type TallyKey = 'kill' | 'kill_holy' | 'kill_beast' | 'wave' | 'boss' | 'summon' | 'spell' | 'exp' | 'research' | 'build' | 'relic' | 'conquer' | 'succession' | 'challenge' | 'talent' | 'contract';
 
 export interface ObjectiveDef {
   id: string; key: TallyKey; text: string;           // text: '{n}' is the target
@@ -32,6 +32,7 @@ export const WEEKLY: ObjectiveDef[] = [
   { id: 'w_exp', key: 'exp', text: 'bring back {n} expeditions', target: () => 10, minBest: 8 },
   { id: 'w_relic', key: 'relic', text: 'empower relics {n} times', target: () => 5, minBest: 30 },
   { id: 'w_research', key: 'research', text: 'begin {n} studies', target: () => 8, minBest: 6 },
+  { id: 'w_chal', key: 'challenge', text: 'win {n} challenges', target: () => 2, minBest: 40 },
 ];
 export const OBJ = Object.fromEntries([...DAILY, ...WEEKLY].map(o => [o.id, o])) as Record<string, ObjectiveDef>;
 export const DAILY_COUNT = 3, WEEKLY_COUNT = 3;

@@ -36,6 +36,12 @@ export interface GameState {
   obj: { day: string; week: string; daily: ObjState[]; weekly: ObjState[]; dailyBonus: boolean; weeklyBonus: boolean };
   /** the necromancer's level (from total xp) and talent ranks; never reset */
   necro: { xp: number; talents: Record<string, number>; seen: number };
+  /** a challenge in progress (null when fighting the campaign); back = where the campaign resumes */
+  challenge: { id: string; tier: number; wave: number; gw: number; back: { region: number; wave: number; farming: boolean } } | null;
+  /** this week's challenge board: best tier won per challenge (1..3) */
+  chal: { week: string; done: Record<string, number> };
+  /** the dark contract signed this reign ('' = none); reset by succession */
+  contract: string;
   cosmetic: { crypt: string; vfx: string };
   settings: Settings;
   tut: { step: number; done: boolean; seen: Record<string, boolean> };
@@ -63,7 +69,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     codex: { kills: {}, bosses: {} },
     stats: { kills: 0, play: 0, spells: 0, raised: 0, deaths: 0, retreats: 0 },
     ads: { day: '', used: {} }, surgeUntil: 0,
-    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, necro: { xp: 0, talents: {}, seen: 1 }, cosmetic: { crypt: 'default', vfx: 'jade' },
+    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, necro: { xp: 0, talents: {}, seen: 1 }, challenge: null, chal: { week: '', done: {} }, contract: '', cosmetic: { crypt: 'default', vfx: 'jade' },
     settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
     daily: { day: '', claimed: false, streak: 0 },

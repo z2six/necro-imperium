@@ -18,6 +18,7 @@ import { objReward, objText } from '../content/objectives';
 import { $, RES_ICON, TABS } from './shared';
 import type { Tab } from './shared';
 import { necroRow } from './talents';
+import { CHALLENGE, CONTRACTS, CONTRACT, MUT, TIERS, CHALLENGES_FROM_GW, challengeGw, challengeReward } from '../content/challenges';
 
 export function paneLegion(ui: UI) {
     const g = ui.g, st = g.st, m = g.m; const bm = st.settings.buyMult;
@@ -121,7 +122,39 @@ export function paneRites(ui: UI) {
         ${unl ? `<span>${ui.costs(rw as Cost).replace(/class="red"/g, '')}${d.reward.relic ? ` <span class="amber">${d.reward.relic >= 1 ? 'relic' : Math.round(d.reward.relic * 100) + '% relic'}</span>` : ''}</span>` : ''}</div>
         <button class="cta ${ok ? 'ok' : ''}" data-a="send:${d.id}"><span class="l">send</span><span class="c mute" style="color:inherit">${d.cap} cap squad</span></button></div>`;
     }
-    return h + `<div class="note">the squad leaves the battlefield until it returns. parties never die; they just take their time.</div>`;
+    h += `<div class="note">the squad leaves the battlefield until it returns. parties never die; they just take their time.</div>`;
+    return h + challengesSection(ui) + contractsSection(ui);
+}
+
+/** this week's three challenges, each with bronze, silver and gold */
+function challengesSection(ui: UI) {
+    const g = ui.g, st = g.st, best = st.prestige.best;
+    let h = `<div class="ph"><span>challenges</span><span class="mute">new on monday</span></div>`;
+    if (!g.challengesOpen()) return h + `<div class="note">win the first region (wave ${CHALLENGES_FROM_GW}) to open the challenge board: short battles under strange rules, for shards, essence and experience.</div>`;
+    for (const id of g.challengeBoard()) {
+      const d = CHALLENGE[id], won = st.chal.done[id] ?? 0;
+      h += `<div class="row chal"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico('sword')}</div><div class="mid"><span class="nm">${d.name} <span class="mute">${d.waves} waves</span></span>
+        <span class="mute">${d.desc}</span><span class="amber">${d.muts.map(m => MUT[m].name).join(' · ')}</span><span class="dim">${d.muts.map(m => MUT[m].desc).join(' ')}</span>
+        <div class="tiers">${TIERS.map((t, i) => { const r = challengeReward(best, i), done = won > i, open = won >= i && !st.challenge;
+          return `<button class="tier ${done ? 'done' : open ? 'ok' : ''}" data-a="chal:${id}.${i}"><b>${done ? `${t.name} ✓` : t.name}</b><span>wave ${challengeGw(best, i) + 1}</span><span>${ui.ico('relic')}${fmt(r.shards)}</span></button>`; }).join('')}</div></div></div>`;
+    }
+    return h + `<div class="note">your legion fights as it stands; your place in the campaign is kept. a retreat just ends the attempt. win a tier to open the next.</div>`;
+}
+
+/** one dark pact per reign, signed in the first region */
+function contractsSection(ui: UI) {
+    const g = ui.g, st = g.st;
+    let h = `<div class="ph"><span>dark contracts</span><span class="mute">one per reign</span></div>`;
+    if (st.prestige.count < 1) return h + `<div class="note">after your first succession you may sign a dark contract at the start of each reign: a harder reign for a richer one.</div>`;
+    if (st.contract) {
+      const c = CONTRACT[st.contract];
+      return h + `<div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico('scroll')}</div><div class="mid"><span class="nm amber">${c.name}</span><span class="mute">${c.desc}</span><span class="jade">${c.reward}</span></div>
+        <button class="cta sm" data-a="unpact"><span class="l">break</span></button></div>`;
+    }
+    const can = g.canSignContract();
+    for (const c of CONTRACTS) h += `<div class="row ${can ? '' : 'locked'}"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico('scroll')}</div><div class="mid"><span class="nm">${c.name}</span><span class="mute">${c.desc}</span><span class="jade">${c.reward}</span></div>
+      <button class="cta sm ${can ? 'amb ok' : ''}" data-a="pact:${c.id}"><span class="l">sign</span></button></div>`;
+    return h + (can ? '' : `<div class="note">contracts are signed while your reign is still in its first region.</div>`);
 }
 
 export function paneThrone(ui: UI) {
