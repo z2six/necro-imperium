@@ -610,8 +610,12 @@ def paint(ns, out_dir, future_dir, trial=None):
         for (k, v) in trial: FN[k](v)
         PERSP[0] = False
         return
+    # regions in the game are built stages (art/stages.py); the painted plains remain only for regions still to come
+    import stages
+    for k, f in stages.STAGES.items(): f(ns, out_dir)
     for v in range(3):
-        for f in FN.values(): f(v)
+        for k, f in FN.items():
+            if k not in SHIPPED: f(v)
 
     fg = PINE[140][0].copy(); fg[..., :3] *= np.array([.55, .6, .68])
     Image.fromarray(np.clip(fg, 0, 255).astype(np.uint8), 'RGBA').save(f'{out_dir}/fg_pine.png')

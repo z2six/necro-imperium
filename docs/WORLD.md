@@ -5,7 +5,7 @@ Owner decisions of 2026-11-30:
 - The capital is a region of its own: the last and hardest, made of several stages, with big rewards.
 - Until you take it, the capital sends **relief armies** that retake conquered land. The closer a region is to the capital, the sooner help arrives. The frozen pass is never retaken.
 - Retaken land loses its banner and tithe. A short **reclaim siege** (about 5 waves) wins it back and pays a bounty. At most two regions fall per absence. Upgrades can slow the armies by up to about +60%, never stop them.
-- Taking the capital opens **Dominion** (prestige II).
+- Taking the capital opens **Dominion** (prestige II). Until the capital is built, Dominion opens in reign 5 once Greywall is conquered (owner, 2026-11-30).
 - Art: simple pixel art made gorgeous with light, fog, particles and grading, the approach of mockups 3 and 4. Every region has three backgrounds (early waves, the mid boss stretch, the boss), all from the same biome but not the same.
 
 ## Regions, bottom of the map to the top
@@ -43,3 +43,19 @@ The capital has three stages, each a region of 30 waves: the outer walls, the lo
 - The tithe shrinks with each arrival; the banner only falls when the region is fully retaken. Re-clearing lost waves pays a bounty per wave.
 - **Seal (ward):** a necromancer's seal stops relief at one region for 24 hours. One free seal recharges every 24 hours. A $0.99 pack holds extra seals (several regions or chained nights); the free seal must stay enough for a normal night.
 - The old cap of two regions per absence is no longer needed.
+
+## Battle stages (0.15.0)
+Owner direction 2026-11-30: a level is a built place seen from a little above, with volume (walls, stairs, bridges, towers, arches), not a painted ground under a horizon. The lane stays y 366–460; the crypt stands at the left, foes come in at the right (usually out of a gate, tunnel or arch).
+
+| Backdrop | Place |
+|---|---|
+| frost | the watch terrace: bastion, gatehouse, stair, parapet over the valley |
+| frost_1 | the frozen bridge: balustrade with lamp pillars, gorge with a lower bridge, tunnel in the rock |
+| frost_2 | the last guard's tower: ruined court, round tower with beacon, stair to its door |
+| ash | the burning street: timber houses gable-on, the well, the village gate |
+| ash_1 | Mother Mire's bog: plank boardwalk on posts, drowned trees, stilt hut |
+| ash_2 | the lantern chapel: churchyard, steps to open doors, bell tower, rose window |
+| eclipse | the Greywall breach: torn wall, rubble slope, stakes, camps beyond |
+| eclipse_1 | the rampart: wall-walk between towers, the plain full of camps below |
+| eclipse_2 | Hadrik's keep: inner court, grand stair, arcades |
+Regions 4–8 still have painted-plain backdrops in art/out/future_bgs; they get built stages when their content is made.

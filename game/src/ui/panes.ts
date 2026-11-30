@@ -183,10 +183,9 @@ function dominionSection(ui: UI) {
     const gate = REGIONS.find(r => r.id === DOMINION_GATE.region)!; const reign = st.prestige.count + 1;
     const gain = g.dominionGain(), can = g.canAscend();
     const why = reign < DOMINION_GATE.reigns ? `reach your ${DOMINION_GATE.reigns}th reign (this is reign ${reign}), then conquer ${gate.name}.`
-      : !st.realm.held[gate.id] ? `conquer ${gate.name} in this reign.` : gain <= 0 ? 'your throne has not yet gathered enough sigils (40 this dominion).' : `ascending now grants <span class="jade">${gain} dominion shards</span>.`;
+      : !st.realm.held[gate.id] ? `conquer ${gate.name} in this reign.` : gain <= 0 ? 'your throne has not yet gathered enough sigils (40 this dominion).' : `ascending now grants <span class="jade">${gain} dominion shards</span> (${fmt(g.dominionSigils())} sigils this dominion).`;
     h += ROW('crown', `<span class="nm">dominion ascension${D.count ? ` <span class="jade">×${D.count}</span>` : ''}</span><span class="mute">${why}</span>
-      <span class="mute">sigils this dominion: ${fmt(g.dominionSigils())}</span>
-      <span class="ds">seals everything a succession does, and the throne too: sigils and the sigil tree. keeps relics, shards, your level and talents, edicts, banners and eternal crypts.</span>`,
+            <span class="ds">a succession that also seals your sigils and the sigil tree.</span>`,
       `<button class="cta amb ${can ? 'ok' : ''}" data-a="ascend"><span class="l">ascend</span><span class="c">+${gain}</span></button>`, can ? '' : 'locked');
     if (!D.count) return h + `<div class="note">dominion is the second throne: doctrines that reshape your legion and edicts that last forever. it opens with your first ascension.</div>` + coronation(ui, ROW);
     h += `<div class="sec"><span>doctrine</span><span class="mute">${D.doctrine ? 'until your next ascension' : 'choose one, free'}</span></div>`;
