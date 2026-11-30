@@ -48,8 +48,8 @@ def frost_terrace(ns, out):
     moon(wd, 330, 78, 14, '#c4ccd8', '#7e8896', seed=5)
     cloud_layer(wd, 40, 150, ['#232a34', '#303844', '#3e4754', '#525c6a'], seed=4, scale=4, thresh=.56, stretch=6, alpha=.85)
     for i, (b, a, c, tc) in enumerate([(236, 40, '#6a7686', '#a8b4c2'), (262, 28, '#4e5a68', '#86929f'), (286, 18, '#38424e', '#5e6a78')]):
-        ridge(wd, b, a, c, seed=10 + i, freq=.02 + i * .008, top_col=tc, y_floor=332, jag=1.4, lit=.15)
-        if i: pine_line(wd, b + 6, c, seed=20 + i, density=.25, hmin=5 + i * 2, hmax=10 + i * 3, lit=.15)
+        top = ridge(wd, b, a, c, seed=10 + i, freq=.02 + i * .008, top_col=tc, y_floor=332, jag=1.4, lit=.15)
+        if i: pine_line(wd, top + 3, c, seed=20 + i, density=.25, hmin=5 + i * 2, hmax=10 + i * 3, lit=.15)
     # the valley floor far below with a village's lights
     rect = lambda x0, y0, x1, y1, col: fill(wd, mask_poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), col, .15)
     rect(0, 298, BW, 332, '#2a323c')

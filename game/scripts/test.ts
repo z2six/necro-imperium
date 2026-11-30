@@ -184,6 +184,30 @@ await test('succession keeps orders and counters, and counts itself', async () =
   g.st.tally.kill = 99; g.rollObjectives(); const ids = g.st.obj.daily.map(s => s.id);
   g.succession(); assert.equal(g.st.tally.kill, 99); assert.equal(g.st.tally.succession, 1); assert.deepEqual(g.st.obj.daily.map(s => s.id), ids);
 });
+console.log('dominion (prestige II)');
+await test('dominion: gated by reign and the last region, seals the sigil tree, keeps the rest', async () => {
+  const { DOMINION_GATE } = await import('../src/content/dominion');
+  const g = new Game(); g.st.prestige.count = DOMINION_GATE.reigns - 2; g.st.prestige.earned = 400; g.st.realm.held[DOMINION_GATE.region] = true;
+  assert.equal(g.canAscend(), false, 'too early a reign');
+  g.st.prestige.count = DOMINION_GATE.reigns - 1; g.recompute(); assert.ok(g.canAscend());
+  g.st.res.sigils = 77; g.st.prestige.nodes.majesty = 5; g.st.res.shards = 12; g.st.necro.xp = 1000; g.st.realm.crypts.frost = 2;
+  const n = g.ascend(); assert.ok(n > 0);
+  assert.equal(g.st.dominion.count, 1); assert.equal(g.st.dominion.shards, n);
+  assert.equal(g.st.res.sigils, 0); assert.deepEqual(g.st.prestige.nodes, {}); assert.equal(g.st.prestige.earned, 0);
+  assert.equal(g.st.res.shards, 12); assert.ok(g.st.necro.xp > 1000); assert.equal(g.st.realm.crypts.frost, 2);
+  assert.equal(g.st.prestige.count, DOMINION_GATE.reigns, 'reign count keeps growing, so reign gates stay open');
+  assert.equal(g.canAscend(), false, 'the land must be taken again');
+});
+await test('doctrines: one per dominion, ranks deepen strengths; edicts are permanent', () => {
+  const g = new Game(); g.st.dominion.count = 1; g.st.dominion.shards = 50;
+  const base = g.m.dmg.skeleton, cap = g.m.cap;
+  assert.ok(g.chooseDoctrine('legion')); assert.equal(g.chooseDoctrine('rot'), false, 'one doctrine at a time');
+  assert.ok(g.m.dmg.skeleton > base * 1.2 && g.m.cap === cap + 4 && g.m.skelDiscount > 0 && g.m.dmg.spirit < 1);
+  const d1 = g.m.dmg.skeleton; assert.ok(g.rankDoctrine('legion')); assert.ok(g.m.dmg.skeleton > d1); assert.ok(g.m.dmg.spirit < 1, 'drawback stays');
+  const dmg = g.m.dmgAll; assert.ok(g.buyEdict('dread')); assert.ok(Math.abs(g.m.dmgAll / dmg - 1.2) < 1e-9);
+  const g2 = new Game(); g2.st.dominion.count = 1; g2.chooseDoctrine('sovereign'); assert.ok(g2.m.cap < cap);
+});
+
 console.log('gift codes');
 const { parseGift, normCode } = await import('../src/content');
 await test('known reward strings parse, unknown and out-of-range ones do not', () => {

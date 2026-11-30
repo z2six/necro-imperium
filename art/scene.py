@@ -171,13 +171,15 @@ def tree_line(wd, base, col, seed=0, density=.08, hmin=10, hmax=30, lit=.2):
     return
 
 def pine_line(wd, base, col, seed=0, density=.15, hmin=8, hmax=22, lit=.2):
+    """base: one ground line for the row, or a per-column array (a ridge's top) so the trees stand on the slope"""
     rng = np.random.default_rng(seed); col = hx(col)
     for x in range(0, wd.w):
         if rng.random() < density:
             h = rng.integers(hmin, hmax)
+            b = int(base[x]) if hasattr(base, '__len__') else base
             for i in range(h):
                 hw = int((h - i) / h * h * .28)
-                y = base - i
+                y = b - i
                 if 0 <= y < wd.h:
                     x0, x1 = max(0, x - hw), min(wd.w, x + hw + 1)
                     wd.rgb[y, x0:x1] = col; wd.lit[y, x0:x1] = lit; wd.a[y, x0:x1] = 1

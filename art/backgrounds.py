@@ -247,16 +247,16 @@ def paint(ns, out_dir, future_dir, trial=None):
             cols = [('#7a8694', '#b8c4d0'), ('#5e6a78', '#a0acba'), ('#444e5a', '#7a8694'), ('#2e353e', '#56606c'), ('#1e232a', '#3a424c')]
             for i, (b, a) in enumerate([(220, 34), (252, 28), (282, 22), (306, 15), (322, 10)]):
                 c, tc = cols[i]
-                ridge(wd, b, a, c, seed=10 + i, freq=(.02 + i * .008) * .8, top_col=tc, y_floor=HZ + 2, jag=1.4, lit=.15)
-                if i >= 2: pine_line(wd, b + 6, c, seed=20 + i, density=.25, hmin=6 + i * 2, hmax=12 + i * 4, lit=.15)
+                top = ridge(wd, b, a, c, seed=10 + i, freq=(.02 + i * .008) * .8, top_col=tc, y_floor=HZ + 2, jag=1.4, lit=.15)
+                if i >= 2: pine_line(wd, top + 3, c, seed=20 + i, density=.25, hmin=6 + i * 2, hmax=12 + i * 4, lit=.15)
             castle_silhouette(wd, 400, 312, .6, '#3a424e', win='#ffc070', seed=6, lit=.15, rim='#6a7482')
         elif v == 1:  # the huntmaster's woods under the aurora
             sky(wd, '#070a12', '#3a4a5a', 0, HZ, steps=16, mid='#141e2c'); stars(wd, 160, 220, seed=13, col=(210, 225, 240))
             aurora(wd, 120, ['#3affb0', '#2ad0c8', '#7a9aff'], 5)
             cols = [('#2a3644', '#5a6a7c'), ('#1e2834', '#46566a'), ('#141c26', '#34404e')]
             for i, (b, a) in enumerate([(250, 30), (290, 20), (318, 12)]):
-                ridge(wd, b, a, cols[i][0], seed=40 + i, freq=.018 + i * .01, top_col=cols[i][1], y_floor=HZ + 2, jag=1.2, lit=.15)
-                pine_line(wd, b + 8, cols[i][0], seed=44 + i, density=.45, hmin=10 + i * 6, hmax=22 + i * 10, lit=.12)
+                top = ridge(wd, b, a, cols[i][0], seed=40 + i, freq=.018 + i * .01, top_col=cols[i][1], y_floor=HZ + 2, jag=1.2, lit=.15)
+                pine_line(wd, top + 3, cols[i][0], seed=44 + i, density=.45, hmin=10 + i * 6, hmax=22 + i * 10, lit=.12)
             gable(wd, 300, 344, 326, 14, '#141a22'); rect(wd, 336, 296, 340, 312, '#141a22')
             for x in (306, 318, 330): win(wd, x, 316, '#ffb050', 2, 3, 1.0, light=26)
             smoke(wd, 338, 296, rng, n=70, col0=(70, 78, 90), col1=(40, 46, 56), drift=.3, k=.35)

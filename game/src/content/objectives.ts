@@ -3,7 +3,7 @@
 import type { Res } from './types';
 
 /** counters the game increments (core/battle.ts and core/game.ts) */
-export type TallyKey = 'kill' | 'kill_holy' | 'kill_beast' | 'wave' | 'boss' | 'summon' | 'spell' | 'exp' | 'research' | 'build' | 'relic' | 'conquer' | 'succession' | 'challenge' | 'talent' | 'contract';
+export type TallyKey = 'kill' | 'kill_holy' | 'kill_beast' | 'wave' | 'boss' | 'summon' | 'spell' | 'exp' | 'research' | 'build' | 'relic' | 'conquer' | 'succession' | 'challenge' | 'talent' | 'contract' | 'ascend';
 
 export interface ObjectiveDef {
   id: string; key: TallyKey; text: string;           // text: '{n}' is the target

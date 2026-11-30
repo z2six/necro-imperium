@@ -1,6 +1,6 @@
 import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface UnitState { lvl: number; n: number }
 export interface ObjState { id: string; target: number; base: number; done: boolean; claimed: boolean }
@@ -42,6 +42,10 @@ export interface GameState {
   chal: { week: string; done: Record<string, number> };
   /** the dark contract signed this reign ('' = none); reset by succession */
   contract: string;
+  /** prestige II: ascensions, unspent and lifetime Dominion Shards, the chosen doctrine and its ranks, edict levels; never reset */
+  dominion: { count: number; shards: number; earned: number; doctrine: string; ranks: Record<string, number>; edicts: Record<string, number> };
+  /** prestige III scaffolding (Eternal Coronation): not playable yet */
+  eternal: { count: number; crowns: number };
   cosmetic: { crypt: string; vfx: string };
   settings: Settings;
   tut: { step: number; done: boolean; seen: Record<string, boolean> };
@@ -69,7 +73,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     codex: { kills: {}, bosses: {} },
     stats: { kills: 0, play: 0, spells: 0, raised: 0, deaths: 0, retreats: 0 },
     ads: { day: '', used: {} }, surgeUntil: 0,
-    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, necro: { xp: 0, talents: {}, seen: 1 }, challenge: null, chal: { week: '', done: {} }, contract: '', cosmetic: { crypt: 'default', vfx: 'jade' },
+    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, necro: { xp: 0, talents: {}, seen: 1 }, challenge: null, chal: { week: '', done: {} }, contract: '', dominion: { count: 0, shards: 0, earned: 0, doctrine: '', ranks: {}, edicts: {} }, eternal: { count: 0, crowns: 0 }, cosmetic: { crypt: 'default', vfx: 'jade' },
     settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
     daily: { day: '', claimed: false, streak: 0 },

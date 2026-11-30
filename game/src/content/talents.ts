@@ -63,7 +63,7 @@ export const xpNeed = (lvl: number) => Math.round(50 * Math.pow(lvl, 1.55));
 export const XP = {
   wave: (gw: number) => 3 + Math.floor(gw / 8),
   boss: (gw: number) => 20 + Math.floor(gw / 2),
-  conquer: 150, research: 15, daily: 40, weekly: 150, offlineKills: .08,
+  conquer: 150, ascend: 500, research: 15, daily: 40, weekly: 150, offlineKills: .08,
 };
 /** relic shards to unbind every talent (free while few points are spent) */
 export const respecCost = (spent: number) => spent <= 5 ? 0 : 10 + spent * 2;

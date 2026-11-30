@@ -9,6 +9,7 @@ import { Rng } from './rng';
 import { gainXp, necroLevel, canLearn, rank, spentIn } from './necro';
 import { XP, respecCost } from '../content/talents';
 import { CHALLENGE, CONTRACT, CHALLENGES_FROM_GW, challengeGw, weekChallenges } from '../content/challenges';
+import { DOMINION_GATE, DOCTRINE, DOCTRINE_MAX, EDICT, dominionShardsFor, doctrineRankCost } from '../content/dominion';
 
 export const DT = 1 / 20;
 /** the rite of succession is a fixed night of real time: library and sigil speed-ups don't apply */
@@ -238,26 +239,64 @@ export class Game {
   canSucceed() { return (this.st.structs.throne ?? 0) > 0 && sigilsForSuccession(this.st, this.m) > 0; }
   succession() {
     if (!this.canSucceed()) return 0;
+    const gain = sigilsForSuccession(this.st, this.m);
+    this.rebirth(gain, false);
+    this.notify('succession', gain); this.notify('change');
+    return gain;
+  }
+  /** a new reign. Succession keeps the sigil tree; Dominion ascension seals it too (sigils, nodes, earned) */
+  private rebirth(gain: number, ascend: boolean) {
     if (this.st.challenge) this.battle.leaveChallenge();
-    const st = this.st; const gain = sigilsForSuccession(st, this.m);
+    const st = this.st;
     const keepResearch: Record<string, boolean> = {};
     for (const r of RESEARCH) if (r.permanent && st.research.done[r.id]) keepResearch[r.id] = true;
-    const hoard = st.prestige.nodes.hoard ?? 0;
+    const hoard = ascend ? 0 : st.prestige.nodes.hoard ?? 0;
     const fresh = newGame(st.created, {
-      prestige: { count: st.prestige.count + 1, nodes: st.prestige.nodes, earned: st.prestige.earned + gain, best: st.prestige.best },
+      prestige: { count: st.prestige.count + 1, nodes: ascend ? {} : st.prestige.nodes, earned: ascend ? 0 : st.prestige.earned + gain, best: st.prestige.best },
       relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts,
       realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, necro: st.necro, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
+      dominion: st.dominion, eternal: st.eternal, chal: st.chal,
       settings: st.settings, tut: st.tut,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });
     fresh.research.done = keepResearch;
-    fresh.res.sigils = st.res.sigils + gain; fresh.res.shards = st.res.shards;
+    fresh.res.sigils = ascend ? 0 : st.res.sigils + gain; fresh.res.shards = st.res.shards;
     if (hoard) { const v = 200 * Math.pow(5, hoard - 1); fresh.res.gold = v; fresh.res.souls = v; fresh.res.corpses = 20 * hoard; }
     fresh.spellAuto = st.spellAuto && !!keepResearch.rote;
     this.st = fresh; this.m = computeMods(fresh);
     this.battle = new Battle(fresh, this.m, (Date.now() & 0xffffff) + 7); this.battle.syncArmy();
-    this.notify('succession', gain); this.notify('change');
+  }
+
+  // ---------------------------------------------------------------- dominion (prestige II)
+  /** sigils this dominion has produced so far, counting the reign in progress */
+  dominionSigils() { return this.st.prestige.earned + sigilsForSuccession(this.st, this.m); }
+  dominionGain() { return dominionShardsFor(this.dominionSigils()); }
+  /** the gate (see DOMINION_GATE): conquer the last region in reign N or later */
+  dominionGateMet() { return this.st.prestige.count + 1 >= DOMINION_GATE.reigns && !!this.st.realm.held[DOMINION_GATE.region]; }
+  canAscend() { return this.dominionGateMet() && this.dominionGain() > 0; }
+  ascend() {
+    if (!this.canAscend()) return 0;
+    const gain = this.dominionGain(), keep = Math.floor(this.dominionSigils() * .1 * (this.st.dominion.edicts.inherit ?? 0));
+    const D = this.st.dominion; D.count += 1; D.shards += gain; D.earned += gain; D.doctrine = '';
+    tally(this.st, 'ascend'); gainXp(this.st, XP.ascend);
+    this.rebirth(0, true);
+    this.st.res.sigils = keep; this.recompute();
+    this.notify('ascend', gain); this.notify('change');
     return gain;
+  }
+  chooseDoctrine(id: string) {
+    const D = this.st.dominion; if (!DOCTRINE[id] || D.count < 1 || D.doctrine) return false;
+    D.doctrine = id; D.ranks[id] = Math.max(1, D.ranks[id] ?? 0); this.recompute(); return true;
+  }
+  rankDoctrine(id: string) {
+    const D = this.st.dominion, r = D.ranks[id] ?? 0; if (!DOCTRINE[id] || r < 1 || r >= DOCTRINE_MAX) return false;
+    const c = doctrineRankCost(r); if (D.shards < c) return false;
+    D.shards -= c; D.ranks[id] = r + 1; this.recompute(); return true;
+  }
+  buyEdict(id: string) {
+    const D = this.st.dominion, d = EDICT[id], l = D.edicts[id] ?? 0; if (!d || l >= d.max) return false;
+    const c = d.cost(l); if (D.shards < c) return false;
+    D.shards -= c; D.edicts[id] = l + 1; this.recompute(); return true;
   }
   /** swap in a whole state (save import, dev test profiles). */
   replaceState(st: GameState) {

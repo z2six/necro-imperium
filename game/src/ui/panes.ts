@@ -18,6 +18,7 @@ import { objReward, objText } from '../content/objectives';
 import { $, RES_ICON, TABS } from './shared';
 import type { Tab } from './shared';
 import { necroRow } from './talents';
+import { DOMINION_GATE, DOCTRINES, DOCTRINE_MAX, DOCTRINE_GROW, EDICTS, CORONATION, doctrineRankCost } from '../content/dominion';
 import { CHALLENGE, CONTRACTS, CONTRACT, MUT, TIERS, CHALLENGES_FROM_GW, challengeGw, challengeReward } from '../content/challenges';
 
 export function paneLegion(ui: UI) {
@@ -162,7 +163,7 @@ export function paneThrone(ui: UI) {
     const gain = sigilsForSuccession(st, m); const built = (st.structs.throne ?? 0) > 0;
     let h = `<div class="ph"><span>throne succession</span><span>${ui.ico('crown')}${fmt(st.res.sigils)} sigils</span></div>
       <div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico('crown')}</div><div class="mid"><span class="nm">seal your power into the throne</span>
-      <span class="mute">${built ? `furthest wave ui reign: ${st.maxGw}. succession now grants <span class="jade">${gain} sigils</span>.` : !st.codex.bosses.lantern ? 'defeat the lantern priest (ashen hamlet, wave 30), then perform the rite of succession and build the throne of night.' : !st.research.done.rite ? 'perform the rite of succession in the research tab (16 hours, runs while you are away), then build the throne of night.' : 'build the throne of night in the crypt tab.'}</span>
+      <span class="mute">${built ? `furthest wave this reign: ${st.maxGw}. succession now grants <span class="jade">${gain} sigils</span>.` : !st.codex.bosses.lantern ? 'defeat the lantern priest (ashen hamlet, wave 30), then perform the rite of succession and build the throne of night.' : !st.research.done.rite ? 'perform the rite of succession in the research tab (16 hours, runs while you are away), then build the throne of night.' : 'build the throne of night in the crypt tab.'}</span>
       <span class="ds">resets gold, souls, corpses, bones, essence, legion, structures, regions and non-permanent research. keeps sigils, relics, shards, permanent research, codex and purchases.</span></div>
       <button class="cta amb ${g.canSucceed() ? 'ok' : ''}" data-a="succeed"><span class="l">succeed</span><span class="c">+${gain}</span></button></div>
       <div class="sec"><span>sigil tree</span><span>reigns: ${st.prestige.count}</span></div>`;
@@ -171,7 +172,42 @@ export function paneThrone(ui: UI) {
       h += `<div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico('crown')}</div><div class="mid"><span class="nm">${s.name} <span class="jade">${l}/${s.max}</span></span><span class="mute">${s.desc}</span></div>
         <button class="cta amb ${!max && st.res.sigils >= c ? 'ok' : ''}" data-a="sigil:${s.id}"><span class="l">${max ? 'max' : 'empower'}</span>${max ? '' : `<span class="c">${ui.ico('crown')}${c}</span>`}</button></div>`;
     }
-    return h;
+    return h + dominionSection(ui);
+}
+
+/** prestige II: seal the throne itself for dominion shards; doctrines and edicts; prestige III shown sealed */
+function dominionSection(ui: UI) {
+    const g = ui.g, st = g.st, D = st.dominion;
+    const ROW = (ico: string, mid: string, side = '', cls = '') => `<div class="row ${cls}"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(ico)}</div><div class="mid">${mid}</div>${side}</div>`;
+    let h = `<div class="ph"><span>dominion</span><span>${ui.ico('relic')}${fmt(D.shards)} dominion shards</span></div>`;
+    const gate = REGIONS.find(r => r.id === DOMINION_GATE.region)!; const reign = st.prestige.count + 1;
+    const gain = g.dominionGain(), can = g.canAscend();
+    const why = reign < DOMINION_GATE.reigns ? `reach your ${DOMINION_GATE.reigns}th reign (this is reign ${reign}), then conquer ${gate.name}.`
+      : !st.realm.held[gate.id] ? `conquer ${gate.name} in this reign.` : gain <= 0 ? 'your throne has not yet gathered enough sigils (40 this dominion).' : `ascending now grants <span class="jade">${gain} dominion shards</span>.`;
+    h += ROW('crown', `<span class="nm">dominion ascension${D.count ? ` <span class="jade">×${D.count}</span>` : ''}</span><span class="mute">${why}</span>
+      <span class="mute">sigils this dominion: ${fmt(g.dominionSigils())}</span>
+      <span class="ds">seals everything a succession does, and the throne too: sigils and the sigil tree. keeps relics, shards, your level and talents, edicts, banners and eternal crypts.</span>`,
+      `<button class="cta amb ${can ? 'ok' : ''}" data-a="ascend"><span class="l">ascend</span><span class="c">+${gain}</span></button>`, can ? '' : 'locked');
+    if (!D.count) return h + `<div class="note">dominion is the second throne: doctrines that reshape your legion and edicts that last forever. it opens with your first ascension.</div>` + coronation(ui, ROW);
+    h += `<div class="sec"><span>doctrine</span><span class="mute">${D.doctrine ? 'until your next ascension' : 'choose one, free'}</span></div>`;
+    for (const d of DOCTRINES) {
+      const on = D.doctrine === d.id, r = D.ranks[d.id] ?? 0, c = doctrineRankCost(r);
+      const side = on ? (r >= DOCTRINE_MAX ? `<div class="cta sm"><span class="jade">rank ${r}</span></div>` : `<button class="cta amb ${D.shards >= c ? 'ok' : ''}" data-a="drank:${d.id}"><span class="l">deepen</span><span class="c">${ui.ico('relic')}${c}</span></button>`)
+        : D.doctrine ? '' : `<button class="cta ok" data-a="doctrine:${d.id}"><span class="l">adopt</span></button>`;
+      h += ROW('scroll', `<span class="nm ${on ? 'amber' : ''}">${d.name}${r ? ` <span class="jade">${r}/${DOCTRINE_MAX}</span>` : ''}</span><span class="mute">${d.desc}</span><span class="red">${d.drawback}</span>`, side, D.doctrine && !on ? 'locked' : '');
+    }
+    h += `<div class="note">ranks deepen a doctrine's strengths (+${Math.round(DOCTRINE_GROW * 100)}% each) and are kept if you return to it later.</div>`;
+    h += `<div class="sec"><span>edicts</span><span class="mute">permanent</span></div>`;
+    for (const e of EDICTS) {
+      const l = D.edicts[e.id] ?? 0, max = l >= e.max, c = e.cost(l);
+      h += ROW('crown', `<span class="nm">${e.name} <span class="jade">${l}/${e.max}</span></span><span class="mute">${e.desc}</span>`,
+        `<button class="cta amb ${!max && D.shards >= c ? 'ok' : ''}" data-a="edict:${e.id}"><span class="l">${max ? 'max' : 'decree'}</span>${max ? '' : `<span class="c">${ui.ico('relic')}${c}</span>`}</button>`);
+    }
+    return h + coronation(ui, ROW);
+}
+
+function coronation(ui: UI, ROW: (ico: string, mid: string, side?: string, cls?: string) => string) {
+    return ROW('crown', `<span class="nm">eternal coronation</span><span class="mute">sealed. after ${CORONATION.dominions} dominions and the fall of the king in aurelgard, death itself can be crowned.</span>`, '', 'locked');
 }
 
 export function paneCodex(ui: UI) {

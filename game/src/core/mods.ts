@@ -1,6 +1,7 @@
 import { GameState } from './state';
 import { applyTalents } from './necro';
 import { CONTRACT } from '../content/challenges';
+import { DOCTRINE, DOCTRINE_GROW } from '../content/dominion';
 import { UNIT, RELIC, UnitDef, capFromHeart, respawnTime, refineEff, Cost, Res, STRUCT, SIGIL, Family, REGIONS, RegionRule, RULES_FROM_REIGN, ETERNAL_AFTER } from './content';
 
 export const gwOf = (region: number, wave: number) => region * 30 + (wave - 1);
@@ -22,6 +23,8 @@ export interface Mods {
   skeletonCrowding: number; refine: number; research: number; expSpeed: number; expReward: number;
   offlineEff: number; offlineCap: number; shards: number; sigilGain: number; relicPow: number; autoCast: boolean;
   slots: number; desks: number; expSlots: number;
+  /** dominion doctrine: extra summon discount for skeletons */
+  skelDiscount: number;
 }
 
 export function relicValue(st: GameState, id: string, m?: { relicPow: number }) {
@@ -43,7 +46,7 @@ export function computeMods(st: GameState): Mods {
     refine: refineEff(s.well ?? 0), research: (1 + (s.library ?? 0) * .08) * (1 + sg('rites') * .1), expSpeed: 1 + sg('rites') * .1, expReward: 1,
     offlineEff: .6, offlineCap: 8 * 3600 + sg('patience') * 3600, shards: 1 + sg('hunger') * .2, sigilGain: 1 + sg('kings') * .1 + Math.max(0, (s.throne ?? 0) - 1) * .1,
     relicPow: 1 + (s.reliquary ?? 0) * .05, autoCast: !!R.rote, slots: Math.min(6, (s.reliquary ?? 0) + 1) * ((s.reliquary ?? 0) > 0 ? 1 : 0),
-    desks: (s.library ?? 0) >= 5 ? 2 : 1, expSlots: 2,
+    desks: (s.library ?? 0) >= 5 ? 2 : 1, expSlots: 2, skelDiscount: 0,
   };
   if (R.graves) m.corpseChance += .2;
   if (R.whet) m.dmg.skeleton *= 1.3;
@@ -87,6 +90,7 @@ export function computeMods(st: GameState): Mods {
     }
   }
   applyTalents(st, m);
+  applyDominion(st, m);
   // conquest: tithe from regions held this reign, plus eternal crypts
   for (const r of REGIONS) {
     const k = (st.realm?.held[r.id] ? r.tithe.held : 0) + (st.realm?.crypts[r.id] ?? 0) * r.tithe.perCrypt;
@@ -96,6 +100,28 @@ export function computeMods(st: GameState): Mods {
   const pact = CONTRACT[st.contract]; if (pact?.souls) m.souls *= 1 + pact.souls; if (pact?.shards) m.shards *= 1 + pact.shards;
   if (st.surgeUntil > st.clock) m.souls *= 2;
   return m;
+}
+
+/** prestige II: edicts (permanent) and the doctrine (chosen per dominion, deepened by ranks) */
+export function applyDominion(st: GameState, m: Mods) {
+  const D = st.dominion; if (!D) return;
+  const e = (id: string) => D.edicts[id] ?? 0;
+  m.dmgAll *= 1 + e('dread') * .2; m.hpAll *= 1 + e('iron') * .2;
+  m.souls *= 1 + e('tithe') * .2; m.gold *= 1 + e('tithe') * .2;
+  m.sigilGain *= 1 + e('throne') * .15; m.cap += e('muster') * 2;
+  m.offlineCap += e('vigil') * 3600; m.offlineEff += e('vigil') * .03;
+  const d = DOCTRINE[D.doctrine]; if (!d) return;
+  const r = Math.max(1, D.ranks[d.id] ?? 1);
+  const deep = (v: number) => v > 1 ? 1 + (v - 1) * (1 + (r - 1) * DOCTRINE_GROW) : v;   // ranks grow strengths, never drawbacks
+  for (const [f, v] of Object.entries(d.dmg)) m.dmg[f as Family] *= deep(v!);
+  for (const [f, v] of Object.entries(d.hp)) m.hp[f as Family] *= deep(v!);
+  if (d.cap) m.cap += Math.round(d.cap * (1 + (r - 1) * DOCTRINE_GROW));
+  if (d.skelDiscount) m.skelDiscount = Math.min(.6, d.skelDiscount * (1 + (r - 1) * DOCTRINE_GROW * .5));
+  if (d.poison) m.poison *= deep(d.poison);
+  if (d.spell) m.spell *= deep(d.spell);
+  if (d.evadeSpirit) m.evade.spirit += d.evadeSpirit * (1 + (r - 1) * DOCTRINE_GROW);
+  if (d.fleshSteal) m.fleshSteal += d.fleshSteal * (1 + (r - 1) * DOCTRINE_GROW);
+  if (d.capMult) m.cap = Math.max(4, Math.floor(m.cap * d.capMult));
 }
 
 export function unitCap(m: Mods, u: UnitDef) {
@@ -124,8 +150,9 @@ export function unitStats(st: GameState, m: Mods, u: UnitDef, lvl?: number) {
 export function summonCost(st: GameState, m: Mods, u: UnitDef): Cost {
   const n = st.units[u.id]?.n ?? 0;
   const base = u.id === 'thrall' ? Math.max(0, n - 3) : n;
-  const k = Math.pow(1.32, base) * (1 - m.summonDiscount);
-  return { corpses: Math.ceil((u.summon.corpses ?? 0) * (1 + base * .2) * (1 - m.summonDiscount)), souls: Math.ceil((u.summon.souls ?? 0) * k) };
+  const disc = (1 - m.summonDiscount) * (u.family === 'skeleton' ? 1 - m.skelDiscount : 1);
+  const k = Math.pow(1.32, base) * disc;
+  return { corpses: Math.ceil((u.summon.corpses ?? 0) * (1 + base * .2) * disc), souls: Math.ceil((u.summon.souls ?? 0) * k) };
 }
 
 export function structCost(id: string, lvl: number): Cost {

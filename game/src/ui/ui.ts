@@ -257,6 +257,11 @@ export class UI {
       case 'send': if (!g.sendExpedition(v)) this.toast(st.exps.length >= g.m.expSlots ? 'all parties are out' : 'not enough free units for that squad'); else audio.play('summon'); break;
       case 'claim': { const r = g.claimExpedition(Number(v)); if (r) { audio.play('victory'); this.toast('expedition returned: ' + Object.entries(r.rw).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); if (r.relic) this.relicFound(r.relic); } break; }
       case 'succeed': this.confirmSuccession(); break;
+      case 'ascend': this.confirmAscend(); break;
+      case 'confirmascend': { const n = g.ascend(); this.closeModal(); if (n) { this.banner(`dominion · +${n} dominion shards`, 'amber'); audio.play('victory'); native.vibrate(40); this.tab = 'throne'; this.renderPane(true); } break; }
+      case 'doctrine': if (g.chooseDoctrine(v)) audio.play('relic'); break;
+      case 'drank': if (g.rankDoctrine(v)) audio.play('relic'); break;
+      case 'edict': if (g.buyEdict(v)) audio.play('relic'); break;
       case 'sigil': if (g.buySigil(v)) audio.play('relic'); break;
       case 'cast': if (g.cast(v as SpellId)) { audio.play(v); native.vibrate(15); } break;
       case 'auto': if (g.m.autoCast) { st.spellAuto = !st.spellAuto; } break;
@@ -393,6 +398,12 @@ export class UI {
     const n = sigilsForSuccession(g.st, g.m);
     this.modalCard(`<h2>throne succession</h2><div>seal your power and begin a new reign with <span class="jade">${n} sigils</span>.</div><div class="mute">your legion, crypt, resources and regions reset. relics, shards, sigils, permanent research and the codex remain.</div>
       <div class="btns"><button class="cta" data-a="close"><span class="l">not yet</span></button><button class="cta amb ok" data-a="confirmsucc"><span class="l">succeed</span></button></div>`);
+  }
+  confirmAscend() {
+    const g = this.g; if (!g.canAscend()) { this.toast('the dominion is not ready'); return; }
+    const n = g.dominionGain(), keep = Math.floor(g.dominionSigils() * .1 * (g.st.dominion.edicts.inherit ?? 0));
+    this.modalCard(`<h2>dominion ascension</h2><div>seal the throne itself and rise with <span class="jade">${n} dominion shards</span>.</div><div class="mute">everything a succession resets, plus your sigils and the whole sigil tree${keep ? ` (you keep ${keep} sigils)` : ''}. relics, shards, your level and talents, edicts, banners and eternal crypts remain. you choose a new doctrine after.</div>
+      <div class="btns"><button class="cta" data-a="close"><span class="l">not yet</span></button><button class="cta amb ok" data-a="confirmascend"><span class="l">ascend</span></button></div>`);
   }
   relicFound(id: string) {
     const r = RELIC[id]; audio.play('relic');

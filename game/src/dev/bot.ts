@@ -35,6 +35,9 @@ export function bot(g: Game, opts: { succeedAt?: number; log?: (s: string) => vo
   for (const id of Object.keys(st.relics.owned)) g.upgradeRelic(id);
   if (st.farming && g.battle.time % 60 < 2) g.advance();
   if (opts.succeedAt && g.canSucceed() && st.maxGw >= opts.succeedAt) { const s = g.succession(); opts.log?.(`  >>> SUCCESSION +${s} sigils at ${(st.clock / 60).toFixed(0)}m`); g.battle.headless = true; g.st.spellAuto = true; }
+  // dominion: ascend as soon as it opens, adopt the legion doctrine, spend shards on edicts then ranks
+  if (g.canAscend()) { const n = g.ascend(); opts.log?.(`  >>> DOMINION +${n} shards`); g.battle.headless = true; g.st.spellAuto = true; }
+  if (g.st.dominion.count) { g.chooseDoctrine('legion'); for (let k = 0; k < 4; k++) for (const id of ['dread', 'iron', 'tithe', 'muster', 'throne']) g.buyEdict(id); g.rankDoctrine('legion'); }
   // orders and decrees
   g.checkObjectives(); for (const s of [...st.obj.daily, ...st.obj.weekly]) if (s.done && !s.claimed) g.claimObjective(s.id);
   g.claimBonus(false); g.claimBonus(true);
