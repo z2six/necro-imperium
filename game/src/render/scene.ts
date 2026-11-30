@@ -17,7 +17,7 @@ interface Fx { kind: string; x: number; y: number; t: number; max: number; r: nu
 const JADE = '#6effcd', JADE_DIM = '#2be0a6', AMBER = '#ffbe6e', INK = '#e8ecf0';
 
 export class Scene {
-  sc = document.createElement('canvas'); ec = document.createElement('canvas'); lc = document.createElement('canvas');
+  sc = document.createElement('canvas'); ec = document.createElement('canvas'); lc = document.createElement('canvas'); shc = document.createElement('canvas');
   x: CanvasRenderingContext2D; e: CanvasRenderingContext2D; l: CanvasRenderingContext2D; o: CanvasRenderingContext2D;
   vw = 270; vh = 480; k = 4; camX = 0; camY = 0; time = 0;
   parts: P[] = []; texts: FText[] = []; fx: Fx[] = []; ground: Fx[] = []; weather: P[] = [];
@@ -31,7 +31,7 @@ export class Scene {
     const portrait = devH >= devW;
     const k = portrait ? Math.max(1, Math.round(devW / 270)) : Math.max(1, Math.round(devH / 270), Math.ceil(devW / BW));
     this.k = k; this.vw = Math.ceil(devW / k); this.vh = Math.ceil(devH / k);
-    for (const c of [this.sc, this.ec, this.lc]) { c.width = this.vw; c.height = this.vh; }
+    for (const c of [this.sc, this.ec, this.lc, this.shc]) { c.width = this.vw; c.height = this.vh; }
     for (const c of [this.x, this.e, this.l]) c.imageSmoothingEnabled = false;
     this.camX = Math.min(this.camX, this.maxCam); this.camY = BH - this.vh;
     this.weather = [];
@@ -51,6 +51,34 @@ export class Scene {
   sy(y: number) { return Math.round(y - this.camY); }
 
   // ------------------------------------------------------------- sprites
+  // ---- cast shadows: every sprite throws its own silhouette onto the ground, away from the scene's key light.
+  // Parallel moonlight on a ground plane seen in perspective: shadows radiate on screen from the point on the horizon
+  // under the moon, so each shadow's lean follows from where the sprite stands. Silhouettes go to one shadow canvas,
+  // which is laid down at a single alpha so overlapping shadows don't stack.
+  private sils = new Map<CanvasImageSource, HTMLCanvasElement>();
+  sil(src: HTMLImageElement | HTMLCanvasElement) {
+    let c = this.sils.get(src);
+    if (!c) { c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const k = c.getContext('2d')!;
+      k.drawImage(src, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#000'; k.fillRect(0, 0, c.width, c.height); this.sils.set(src, c); }
+    return c;
+  }
+  /** screen offset of the shadow per pixel of height for a foot at (fx, fy) on screen: [kx, ky] */
+  shadowK(fx: number, fy: number, key: { x: number; y: number; len: number }) {
+    // the ground is seen at a low angle, so a shadow's run toward the camera is foreshortened to almost nothing while its
+    // sideways run shows in full: shadows fan out left and right from under the light, longer the further off to the side
+    const side = Math.max(-1.15, Math.min(1.15, (fx - key.x) / 170));
+    return [side * key.len, .26 * key.len] as const;
+  }
+  /** draw a shear-projected shadow with `draw` (which paints in normal sprite space, foot at fy) */
+  castShadow(fx: number, fy: number, key: { x: number; y: number; len: number }, draw: (c: CanvasRenderingContext2D) => void, flat = 1) {
+    const c = this.shc.getContext('2d')!, [kx, k0] = this.shadowK(fx, fy, key), ky = k0 * flat;
+    c.save(); c.translate(0, Math.round(fy)); c.transform(1, 0, -kx, -ky, 0, 0); c.translate(0, -Math.round(fy)); draw(c); c.restore();
+  }
+  /** lay the shadow canvas onto the scene and clear it */
+  flushShadows(a: number) {
+    const c = this.shc.getContext('2d')!;
+    this.x.globalAlpha = a; if (this.quality === 'high') this.x.filter = 'blur(.6px)'; this.x.drawImage(this.shc, 0, 0); this.x.filter = 'none'; this.x.globalAlpha = 1; c.clearRect(0, 0, this.vw, this.vh);
+  }
   spr(ctx: CanvasRenderingContext2D, src: CanvasImageSource, m: SpriteMeta, fx: number, fy: number, o: { t?: number; mode?: string; atk?: number; wind?: boolean; alpha?: number; rot?: number; facing?: number } = {}) {
     // scale about the foot point so the sprite stays planted where it stands
     const k = depthScale(fy + this.camY);
@@ -278,6 +306,9 @@ export class Scene {
     const SX = (v: number) => Math.round(v - camX), SY = (v: number) => Math.round(v - camY);
     // --- crypt & dressing (grows with crypt heart)
     const M = A.meta, heart = g.st.structs.heart ?? 1;
+    // key light: the moon if the backdrop has one, else a soft high light over the middle of the stage
+    const key = bg.moon ? { x: SX(bg.moon.x + this.bgL), y: SY(140), len: .95 } : { x: SX(130), y: SY(140), len: .7 };
+    const shA = this.quality === 'low' ? 0 : bg.moon ? .6 : .34;
     const crypt = M.crypt; const cryptX = -64, cryptBase = CRYPT_BASE;   // set back from the front edge, mid-row (owner 2026-11-30)
     // the crypt's moon shadow and jade ground light (full-frame layers of the backdrop), then the crypt itself
     if (bg.cshadow) x.drawImage(bg.cshadow, bx, by);
@@ -286,6 +317,9 @@ export class Scene {
     const C3 = A.crypt;
     if (C3) {
       const cx0 = SX(C3.x), cy0 = SY(C3.top);
+      if (shA) {   // a building stands on a footprint, not a line: cast from the middle of its depth so the shadow lies beside it, flatter
+        const sil = this.sil(C3.img), foot = cy0 + C3.img.height - 50; this.castShadow(SX(57), foot, key, c => c.drawImage(sil, cx0, cy0), .8); this.flushShadows(shA);
+      }
       if (C3.portal && C3.pf) {      // the door's portal: a looping strip drawn under the crypt
         const f = Math.floor(this.time * C3.pf.fps) % C3.pf.frames, pf = C3.pf;
         x.drawImage(C3.portal, f * pf.w, 0, pf.w, pf.h, cx0 + pf.x, cy0 + pf.y, pf.w, pf.h);
@@ -310,22 +344,40 @@ export class Scene {
     // crypt grounds grow with every structure: [sprite, x, baseY, seed]
     const S = g.st.structs, lv = (k: string) => S[k] ?? 0;
     const props: [string, number, number, number][] = [];
-    if (heart >= 3) props.push(['brazier', 80, CRYPT_BASE + 2, 0]);
-    if (heart >= 6) props.push(['banner', 88, CRYPT_BASE - 18, 0]);
-    if (heart >= 10) props.push(['brazier', 18, CRYPT_BASE + 8, 1]);
-    if (heart >= 15) props.push(['palisade', 34, CRYPT_BASE + 12, 0]);
-    if (lv('yard') >= 1) props.push(['bones', 62, CRYPT_BASE + 10, 0]);
-    if (lv('yard') >= 5) props.push(['bones', 46, CRYPT_BASE + 6, 0]);
-    if (lv('yard') >= 10) props.push(['bones', 74, CRYPT_BASE + 14, 0]);
-    if (lv('well') >= 1) props.push(['well', 64, CRYPT_BASE + 10, 0]);
+    const back: [string, number, number, number][] = [];
+    // the rendered crypt on a wide backdrop has its own grounds: braziers flank the door, the yard and well sit in front of
+    // its west wall, and the hill buildings and graves go to the graveyard west of it (world x < -140)
+    const big = !!C3 && wide;
+    const crownAt: [number, number] = C3 ? [-10, 251] : [11, CRYPT_BASE - 132];
+    if (big) {
+      if (heart >= 3) props.push(['brazier', 26, 474, 0]);
+      if (heart >= 6) props.push(['banner', 132, 452, 0]);
+      if (heart >= 10) props.push(['brazier', 88, 474, 1]);
+      if (heart >= 15) props.push(['palisade', -126, 478, 0]);
+      if (lv('yard') >= 1) props.push(['bones', -84, 476, 0]);
+      if (lv('yard') >= 5) props.push(['bones', -104, 472, 0]);
+      if (lv('yard') >= 10) props.push(['bones', -64, 479, 0]);
+      if (lv('well') >= 1) props.push(['well', -34, 477, 0]);
+      if (lv('library') >= 1) back.push([lv('library') >= 5 ? 'chapel2' : 'chapel', -214, 416, 0]);
+      if (lv('reliquary') >= 1) back.push(['reliq', -176, 424, 0]);
+      if (lv('throne') >= 1) back.push(['throne', -238, 432, 0]);
+      for (let i = 0; i < Math.min(8, Math.ceil(lv('graveyard') / 2)); i++) back.push(['grave' + (i % 3), -250 + (i % 4) * 26 + (i >= 4 ? 13 : 0), 446 + (i >= 4 ? 20 : 0) + (i % 2) * 3, 0]);
+    } else {
+      if (heart >= 3) props.push(C3 ? ['brazier', 26, 474, 0] : ['brazier', 80, CRYPT_BASE + 2, 0]);
+      if (heart >= 6) props.push(C3 ? ['banner', 132, 452, 0] : ['banner', 88, CRYPT_BASE - 18, 0]);
+      if (heart >= 10) props.push(C3 ? ['brazier', 88, 474, 1] : ['brazier', 18, CRYPT_BASE + 8, 1]);
+      if (heart >= 15) props.push(['palisade', 34, CRYPT_BASE + 12, 0]);
+      if (lv('yard') >= 1) props.push(['bones', 62, CRYPT_BASE + 10, 0]);
+      if (lv('yard') >= 5) props.push(['bones', 46, CRYPT_BASE + 6, 0]);
+      if (lv('yard') >= 10) props.push(['bones', 74, CRYPT_BASE + 14, 0]);
+      if (lv('well') >= 1) props.push(['well', 64, CRYPT_BASE + 10, 0]);
+      if (lv('library') >= 1) back.push([lv('library') >= 5 ? 'chapel2' : 'chapel', 132, 360, 0]);
+      if (lv('reliquary') >= 1) back.push(['reliq', 160, 362, 0]);
+      if (lv('throne') >= 1) back.push(['throne', 104, 358, 0]);
+      for (let i = 0; i < Math.min(8, Math.ceil(lv('graveyard') / 2)); i++) back.push(['grave' + (i % 3), 186 + i * 13 + (i % 2) * 4, 352 + (i % 3) * 3, 0]);
+    }
     if (lv('circle') >= 5) { props.push(['stone0', 76, 450, 0]); props.push(['stone1', 132, 452, 0]); }
     if (lv('circle') >= 10) { props.push(['stone2', 90, 438, 0]); props.push(['stone1', 120, 438, 0]); }
-    // behind the field, up on the hill
-    const back: [string, number, number, number][] = [];
-    if (lv('library') >= 1) back.push([lv('library') >= 5 ? 'chapel2' : 'chapel', 132, 360, 0]);
-    if (lv('reliquary') >= 1) back.push(['reliq', 160, 362, 0]);
-    if (lv('throne') >= 1) back.push(['throne', 104, 358, 0]);
-    for (let i = 0; i < Math.min(8, Math.ceil(lv('graveyard') / 2)); i++) back.push(['grave' + (i % 3), 186 + i * 13 + (i % 2) * 4, 352 + (i % 3) * 3, 0]);
     const drawProp = ([k, px, py, i]: [string, number, number, number]) => {
       const m = M[k]; if (!m) return;
       x.drawImage(A.atlas, m.x, m.y, m.w, m.h, SX(px - m.w / 2), SY(py - m.h), m.w, m.h);
@@ -336,8 +388,14 @@ export class Scene {
       else if (k === 'reliq') light(px, py - 18, 22, 'rgba(255,190,110,1)', .4);
       else if (k.startsWith('stone')) light(px, py - 8, 14, 'rgba(60,255,190,1)', .25 + Math.sin(this.time * 2 + px) * .1);
     };
+    if (shA) {
+      const sa = this.sil(A.atlas);
+      for (const [k, px, py] of [...back, ...props]) { const m = M[k]; if (!m) continue;
+        this.castShadow(SX(px), SY(py), key, c => c.drawImage(sa, m.x, m.y, m.w, m.h, SX(px - m.w / 2), SY(py - m.h), m.w, m.h)); }
+      this.flushShadows(shA);
+    }
     for (const p of back) drawProp(p);
-    if (heart >= 20) { const sc = M.skullcrown; if (sc) { x.drawImage(A.atlas, sc.x, sc.y, sc.w, sc.h, SX(11 - sc.w / 2), SY(CRYPT_BASE - 132 - sc.h), sc.w, sc.h); e.drawImage(A.atlasE, sc.x, sc.y, sc.w, sc.h, SX(11 - sc.w / 2), SY(CRYPT_BASE - 132 - sc.h), sc.w, sc.h); light(11, CRYPT_BASE - 144, 40, 'rgba(60,255,190,1)', .5); } }
+    if (heart >= 20) { const sc = M.skullcrown, [kx0, ky0] = crownAt; if (sc) { x.drawImage(A.atlas, sc.x, sc.y, sc.w, sc.h, SX(kx0 - sc.w / 2), SY(ky0 - sc.h), sc.w, sc.h); e.drawImage(A.atlasE, sc.x, sc.y, sc.w, sc.h, SX(kx0 - sc.w / 2), SY(ky0 - sc.h), sc.w, sc.h); light(kx0, ky0 - 12, 40, 'rgba(60,255,190,1)', .5); } }
     for (const p of props) drawProp(p);
     // --- ground decals (grave mounds, burst scorch)
     this.ground = this.ground.filter(f => (f.t += dt) < f.max);
@@ -378,6 +436,16 @@ export class Scene {
     // --- entities, depth sorted
     const ents: Ent[] = [...b.units, ...b.foes].sort((p, q) => p.y - q.y);
     const lerp = (p: number, c: number) => p + (c - p) * alpha;
+    if (shA) {     // the fighters' cast shadows, all on the ground before any of them is drawn
+      const sa = this.sil(A.atlas);
+      for (const en of ents) {
+        const m = M[en.sprite]; if (!m || en.float || en.state === 'dead' || (en.rise && en.rise > 0)) continue;
+        const ex = SX(lerp(en.px, en.x)), ey = SY(lerp(en.py, en.y)); if (ex < -80 || ex > this.vw + 80) continue;
+        const o = { t: en.animT, mode: en.state === 'walk' ? 'walk' : en.state === 'atk' ? 'atk' : 'idle', atk: en.atkT > 0 ? en.atkT : 0, wind: en.state === 'atk' && en.atkT <= 0 && en.t < .16 };
+        this.castShadow(ex, ey, key, c => this.spr(c, sa, m, ex, ey, o));
+      }
+      this.flushShadows(shA);
+    }
     let wi = 0; wallSegs.sort((p, q) => p.y - q.y);
     const drawWall = (upto: number) => {
       for (; wi < wallSegs.length && wallSegs[wi].y <= upto; wi++) {
@@ -426,6 +494,7 @@ export class Scene {
     const nm = M.necromancer; const nx = F.NECRO_X, ny = F.CIRCLE_Y + 2;
     const casting = b.necroCast > 0;
     const no = { t: this.time, mode: casting ? 'atk' : 'idle', atk: casting ? .2 : 0 };
+    if (shA) { const sa = this.sil(A.atlas); this.castShadow(SX(nx), SY(ny), key, c => this.spr(c, sa, nm, SX(nx), SY(ny), no)); this.flushShadows(shA); }
     this.spr(x, A.atlas, nm, SX(nx), SY(ny), no);
     e.globalAlpha = casting ? 1 : .7; this.spr(e, A.atlasE, nm, SX(nx), SY(ny), no); e.globalAlpha = 1;
     light(nx + 12, ny - 50, casting ? 70 : 50, 'rgba(60,255,190,1)', casting ? 1 : .6);

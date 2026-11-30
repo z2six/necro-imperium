@@ -10,6 +10,7 @@
 
 ## In progress
 - Audience 13+ (owner decision): 0.10.5 built; operator trip 4 `docs/OPERATOR_REQUEST_4.md` (target audience, AdMob T rating, privacy Children section).
+- 0.15.2 (vc 24): live cast shadows from the key light (moon) for crypt, units, props; crypt grounds rearranged for the new crypt.
 - 0.15.1 (vc 23): wide Frostgrave from the art pipeline, rendered crypt with shadow/glow/portal, moon glow, camera drag, live lights. Further pipeline stages integrate as they arrive.
 - 0.15.0 (vc 22): Dominion, doctrines and edicts; built battle stages for all 9 shipped backdrops. Next in the audit: capital and relief armies (awaiting owner answer on refill/seal), then formation/presets.
 - 0.14.1: challenges and dark contracts; map markers on landmarks/road; new trees. Next in the audit: Dominion + doctrines (with Prestige III scaffolding), capital and relief armies.

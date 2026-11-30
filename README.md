@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.15.1
+# Necro Imperium: Idle Defense · private Android alpha 0.15.2
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,10 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.15.2 (cast shadows, crypt grounds)
+- **Cast shadows:** the crypt, every fighter, the necromancer and the crypt's buildings throw a live shadow away from the scene's key light (the moon where a backdrop has one). Shadows fan out left and right from under the moon and follow each frame of animation. Off on low quality.
+- **Crypt grounds** rearranged for the new crypt: braziers flank the door, the skull crown sits on the roof ridge, the yard and well stand by the west wall, and the chapel, reliquary, bone throne and graves move into the graveyard west of the crypt.
 
 ## What changed in 0.15.1 (wide Frostgrave, new crypt, camera drag, lights)
 - **Battle camera:** starts on the necromancer; drag left and right to look over the whole backdrop.
