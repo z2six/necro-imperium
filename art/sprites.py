@@ -826,11 +826,13 @@ def snow_pine(T, seed=70, h=90):
     resting on the upper side of each bough (light from the upper left)."""
     w = int(h * .66); sb = SB(w, h, seed); m = MM(T); rng = np.random.default_rng(seed)
     cx = w / 2 + rng.uniform(-1, 1)
-    sb.rect(cx - 2, h - 14, 4, 14, m['bark'], normal=(-.4, 0, 1))
+    # trunk runs up inside the canopy so the boughs always sit on it; flared root at the base
+    ty = int(h * .45)
+    sb.poly([(cx - 1.5, ty), (cx + 1.5, ty), (cx + 2.5, h - 3), (cx + 4, h), (cx - 4, h), (cx - 2.5, h - 3)], m['bark'], normal=(-.4, 0, 1), grad=(0, 1, .8))
     tiers = max(6, int(h / 11))
     for i in range(tiers):
         t = i / (tiers - 1)
-        y0 = 3 + t * (h - 24) * .86 + rng.uniform(-1, 1)
+        y0 = 3 + t * (h - 20) * .88 + rng.uniform(-1, 1)
         reach = 3 + t * (w / 2 - 3) * rng.uniform(.88, 1.0)
         drop = 5 + t * 9
         for side in (-1, 1):
