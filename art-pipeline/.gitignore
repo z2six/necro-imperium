@@ -1,0 +1,9 @@
+# rebuilt by the scripts, never committed
+venv/
+out/
+blend/
+*.blend
+*.blend1
+*.exr
+__pycache__/
+*.pyc
