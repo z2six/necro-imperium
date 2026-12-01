@@ -1,8 +1,8 @@
 {
- "w": 142,
- "h": 110,
- "cx": 83,
- "foot": 103,
+ "w": 127,
+ "h": 86,
+ "cx": 84,
+ "foot": 78,
  "facing": "left",
  "states": {
   "idle": {
@@ -22,7 +22,7 @@
    "frames": 12,
    "fps": 12,
    "loop": false,
-   "hit": 5
+   "hit": 3
   },
   "death": {
    "row": 3,
