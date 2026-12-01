@@ -161,6 +161,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .wm-pin span { position: absolute; left: calc(var(--p) * 10); top: 50%; transform: translateY(-50%); }
 .wm-flag { display: flex; align-items: center; gap: calc(var(--p) * 2); margin-top: calc(var(--p) * -16); white-space: nowrap; font-size: calc(var(--p) * 7); text-shadow: 0 0 calc(var(--p) * 2) #000; }
 .wm-flag.held { color: var(--amber); } .wm-flag.faded { color: #9a8a6c; opacity: .8; } .wm-flag.faded .ico { filter: grayscale(1) brightness(.85); }
+.wm-relief { display: flex; align-items: center; gap: calc(var(--p) * 3); white-space: nowrap; z-index: 2; }
+.wm-relief i { width: calc(var(--p) * 8); height: calc(var(--p) * 8); background: #d9c58a; border: var(--p) solid #fff6d8; clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); box-shadow: 0 0 calc(var(--p) * 5) #e8d49a; animation: wmpulse 1.8s ease-in-out infinite; }
+.wm-relief span { color: #f0dfae; font-size: calc(var(--p) * 6); text-shadow: 0 0 calc(var(--p) * 2) #000, 0 0 calc(var(--p) * 2) #000; }
+.wm-relief.sealed i { background: var(--jade); border-color: #d8fff0; box-shadow: 0 0 calc(var(--p) * 5) var(--jade); }
+.wm-relief.sealed span { color: var(--jade); }
+.reduce .wm-relief i { animation: none; }
+.wm-seals { margin: calc(var(--p) * 3) 0; }
 .wm-crypt { font-size: calc(var(--p) * 6); color: var(--jade); margin-top: calc(var(--p) * 8); text-shadow: 0 0 calc(var(--p) * 2) #000; }
 .wm-you { display: flex; align-items: center; gap: calc(var(--p) * 3); white-space: nowrap; z-index: 2; }
 .wm-you i { width: calc(var(--p) * 10); height: calc(var(--p) * 10); transform: rotate(45deg); background: var(--amber); border: var(--p) solid #fff2dc; box-shadow: 0 0 calc(var(--p) * 6) var(--amber); animation: wmpulse 1.4s ease-in-out infinite; }

@@ -1,3 +1,4 @@
+import { titheShare } from './relief';
 import { GameState } from './state';
 import { applyTalents } from './necro';
 import { CONTRACT } from '../content/challenges';
@@ -93,7 +94,7 @@ export function computeMods(st: GameState): Mods {
   applyDominion(st, m);
   // conquest: tithe from regions held this reign, plus eternal crypts
   for (const r of REGIONS) {
-    const k = (st.realm?.held[r.id] ? r.tithe.held : 0) + (st.realm?.crypts[r.id] ?? 0) * r.tithe.perCrypt;
+    const k = (st.realm?.held[r.id] ? r.tithe.held * titheShare(st, r.id) : 0) + (st.realm?.crypts[r.id] ?? 0) * r.tithe.perCrypt;
     if (!k) continue;
     if (r.tithe.stat === 'souls') m.souls *= 1 + k; else if (r.tithe.stat === 'corpse') m.corpse *= 1 + k; else m.dmgAll *= 1 + k;
   }

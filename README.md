@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.16.3
+# Necro Imperium: Idle Defense · private Android alpha 0.17.0
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,13 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.17.0 (relief armies)
+- Relief armies: the crown retakes conquered regions 5 waves at a time (Ashen Hamlet every 40 h, Greywall every 25 h; Frostgrave never). Each arrival shrinks the region's tithe; the banner falls when all 30 waves are retaken. The region your legion stands in is defended.
+- Reclaim siege: on the world map, "reclaim N waves" marches you back to re-clear the lost waves for a bounty, then returns you to the exact wave you left.
+- Seals: one free seal every 24 h stops relief at a region for 24 h; seals chain. Seal pack (3 seals, €0.99) in the store, a stub until Play Billing consumables are wired.
+- World map: marching relief army markers with countdowns, lost waves on banners and the region card, the seal bar.
+- Dev menu, time tab: relief tools (arrival now, away 24 h, refill free seal, +3 seals, clear lost waves).
 
 ## What changed in 0.16.3 (rim light)
 - Rim light is now "glow only": a soft halo on the side facing the light, drawn into the bloom layer, so sprite pixels stay as drawn. Picked from a 5 style × 4 light comparison.

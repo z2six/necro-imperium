@@ -12,6 +12,8 @@ export interface RegionDef {
   tithe: { stat: 'souls' | 'corpse' | 'dmg'; held: number; perCrypt: number; label: string };
   /** the land's own rule, active from the third reign (the villagers fortified what they took back twice) */
   rule: RegionRule;
+  /** relief armies: hours for the crown to retake the whole region, 5 waves per arrival (0 = never). WORLD.md */
+  relief: number;
 }
 export interface RegionRule {
   name: string; desc: string;
@@ -33,17 +35,17 @@ export const REGIONS: RegionDef[] = [
     desc: 'the high pass where the kingdom buried its dead in snow.',
     title: 'warden of the frozen dead',
     tithe: { stat: 'souls', held: .10, perCrypt: .04, label: 'souls' },
-    rule: { name: 'deep snow', desc: 'everyone moves 20% slower. the cold keeps your dead whole: legion health +10%.', speed: .8, legionHp: 1.1 } },
+    rule: { name: 'deep snow', desc: 'everyone moves 20% slower. the cold keeps your dead whole: legion health +10%.', speed: .8, legionHp: 1.1 }, relief: 0 },
   { id: 'ash', name: 'ashen hamlet', bg: 'ash', weather: 'ash', pool: ['farmer', 'vguard', 'scout', 'hound', 'plague', 'pacolyte', 'shieldman'],
     midBoss: 'mire', boss: 'lantern', grade: { lift: [0.03, 0.02, 0.015], gain: [1.05, .98, .92], sat: .85, fog: [70, 54, 44], light: [255, 150, 70] },
     desc: 'a hamlet set alight to keep you out. it did not.',
     title: 'lord of cinders',
     tithe: { stat: 'corpse', held: .15, perCrypt: .05, label: 'corpses' },
-    rule: { name: 'choking smoke', desc: 'ranged attacks on both sides reach 20% less far. in the smoke, melee hits 10% harder.', range: .8, meleeDmg: 1.1 } },
+    rule: { name: 'choking smoke', desc: 'ranged attacks on both sides reach 20% less far. in the smoke, melee hits 10% harder.', range: .8, meleeDmg: 1.1 }, relief: 240 },
   { id: 'eclipse', name: 'greywall barricades', bg: 'eclipse', weather: 'embers', pool: ['xbow', 'initiate', 'pikeman', 'heavy', 'templar', 'captain', 'sapper'],
     midBoss: 'exorcist', boss: 'hadrik', grade: { lift: [0.03, 0.015, 0.02], gain: [1.04, .96, .98], sat: .85, fog: [74, 44, 48], light: [255, 110, 100] },
     desc: 'the kingdom\'s last wall, under a crimson eclipse.',
     title: 'breaker of the wall',
     tithe: { stat: 'dmg', held: .05, perCrypt: .03, label: 'legion damage' },
-    rule: { name: 'crimson eclipse', desc: 'enemy priests heal 50% more. the dark sky feeds your legion: damage +10%.', foeHeal: 1.5, legionDmg: 1.1 } },
+    rule: { name: 'crimson eclipse', desc: 'enemy priests heal 50% more. the dark sky feeds your legion: damage +10%.', foeHeal: 1.5, legionDmg: 1.1 }, relief: 150 },
 ];

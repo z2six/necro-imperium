@@ -1,6 +1,8 @@
 // World map (vertical, scrolls up) and the conquest ceremony.
 import { REGIONS, ENEMY, WAVES_PER_REGION, CRYPT_MAX, cryptCost, RULES_FROM_REIGN, ETERNAL_AFTER } from '../content';
 import { eternalUnlocked } from '../core/mods';
+import { reliefTargets, reliefGap, lostWaves, fallen, sealed, nextArrival, canSeal, titheShare, SEAL_PACK, RELIEF_STEP } from '../core/relief';
+import { fmtTime } from '../core/format';
 import { WORLDMAP } from '../content/worldmap';
 import { track } from '../platform/telemetry';
 import { startWorldFx } from './worldfx';
@@ -37,12 +39,18 @@ export function worldMap(ui: UI, sel?: number) {
       over += `<div class="wm-pin s-${s}${n.w === 30 ? ' boss' : ''}" style="${at(n.lx ?? n.x, n.ly ?? n.y)}"><i></i>${label ? `<span>${label}</span>` : ''}</div>`;
     });
     const b = { x: ns[2].lx ?? ns[2].x, y: ns[2].ly ?? ns[2].y };
-    if (held) over += `<div class="wm-flag held" style="${at(b.x, b.y)}">${ui.ico('crown')}<span>${r.title}</span></div>`;
+    const lost = lostWaves(st, r.id), down = fallen(st, r.id);
+    if (held && down) over += `<div class="wm-flag faded" style="${at(b.x, b.y)}">${ui.ico('crown')}<span>retaken by the crown</span></div>`;
+    else if (held) over += `<div class="wm-flag held" style="${at(b.x, b.y)}">${ui.ico('crown')}<span>${r.title}${lost ? ` · ${lost} waves lost` : ''}</span></div>`;
     else if (rec) over += `<div class="wm-flag faded" style="${at(b.x, b.y)}">${ui.ico('crown')}<span>held in reign ${rec}</span></div>`;
+    if (held && reliefGap(i) && !down) {
+      const t = nextArrival(st, i), sl = sealed(st, r.id), here = st.region === i;
+      over += `<div class="wm-relief ${sl ? 'sealed' : ''}" style="${at(Math.min(.9, b.x + .1), band.top + .02)}"><i></i><span>${here ? 'relief army · held off by your legion' : sl ? `sealed · ${fmtTime(st.relief.regions[r.id].sealTo - st.clock)}` : `relief army · ${fmtTime(t)}`}</span></div>`;
+    }
     if (crypt) over += `<div class="wm-crypt" style="${at(b.x, b.y + .012)}">crypt ${crypt}</div>`;
     const lb0 = WORLDMAP.labels[r.id] ?? { x: .3, y: (band.top + band.bottom) / 2 }, yy = youAt();
     const lb = i === st.region && yy !== null && Math.abs(yy - lb0.y) < .022 ? { x: lb0.x, y: yy + .013 } : lb0;   // never under the legion
-    over += `<button class="wm-plaque ${i === pick ? 'sel' : ''} ${held ? 'held' : rec ? 'faded' : ''}" style="${at(Math.max(.02, Math.min(.6, lb.x - .19)), lb.y - .008)}" data-a="wmreg:${i}"><b>${reached || rec ? r.name : '???'}</b><span>${held ? 'ruled' : rec ? `held in reign ${rec}` : reached ? 'unconquered' : 'unexplored'}</span></button>`;
+    over += `<button class="wm-plaque ${i === pick ? 'sel' : ''} ${held ? 'held' : rec ? 'faded' : ''}" style="${at(Math.max(.02, Math.min(.6, lb.x - .19)), lb.y - .008)}" data-a="wmreg:${i}"><b>${reached || rec ? r.name : '???'}</b><span>${held ? (fallen(st, r.id) ? 'retaken' : lostWaves(st, r.id) ? `ruled · ${lostWaves(st, r.id)} lost` : 'ruled') : rec ? `held in reign ${rec}` : reached ? 'unconquered' : 'unexplored'}</span></button>`;
   });
   // the legion: on the road between the landmarks of its region
   const yp = youPos();
@@ -62,7 +70,9 @@ export function worldMap(ui: UI, sel?: number) {
   // the selected region's card
   const r = REGIONS[pick], i = pick;
   const held = !!st.realm.held[r.id], rec = st.realm.record[r.id], crypt = st.realm.crypts[r.id] ?? 0, reached = i <= st.regionUnlocked;
-  const status = held ? `<div class="jade">${ui.ico('crown')} ruled · ${r.title} · ${pct(r.tithe.held)} ${r.tithe.label}</div>`
+  const lost = lostWaves(st, r.id), down = fallen(st, r.id), share = titheShare(st, r.id);
+  const status = held && down ? `<div class="wm-faded">${ui.ico('crown')} retaken by the crown · your banner fell. clear all ${WAVES_PER_REGION} waves to win it back.</div>`
+    : held ? `<div class="jade">${ui.ico('crown')} ruled · ${r.title} · ${pct(r.tithe.held * share)} ${r.tithe.label}${lost ? ` <span class="mute">(of ${pct(r.tithe.held)})</span>` : ''}</div>`
     : rec ? `<div class="wm-faded">${ui.ico('crown')} held in reign ${rec} · the villagers took it back</div>`
     : `<div class="dim">${reached ? 'unconquered' : 'not yet reached'}</div>`;
   const rule = !reached && !rec ? '' : rulesOn ? `<div><span class="amber">${r.rule.name}:</span> <span class="mute">${r.rule.desc}</span></div>`
@@ -70,11 +80,23 @@ export function worldMap(ui: UI, sel?: number) {
   const crow = eternal && rec ? `<div class="kv"><span>eternal crypt lv ${crypt}/${CRYPT_MAX}${crypt ? ` · ${pct(crypt * r.tithe.perCrypt)} ${r.tithe.label}, every reign` : ''}</span>${crypt < CRYPT_MAX
       ? `<button class="cta sm amb ${st.res.shards >= cryptCost(crypt) ? 'ok' : ''}" data-a="crypt:${r.id}"><span>${crypt ? 'deepen' : 'raise'}</span>${ui.ico('relic')}${cryptCost(crypt)}</button>` : '<span class="jade">max</span>'}</div>`
     : rec && st.prestige.count > 0 ? `<div class="dim">eternal crypts survive succession. they wake after your ${['', 'first', 'second', 'third', 'fourth', 'fifth'][ETERNAL_AFTER as number] ?? ETERNAL_AFTER + 'th'} succession.</div>` : '';
-  const go = reached && st.region !== i ? `<div class="btns"><button class="cta sm ok" data-a="travel:${i}"><span>march here</span></button></div>` : '';
+  let relief = '';
+  if (held && reliefGap(i)) {
+    const t = nextArrival(st, i), sl = sealed(st, r.id), here = st.region === i;
+    relief = `<div class="kv"><span>${lost ? `<span class="red">the crown holds waves ${WAVES_PER_REGION - lost + 1}–${WAVES_PER_REGION}</span>` : 'all waves held'}${down ? '' : ` · ${here ? 'your legion holds the relief army off' : sl ? `<span class="jade">sealed ${fmtTime(st.relief.regions[r.id].sealTo - st.clock)}</span>, then ${RELIEF_STEP} waves fall in ${fmtTime(t)}` : `relief army: ${RELIEF_STEP} waves fall in <span class="amber">${fmtTime(t)}</span>`}`}</span>
+      ${down ? '' : `<button class="cta sm ${canSeal(st, i) ? 'ok' : ''}" data-a="seal:${i}"><span>${sl ? 'seal +24h' : 'seal 24h'}</span></button>`}</div>
+      <div class="dim">a full refill takes ${fmtTime(r.relief * 3600)}: ${RELIEF_STEP} waves every ${fmtTime(reliefGap(i))}. a seal stops it for 24 hours.</div>`;
+  }
+  const backTo = !!st.reclaim && st.reclaim.back.region === i;
+  const label = backTo ? 'back to the front' : reached && st.region !== i ? (lost ? `reclaim ${lost} waves` : 'march here') : '';
+  const go = label ? `<div class="btns"><button class="cta sm ${lost && !backTo ? 'amb ' : ''}ok" data-a="travel:${i}"><span>${label}</span></button></div>` : '';
   const card = `<div class="wm-r ${held ? 'held' : rec ? 'faded' : ''}"><div class="wm-h"><span>${reached || rec ? r.name : '???'}</span></div>
-    ${reached || rec ? `<div class="mute">${r.desc}</div>` : ''}${status}${rule}${crow}${go}</div>`;
+    ${reached || rec ? `<div class="mute">${r.desc}</div>` : ''}${status}${relief}${rule}${crow}${go}</div>`;
 
-  ui.modalCard(`<h2>the world</h2><div class="mute">reign ${reign} · ${Object.keys(st.realm.held).length} of ${REGIONS.length} regions ruled · tap a region</div>
+  const R = st.relief;
+  const sealBar = reliefTargets(st).length || R.bought
+    ? `<div class="kv wm-seals"><span>${ui.ico('crown')} seals: ${R.free >= 1 ? '<span class="jade">1 free</span>' : `free seal in ${fmtTime(R.freeAt - st.clock)}`}${R.bought ? ` · ${R.bought} kept` : ''}</span><button class="cta sm" data-a="sealpack"><span>${SEAL_PACK.seals} seals · ${SEAL_PACK.price}</span></button></div>` : '';
+  ui.modalCard(`<h2>the world</h2><div class="mute">reign ${reign} · ${Object.keys(st.realm.held).filter(id => !fallen(st, id)).length} of ${REGIONS.length} regions ruled · tap a region</div>${sealBar}
     <div class="wmv"><div class="wmi" style="aspect-ratio:${WORLDMAP.w}/${WORLDMAP.h}"><img src="assets/worldmap.png" alt="">${over}</div></div>
     ${card}<div class="btns"><button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);
   const v = document.querySelector('.wmv') as HTMLElement | null, box = document.querySelector('.wmi') as HTMLElement | null, you = document.querySelector('.wm-you') as HTMLElement | null;

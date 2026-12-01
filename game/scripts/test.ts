@@ -246,5 +246,26 @@ await test('network failure → retry', async () => { hubReply = { code: 0, body
 await test('emergency switch verify_fail_open grants when unreachable', async () => { applyConfig({ live_config: '{"verify_fail_open":true}' }); hubReply = { code: 502, body: null }; assert.equal(await verifyPurchase(it), 'ok'); applyConfig({}); });
 await test('voided orders parsed in both shapes', async () => { hubReply = { code: 200, body: { ok: true, voided: [{ orderId: 'GPA.1' }, 'GPA.2'] } }; assert.deepEqual(await voidedOrders(['GPA.1', 'GPA.2']), ['GPA.1', 'GPA.2']); hubReply = { code: 500, body: null }; assert.deepEqual(await voidedOrders(['GPA.1']), []); });
 
+console.log('relief armies');
+const RL = await import('../src/core/relief');
+const front = () => { const g = new Game(); const st = g.st; st.realm.held = { frost: true, ash: true }; st.regionUnlocked = 2; st.maxGw = 64; g.battle.advanceTo(2, 5); g.relief(); return g; };
+const away = (g: any, h: number) => { g.st.clock += h * 3600; return g.relief(); };
+await test('ash loses 5 waves every 40h; frost is never retaken', () => { const g = front(); assert.equal(RL.reliefGap(1), 40 * 3600); away(g, 39.9); assert.equal(RL.lostWaves(g.st, 'ash'), 0); away(g, .2); assert.equal(RL.lostWaves(g.st, 'ash'), 5); away(g, 1000); assert.equal(RL.lostWaves(g.st, 'frost'), 0); });
+await test('a full refill takes the region time; the banner falls only at 30', () => { const g = front(); away(g, 200); assert.equal(RL.lostWaves(g.st, 'ash'), 25); assert.equal(RL.fallen(g.st, 'ash'), false); away(g, 40); assert.equal(RL.fallen(g.st, 'ash'), true); assert.equal(RL.nextArrival(g.st, 1), Infinity); });
+await test('tithe shrinks with each arrival', () => { const g = front(); const s0 = g.m.souls; void s0; assert.equal(RL.titheShare(g.st, 'ash'), 1); away(g, 80); assert.ok(Math.abs(RL.titheShare(g.st, 'ash') - 2 / 3) < 1e-9); away(g, 160); assert.equal(RL.titheShare(g.st, 'ash'), 0); });
+await test('a seal stops relief for 24h, and chaining adds another night', () => { const g = front(); away(g, 30); assert.ok(g.seal(1)); away(g, 24); assert.equal(RL.lostWaves(g.st, 'ash'), 0); away(g, 10.1); assert.equal(RL.lostWaves(g.st, 'ash'), 5); });
+await test('one free seal, recharging every 24h; bought seals are kept', () => { const g = front(); assert.equal(RL.sealsLeft(g.st), 1); assert.ok(g.seal(1)); assert.equal(g.seal(1), false); away(g, 24); assert.equal(RL.sealsLeft(g.st), 1); assert.ok(g.seal(1)); g.grantSeals(); assert.equal(RL.sealsLeft(g.st), 3); assert.ok(g.seal(1)); assert.equal(g.st.relief.bought, 2); });
+await test('the legion defends the region it stands in', () => { const g = front(); g.battle.advanceTo(1, 29); g.st.farming = true; away(g, 100); assert.equal(RL.lostWaves(g.st, 'ash'), 0); });
+await test('reclaim siege re-clears lost waves for a bounty and returns to the front', () => {
+  const g = front(); away(g, 80); assert.equal(RL.lostWaves(g.st, 'ash'), 10);
+  g.travel(1); assert.ok(g.st.reclaim); assert.equal(g.st.region, 1); assert.equal(g.st.wave, 21);
+  const gold = g.st.res.gold; let guard = 0;
+  while (g.st.reclaim && guard++ < 400) { g.battle.foes.forEach((f: any) => { f.hp = 0; f.state = 'dead'; }); g.battle.queue = []; g.battle.clearT = 9; g.battle.waveLogic(DT); }
+  assert.equal(g.st.reclaim, null); assert.equal(RL.lostWaves(g.st, 'ash'), 0); assert.equal(g.st.region, 2); assert.equal(g.st.wave, 5); assert.ok(g.st.res.gold > gold);
+});
+await test('a broken reclaim siege goes back to the front and keeps retaken waves', () => { const g = front(); away(g, 80); g.travel(1); g.battle.queue = []; g.battle.foes = []; g.battle.clearT = 9; g.battle.waveLogic(DT); assert.equal(RL.lostWaves(g.st, 'ash'), 9); g.battle.crypt.hp = 0; g.battle.waveLogic(DT); assert.equal(g.st.reclaim, null); assert.equal(g.st.region, 2); assert.equal(RL.lostWaves(g.st, 'ash'), 9); });
+await test('offline absence counts toward relief', () => { const g = front(); g.applyOffline(g.computeOffline(41 * 3600)); assert.equal(RL.lostWaves(g.st, 'ash'), 5); });
+await test('succession clears relief but keeps bought seals', () => { const g = front(); away(g, 80); g.grantSeals(); (g as any).rebirth(0, false); assert.deepEqual(g.st.relief.regions, {}); assert.equal(g.st.relief.bought, 3); assert.equal(g.st.reclaim, null); });
+
 console.log(`test: ${failed ? 'FAILED' : 'OK'} — ${n} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

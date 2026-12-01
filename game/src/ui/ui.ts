@@ -22,6 +22,7 @@ import { TALENT } from '../content/talents';
 import { pointsFree } from '../core/necro';
 import { CHALLENGE, CONTRACT, TIERS, challengeReward } from '../content/challenges';
 import { objText } from '../content/objectives';
+import { SEAL_PACK, RELIEF_STEP } from '../core/relief';
 
 
 export class UI {
@@ -122,7 +123,7 @@ export class UI {
   buildHud() {
     this.hud.innerHTML = `
       <div class="tl t"><div class="region"></div><div class="wave"><span class="big" id="wv">1</span><span class="mute">wave</span></div><div class="wbar"><i id="wp"></i></div>
-        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button><button class="chip on" id="ordb" data-a="orders" style="display:none"></button><button class="chip on" id="talbtn" data-a="talents" style="display:none"></button><button class="chip warn" id="chalb" data-a="chalquit" style="display:none">leave challenge</button></div></div>
+        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button><button class="chip on" id="ordb" data-a="orders" style="display:none"></button><button class="chip on" id="talbtn" data-a="talents" style="display:none"></button><button class="chip warn" id="chalb" data-a="chalquit" style="display:none">leave challenge</button><button class="chip warn" id="reclb" data-a="reclaimquit" style="display:none">back to the front</button></div></div>
       <div class="tr t"><div class="res" id="r-souls"></div><div class="rest"><div class="res mute" id="r-gold"></div><div class="res mute" id="r-corpses"></div><div class="res mute" id="r-bones"></div><div class="res mute" id="r-essence"></div></div>
         <div class="rate jade" id="rate"></div></div>
       <div id="boss" class="t"><div class="bh"><span class="amber" id="bn"></span><span id="bl"></span></div><div class="bar"><i id="bh"></i><b style="left:25%"></b><b style="left:50%"></b><b style="left:75%"></b></div><div class="sub mute" id="bt"></div></div>
@@ -142,10 +143,10 @@ export class UI {
     const set = (id: string, h: string) => { const e = document.getElementById(id); if (e && e.innerHTML !== h) e.innerHTML = h; };
     const chl = st.challenge, cdef = chl ? CHALLENGE[chl.id] : null;
     set('wv', chl ? `${chl.wave}/${cdef!.waves}` : String(st.wave));
-    const rg = this.hud.querySelector('.region') as HTMLElement; const rn = cdef ? `challenge · ${cdef.name} · ${TIERS[chl!.tier].name}` : reg.name + (st.wave > WAVES_PER_REGION ? ' · endless' : ''); if (rg.textContent !== rn) rg.textContent = rn;
+    const rg = this.hud.querySelector('.region') as HTMLElement; const rn = cdef ? `challenge · ${cdef.name} · ${TIERS[chl!.tier].name}` : st.reclaim ? `reclaim · ${reg.name}` : reg.name + (st.wave > WAVES_PER_REGION ? ' · endless' : ''); if (rg.textContent !== rn) rg.textContent = rn;
     const inR = ((st.wave - 1) % WAVES_PER_REGION) + 1;
     ($('#wp')).style.width = (cdef ? (chl!.wave - 1) / cdef.waves * 100 : st.wave > 30 ? 100 : inR / WAVES_PER_REGION * 100) + '%';
-    const cb = $('#chalb'); cb.style.display = chl ? '' : 'none';
+    const cb = $('#chalb'); cb.style.display = chl ? '' : 'none'; const rb = $('#reclb'); rb.style.display = st.reclaim ? '' : 'none';
     set('r-souls', `<span>${fmt(st.res.souls)}</span>${this.ico('soul')}`);
     set('r-gold', `<span>${fmt(st.res.gold)}</span>${this.ico('gold')}`);
     set('r-corpses', `<span>${fmt(st.res.corpses)}</span>${this.ico('corpse')}`);
@@ -277,6 +278,9 @@ export class UI {
         if (v === 'reminders' && s.reminders) native.notify.request();
         this.applySettings(); this.settings(); break; }
       case 'travel': g.travel(Number(v)); this.closeModal(); break;
+      case 'seal': if (g.seal(Number(v))) { audio.play('relic'); track('relief_seal', { region: REGIONS[Number(v)].id }); this.toast(`${REGIONS[Number(v)].name} is sealed for 24 hours`); W.worldMap(this, Number(v)); } else this.toast('no seals left. the free seal comes back every 24 hours.'); break;
+      case 'sealpack': this.buySeals(); break;
+      case 'reclaimquit': g.leaveReclaim(); this.toast('the legion marches back to the front.'); break;
       case 'orders': this.tab = 'codex'; this.setOpen(true); this.renderPane(true); break;
       case 'oclaim': { const r = g.claimObjective(v); if (r) { audio.play('relic'); this.toast('reward: ' + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_claim', { id: v }); } break; }
       case 'obonus': { const r = g.claimBonus(v === 'w'); if (r) { audio.play('victory'); this.toast(`${v === 'w' ? 'weekly' : 'daily'} set complete: ` + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_set', { kind: v === 'w' ? 'weekly' : 'daily' }); } break; }
@@ -347,6 +351,13 @@ export class UI {
     this.renderPane(true);
   }
   pendingIdx = 0;
+  /** the seal pack is a consumable: granted on each confirmed purchase (store stub until Play consumables are wired) */
+  async buySeals() {
+    track('purchase_start', { product_id: SEAL_PACK.sku }); const r = await providers.billing.purchase(SEAL_PACK.sku);
+    track('purchase_result', { product_id: SEAL_PACK.sku, result: r });
+    if (r === 'ok') { this.g.grantSeals(); track('purchase_granted', { product_id: SEAL_PACK.sku }); audio.play('victory'); this.toast(`${SEAL_PACK.seals} seals added`); if ((this as any).mapSel !== undefined && document.querySelector('.wmv')) W.worldMap(this, (this as any).mapSel); else this.renderPane(true); }
+    else if (r === 'unavailable') this.modalCard(`<h2>store not connected</h2><div class="mute">the seal pack goes through google play billing, which connects when the game is listed on google play. nothing was charged.</div><div class="btns"><button class="cta ok" data-a="close"><span class="l">ok</span></button></div>`);
+  }
   async purchase(id: string) {
     const p = PRODUCTS.find(x => x.id === id)!; track('purchase_start', { product_id: p.sku }); const r = await providers.billing.purchase(p.sku);
     track('purchase_result', { product_id: p.sku, result: r });
@@ -434,6 +445,7 @@ export class UI {
     if (k === 'research') { this.toast(`research complete: ${RESEARCH.find(r => r.id === d)!.name}`); audio.play('relic'); }
     if (k === 'objdone') { this.toast(`order complete: ${objText(d, this.g.st.obj.daily.concat(this.g.st.obj.weekly).find(s => s.id === d)?.target ?? 0)}`); audio.play('relic'); track('objective_complete', { id: d }); }
     if (k === 'levelup') { this.banner(`the necromancer reaches level ${d}`, 'jade'); this.toast('a talent point to spend: legion tab, talents'); audio.play('victory'); track('necro_level', { level: Number(d) }); }
+    if (k === 'relief') { const r = REGIONS[d.i]; this.toast(d.fell ? `the crown has retaken all of ${r.name}. your banner fell.` : `a relief army retook ${d.waves} waves of ${r.name}. its tithe shrinks.`); audio.play('retreat'); track('relief_arrival', { region: r.id, waves: d.waves, fell: d.fell }); }
     if (k === 'expready') this.toast(`${EXP[d].name}: the party has returned`);
     if (k === 'change' && this.open) this.renderPane();
   }
@@ -446,6 +458,9 @@ export class UI {
       else if (e.t === 'relic') this.relicFound(e.s!);
       else if (e.t === 'chalwon') { const r = challengeReward(this.g.st.prestige.best, e.v!); audio.play('victory'); this.banner(`${CHALLENGE[e.s!].name} · ${TIERS[e.v!].name} won`, 'amber'); this.toast(`challenge won: ${fmt(r.shards)} shards, ${fmt(r.essence)} essence, ${fmt(r.xp)} experience`); track('challenge_won', { id: e.s!, tier: e.v! }); }
       else if (e.t === 'chalfail') { audio.play('retreat'); this.toast(`${CHALLENGE[e.s!].name}: the legion broke. back to the campaign.`); track('challenge_failed', { id: e.s! }); }
+      else if (e.t === 'reclaimed') { audio.play('victory'); this.banner(`${REGIONS[e.v!].name} is yours again`, 'amber'); track('relief_reclaimed', { region: REGIONS[e.v!].id }); }
+      else if (e.t === 'reclaimfail') { audio.play('retreat'); this.toast(`${e.s}. the legion falls back to the front. waves you retook stay yours.`); }
+      else if (e.t === 'bounty' && e.v) this.toast(`wave retaken · bounty +${fmt(e.v)} gold, +${fmt(e.r ?? 0)} souls`);
       else if (e.t === 'retreat') { this.toast(`${e.s}. the legion falls back to farm wave ${this.g.st.wave}.`); audio.play('retreat'); }
       else if (e.t === 'hit' && e.side === 1) audio.play(Math.random() < .5 ? 'hit' : 'bone');
       else if (e.t === 'fdeath') audio.play('soul');

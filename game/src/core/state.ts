@@ -1,3 +1,4 @@
+import { newRelief, type ReliefState } from './relief';
 import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
 export const SAVE_VERSION = 7;
@@ -30,6 +31,10 @@ export interface GameState {
   /** conquest. held: regions conquered this reign (reset by succession: the villagers take them back).
    *  record: region → last reign it was held (kept: faded banners on the map). crypts: eternal crypt levels (kept). */
   realm: { held: Record<string, boolean>; record: Record<string, number>; crypts: Record<string, number> };
+  /** relief armies retaking held regions, and the necromancer's seals (core/relief.ts). Regions reset with the realm. */
+  relief: ReliefState;
+  /** a reclaim siege in progress: re-clearing the lost waves of a region; back = where the front stood */
+  reclaim: { region: number; back: { region: number; wave: number; farming: boolean } } | null;
   /** counters that only grow (objectives read them); kept through succession */
   tally: Record<string, number>;
   /** daily orders and weekly decrees; kept through succession */
@@ -73,7 +78,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     codex: { kills: {}, bosses: {} },
     stats: { kills: 0, play: 0, spells: 0, raised: 0, deaths: 0, retreats: 0 },
     ads: { day: '', used: {} }, surgeUntil: 0,
-    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, necro: { xp: 0, talents: {}, seen: 1 }, challenge: null, chal: { week: '', done: {} }, contract: '', dominion: { count: 0, shards: 0, earned: 0, doctrine: '', ranks: {}, edicts: {} }, eternal: { count: 0, crowns: 0 }, cosmetic: { crypt: 'default', vfx: 'jade' },
+    ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, relief: newRelief(), reclaim: null, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, necro: { xp: 0, talents: {}, seen: 1 }, challenge: null, chal: { week: '', done: {} }, contract: '', dominion: { count: 0, shards: 0, earned: 0, doctrine: '', ranks: {}, edicts: {} }, eternal: { count: 0, crowns: 0 }, cosmetic: { crypt: 'default', vfx: 'jade' },
     settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
     daily: { day: '', claimed: false, streak: 0 },

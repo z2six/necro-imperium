@@ -3,6 +3,7 @@ import { Game, OfflineReport } from '../core/game';
 import { GameState } from '../core/state';
 import { Scene } from '../render/scene';
 import { Assets } from '../render/assets';
+import { SEAL_PACK } from '../core/relief';
 import { UNITS, UNIT, STRUCTS, STRUCT, RESEARCH, RELICS, RELIC, SLOTS, EXPEDITIONS, EXP, SIGILS, SPELLS, PRODUCTS, REGIONS, ENEMIES, BOSSES, ENEMY,
   RARITY_COLOR, Cost, Res, SpellId, Slot, WAVES_PER_REGION, AdPlacement } from '../core/content';
 import { lvlCost, summonCost, structCost, canAfford, unitStats, unitCap, usedCap, awayCount, sigilsForSuccession, sigilNodeCost, relicValue, gwOf } from '../core/mods';
@@ -260,6 +261,9 @@ export function paneShop(ui: UI) {
         <div class="side">${owned ? (p.kind === 'cosmetic' ? `<button class="cta sm ok" data-a="cosmetic:${p.id}"><span>${(st.cosmetic.crypt === p.id || st.cosmetic.vfx === p.id) ? 'using' : 'use'}</span></button>` : '<div class="cta sm"><span class="jade">owned</span></div>') :
         `<button class="cta ${price ? 'ok' : ''}" data-a="buy:${p.id}"><span class="l">${price ?? p.price}</span>${price ? '' : '<span class="c mute">not yet</span>'}</button>`}</div></div>`;
     }
+    { const price = bill.price(SEAL_PACK.sku);
+      h += `<div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico('crown')}</div><div class="mid"><span class="nm">${SEAL_PACK.name}</span><span class="mute">${SEAL_PACK.seals} necromancer's seals. each stops a relief army at one region for 24 hours. you have ${st.relief.bought} kept${st.relief.free >= 1 ? ' and your free seal' : ''}.</span><span class="ds">the free seal comes back every 24 hours and covers a normal night</span></div>
+        <div class="side"><button class="cta ${price ? 'ok' : ''}" data-a="sealpack"><span class="l">${price ?? SEAL_PACK.price}</span>${price ? '' : '<span class="c mute">not yet</span>'}</button></div></div>`; }
     if (bill.available()) h += `<div class="btns"><button class="cta sm" data-a="restore"><span>restore purchases</span></button></div>`;
     return h + `<div class="note">no forced ads, no energy, no paid random loot. rewarded videos are optional; patronage claims them without a video. billing: ${bill.name}. ads: ${providers.ads.name}.</div>`;
 }

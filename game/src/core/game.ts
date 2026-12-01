@@ -1,7 +1,8 @@
 import { GameState, newGame } from './state';
-import { UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH, parseGift, CRYPT_MAX, cryptCost } from './content';
+import { REGIONS, UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH, parseGift, CRYPT_MAX, cryptCost } from './content';
 import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats, eternalUnlocked } from './mods';
 import { Battle, grantRandomRelic, tally } from './battle';
+import { reliefTick, useSeal, SEAL_PACK, lostWaves, newRelief } from './relief';
 import { DAILY, WEEKLY, DAILY_COUNT, WEEKLY_COUNT, pickObjectives, objReward } from '../content/objectives';
 import type { ObjState } from './state';
 import { live } from './live';
@@ -58,7 +59,7 @@ export class Game {
         this.recompute();
       }
     }
-    this.objT += dt; if (this.objT >= 1) { this.objT = 0; this.checkObjectives(); this.checkLevel(); }
+    this.objT += dt; if (this.objT >= 1) { this.objT = 0; this.checkObjectives(); this.checkLevel(); this.relief(); }
     for (const e of st.exps) if (e.end <= st.clock && !(e as any).ready) { (e as any).ready = true; this.notify('expready', e.id); }
     if (st.surgeUntil > 0 && st.surgeUntil <= st.clock && st.surgeUntil > st.clock - dt) this.recompute();
   }
@@ -107,8 +108,27 @@ export class Game {
     st.clock += rep.elapsed;
     for (const a of st.research.active) a.left -= rep.elapsed * researchSpeed(a.id, this.m.research);
     this.economy(0);
+    this.relief();
     this.recompute();
   }
+  /** relief armies march on the game clock; arrivals shrink tithes (see core/relief.ts) */
+  relief() {
+    const arr = reliefTick(this.st); if (!arr.length) return arr;
+    for (const a of arr) { tally(this.st, 'relief', a.waves); this.notify('relief', a); }
+    this.recompute(); return arr;
+  }
+  seal(i: number) { const ok = useSeal(this.st, i); if (ok) { this.notify('seal', i); this.notify('change'); } return ok; }
+  /** the seal pack: consumable, granted per confirmed purchase */
+  grantSeals(n = SEAL_PACK.seals) { this.st.relief.bought += n; this.notify('change'); }
+  /** march to a region whose lost waves the crown holds: a reclaim siege from the lowest lost wave */
+  startReclaim(i: number) {
+    const st = this.st, r = REGIONS[i], lost = r ? lostWaves(st, r.id) : 0;
+    if (!r || !lost || st.challenge || i > st.regionUnlocked) return false;
+    if (st.reclaim) this.battle.leaveReclaim();
+    st.reclaim = { region: i, back: { region: st.region, wave: st.wave, farming: st.farming } };
+    st.farming = false; this.battle.resetCrypt(); this.battle.advanceTo(i, WAVES_PER_REGION - lost + 1); this.battle.syncArmy(); this.notify('change'); return true;
+  }
+  leaveReclaim() { if (!this.st.reclaim) return; this.battle.leaveReclaim(); this.notify('change'); }
 
   // ---------------------------------------------------------------- unlock rules
   unitUnlocked(id: string) { return this.st.maxGw >= UNIT[id].unlockGw || this.st.units[id].n > 0; }
@@ -247,6 +267,7 @@ export class Game {
   /** a new reign. Succession keeps the sigil tree; Dominion ascension seals it too (sigils, nodes, earned) */
   private rebirth(gain: number, ascend: boolean) {
     if (this.st.challenge) this.battle.leaveChallenge();
+    if (this.st.reclaim) this.battle.leaveReclaim();
     const st = this.st;
     const keepResearch: Record<string, boolean> = {};
     for (const r of RESEARCH) if (r.permanent && st.research.done[r.id]) keepResearch[r.id] = true;
@@ -254,7 +275,7 @@ export class Game {
     const fresh = newGame(st.created, {
       prestige: { count: st.prestige.count + 1, nodes: ascend ? {} : st.prestige.nodes, earned: ascend ? 0 : st.prestige.earned + gain, best: st.prestige.best },
       relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts,
-      realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, necro: st.necro, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
+      realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, relief: { ...newRelief(), free: st.relief.free, freeAt: st.relief.freeAt, bought: st.relief.bought }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, necro: st.necro, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
       dominion: st.dominion, eternal: st.eternal, chal: st.chal,
       settings: st.settings, tut: st.tut,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
@@ -322,6 +343,9 @@ export class Game {
   advance() { if (this.st.challenge) return; this.st.farming = false; this.st.wave++; this.battle.advanceTo(this.st.region, this.st.wave); this.notify('change'); }
   travel(region: number) {
     if (region > this.st.regionUnlocked || this.st.challenge) return;
+    const rc = this.st.reclaim;
+    if (rc) { const back = rc.back.region; this.battle.leaveReclaim(); if (region === back) { this.notify('change'); return; } }
+    if (lostWaves(this.st, REGIONS[region].id) > 0) { this.startReclaim(region); return; }
     this.st.farming = region < this.st.regionUnlocked;
     this.battle.advanceTo(region, region < this.st.regionUnlocked ? WAVES_PER_REGION - 1 : 1); this.notify('change');
   }
@@ -360,7 +384,7 @@ export class Game {
   challengeBoard() { const c = this.st.chal, w = this.week(); if (c.week !== w) { c.week = w; c.done = {}; } return weekChallenges(w + this.st.created); }
   startChallenge(id: string, tier: number) {
     const st = this.st, d = CHALLENGE[id];
-    if (!d || st.challenge || !this.challengesOpen() || !this.challengeBoard().includes(id) || tier < 0 || tier > 2) return false;
+    if (!d || st.challenge || st.reclaim || !this.challengesOpen() || !this.challengeBoard().includes(id) || tier < 0 || tier > 2) return false;
     if ((st.chal.done[id] ?? 0) < tier) return false;          // win the tier below first
     st.challenge = { id, tier, wave: 1, gw: challengeGw(st.prestige.best, tier), back: { region: st.region, wave: st.wave, farming: st.farming } };
     this.battle.resetCrypt(); this.battle.advanceTo(d.region, 1); this.battle.syncArmy(); this.notify('change'); return true;

@@ -1,6 +1,7 @@
 // DEV ONLY developer menu. Loaded exclusively via `if (__DEV_TOOLS__) import('./dev/dev')` in main.ts.
 // In production builds __DEV_TOOLS__ is the literal `false`, Rollup drops the import, and this chunk is never emitted.
 // scripts/verify-prod.mjs fails the production build if any of these markers leak into dist-prod.
+import { reliefTargets, reliefGap, lostWaves, nextArrival } from '../core/relief';
 import { Game, DT } from '../core/game';
 import { UI } from '../ui/ui';
 import { Scene } from '../render/scene';
@@ -124,6 +125,8 @@ export function install(c: Ctx) {
       <p class="mute">shows every undead unit in its A, B or C design. A is the base unit; B and C are the future upgrade variants. look only, no stats change.</p>
       <h4>rim light</h4>${['current', 'soft', 'tinted', 'outer edge', 'glow only'].map((n, i) => B('rim:' + i, n + (i === 4 ? ' (default)' : ''), ui.scene.rimStyle === i)).join('')}
       <p class="mute">edge light from the key light and nearby fires. glow only shows on medium and high quality (it lives in the bloom layer).</p>
+      <h4>relief armies</h4>${B('relief:now', 'arrival now (all held)')}${B('relief:away', 'away 24h (offline)')}${B('relief:free', 'refill free seal')}${B('relief:pack', '+3 seals')}${B('relief:clear', 'clear lost waves')}
+      <p class="mute">${reliefTargets(g.st).map(({ r, i }) => `${r.name}: ${lostWaves(g.st, r.id)}/30 lost, next ${Math.round(nextArrival(g.st, i) / 360) / 10}h`).join(' · ') || 'no held region can be retaken yet (conquer the ashen hamlet).'}</p>
       <h4>glimpse (preview)</h4>${B('glimpse:peek', 'peek now')}${B('glimpse:startle', 'startle + keepsake')}${B('glimpse:idle', 'clear')}
       <p class="mute">plays the innkeeper at the frostgrave inn door. the real click and zoom come later.</p>
       <h4>autoplay</h4>${B('bot', autoBot ? 'bot on' : 'bot off', autoBot)}<p class="mute">greedy bot that spends resources every 2s. useful with 100x to soak-test.</p>`;
@@ -187,6 +190,15 @@ export function install(c: Ctx) {
       case 'bot': autoBot = !autoBot; log('bot ' + autoBot); break;
       case 'glimpse': for (const r of ui.scene.fxRun.values()) { r.g.mode = v as any; r.g.t = 0; r.g.next = 40 + Math.random() * 50; } if (v === 'startle') setTimeout(() => { for (const r of ui.scene.fxRun.values()) if (r.g.mode === 'startle') r.g.mode = 'done'; }, 2400); close(); return;
       case 'rim': ui.scene.rimStyle = Number(v); log('rim style ' + v); break;
+      case 'relief': {
+        const R = g.st.relief;
+        if (v === 'now') { for (const { r, i } of reliefTargets(g.st)) { const e = R.regions[r.id] ??= { lost: 0, prog: 0, sealFrom: 0, sealTo: 0 }; e.prog = reliefGap(i); e.sealTo = Math.min(e.sealTo, g.st.clock); } R.t = g.st.clock; g.st.clock += .001; g.relief(); }
+        else if (v === 'away') { const rep = g.computeOffline(86400); g.applyOffline(rep); }
+        else if (v === 'free') { R.free = 1; R.freeAt = 0; }
+        else if (v === 'pack') g.grantSeals(3);
+        else if (v === 'clear') { for (const k of Object.keys(R.regions)) R.regions[k].lost = 0; g.recompute(); }
+        log('relief ' + v); break;
+      }
       case 'form': ui.scene.formIdx = Number(v); log('unit looks ' + 'ABC'[Number(v)]); break;
       case 'fresh': { const s = newGame(); loadState(s, 'fresh'); const s2 = g.st; s2.tut.done = false; s2.tut.step = 0; break; }
       case 'prof': { const p = (PROFILES as any[]).find(x => x.id === v); if (p) loadState(p.state, p.name); break; }

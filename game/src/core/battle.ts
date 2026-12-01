@@ -6,6 +6,8 @@ import { Rng } from './rng';
 import { gainXp } from './necro';
 import { XP } from '../content/talents';
 import { CHALLENGE, CONTRACT, challengeReward, MutId } from '../content/challenges';
+/** bounty per re-cleared wave, in units of the wave reward (gold and souls each) */
+export const RECLAIM_BOUNTY = 25;
 /** objective counters (content/objectives.ts) */
 export const tally = (st: GameState, k: string, n = 1) => { st.tally[k] = (st.tally[k] ?? 0) + n; };
 
@@ -543,6 +545,7 @@ export class Battle {
       this.acc.waves++; tally(st, 'wave'); gainXp(st, XP.wave(gw));
       this.emit({ t: 'clear', v: st.wave });
       const bonus = 6 * rewardMult(gw) * this.m.gold; st.res.gold += bonus; this.acc.gold += bonus;
+      if (st.reclaim) { this.reclaimWaveWon(gw); return; }
       if (!st.farming) {
         if (st.wave === WAVES_PER_REGION) this.conquer(st.region);
         if (st.wave === WAVES_PER_REGION && st.region < REGIONS.length - 1) {
@@ -555,6 +558,23 @@ export class Battle {
       else this.crypt.hp = Math.min(this.crypt.max, this.crypt.hp + this.crypt.max * .25);
       this.startWave();
     }
+  }
+  /** reclaim siege: each lost wave re-cleared pays a bounty; the last one wins the region back and the legion returns to the front */
+  reclaimWaveWon(gw: number) {
+    const st = this.st, rc = st.reclaim!, r = REGIONS[rc.region], e = st.relief.regions[r.id];
+    const k = RECLAIM_BOUNTY * rewardMult(gw), gold = k * this.m.gold, souls = k * this.m.souls;
+    st.res.gold += gold; st.res.souls += souls; this.acc.gold += gold; this.acc.souls += souls; tally(st, 'reclaim');
+    if (e) e.lost = Math.max(0, Math.min(e.lost, WAVES_PER_REGION - st.wave));   // this wave and everything above it is yours again
+    this.emit({ t: 'bounty', v: Math.round(gold), r: Math.round(souls) });
+    this.crypt.hp = Math.min(this.crypt.max, this.crypt.hp + this.crypt.max * .25);
+    if (!e || e.lost <= 0) { this.conquered = true; this.emit({ t: 'reclaimed', v: rc.region }); this.leaveReclaim(); return; }
+    st.wave = WAVES_PER_REGION - e.lost + 1; this.startWave();
+  }
+  /** back to the front (after a won or broken reclaim siege, or when marching away) */
+  leaveReclaim() {
+    const st = this.st, rc = st.reclaim; if (!rc) return;
+    st.reclaim = null; this.resetCrypt();
+    this.advanceTo(rc.back.region, rc.back.wave); st.farming = rc.back.farming; this.syncArmy();
   }
   /** a challenge wave fell: next wave, or the prize and back to the campaign */
   challengeWaveWon() {
@@ -577,6 +597,7 @@ export class Battle {
   retreat(why: string) {
     const st = this.st;
     if (st.challenge) { const id = st.challenge.id; for (const f of this.foes) { f.state = 'dead'; f.deadT = .5; } this.emit({ t: 'chalfail', s: id }); this.leaveChallenge(); return; }
+    if (st.reclaim) { const i = st.reclaim.region; st.stats.retreats++; for (const f of this.foes) { f.state = 'dead'; f.deadT = .5; } this.emit({ t: 'reclaimfail', v: i, s: why }); this.leaveReclaim(); return; }
     st.stats.retreats++;
     for (const f of this.foes) { f.state = 'dead'; f.deadT = .5; }
     this.foes = []; this.projs = this.projs.filter(p => p.side === 0); this.queue = [];
