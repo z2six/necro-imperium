@@ -18,22 +18,23 @@ PI = math.pi
 
 # ------------------------------------------------------------ Torch Farmer (A: torch thrust forward, sickle raised behind)
 def farmer_a():
-    """shoves the torch at the dead's face to make room, rears back with the sickle and hooks it over the top and down
-    into them with a step; the torch flame streams back on the lunge. Drops both and falls on his face"""
+    """pulls the torch in and rears back with the sickle, then lunges with a step: the torch thrust at the dead's face,
+    its flame streaming back, as the sickle hooks over the top and down into them; holds, then backs off. The flame
+    stays alive through it (ft_rate). Drops both and falls on his face"""
     a0n, a0f = -0.75, -2.1; HF = (19, 13.5)
     tip = add(add(HF, _dir(a0f, 4.5)), _dir(a0f + 1.2, 3.6))          # the sickle's hooked point
     return Unit('farmer_a', D.farmer_a, dict(n=a0n, f=a0f), weapon='hand_f', pivot='sh_f', tip=tip, hit=3, smear_w=5,
-                stride=8.5, arm_swing=(0.6, 0.5), walk_flame_lean=-0.4,
+                stride=8.5, arm_swing=(0.6, 0.5), walk_flame_lean=-0.4, ft_rate=0.25,
                 fall_set=let_go(dict(n=[((32, 44.5), 0.6), ((36, 47.4), 1.25)], f=[((24, 46.5), -0.4), ((25, 47.6), -0.15)]),
                                 fire=[1, 1, 1, 0.9, 0.7, 0.45, 0.2, 0.0]),
                 attack=[
-                    dict(root=(-1, 0.6), lean=-0.06, head=(-0.3, 0), hn=(10, 6), wa=-0.55, hf=(-5.5, -8.2), wa_f=-2.5, flame_lean=-0.2),
-                    dict(root=(-2, 1.4), lean=-0.16, head=(-0.6, 0.2), hn=(8, 7.5), wa=-0.45, hf=(-6.4, -7.4), wa_f=-2.95, flame_lean=0.2),
-                    dict(root=(-2.3, 1.8), lean=-0.19, head=(-0.7, 0.4), hn=(7.5, 8), wa=-0.42, hf=(-6.8, -7.0), wa_f=-3.1, flame_lean=0.3),
-                    dict(root=(5, 2.2), lean=0.32, head=(0.6, 0.4), hn=(9, 8.5), wa=-0.5, hf=(9.6, 2), wa_f=0.3, foot=(6, 0), smear='arc', flame_lean=-1.0),
-                    dict(root=(5.4, 2.6), lean=0.35, head=(0.4, 0.6), hn=(8.5, 9), wa=-0.45, hf=(8.8, 4.2), wa_f=0.8, foot=(6, 0), fade='arc', flame_lean=-0.6),
-                    dict(root=(5, 2.6), lean=0.34, head=(0.4, 0.6), hn=(8.5, 9), wa=-0.45, hf=(8.8, 4.2), wa_f=0.85, foot=(6, 0), flame_lean=-0.2),
-                    dict(root=(2.5, 1.2), lean=0.14, head=(0.2, 0.3), hn=(9, 8), wa=-0.55, hf=(2, 5), wa_f=1.6, foot=(3, -1), flame_lean=0.2),
+                    dict(root=(-1, 0.6), lean=-0.06, head=(-0.3, 0), hn=(9, 7), wa=-0.6, hf=(-5.5, -8.2), wa_f=-2.5, flame_lean=-0.2),
+                    dict(root=(-2, 1.4), lean=-0.16, head=(-0.6, 0.2), hn=(7, 8), wa=-0.4, hf=(-6.4, -7.4), wa_f=-2.95, flame_lean=0.2),
+                    dict(root=(-2.3, 1.8), lean=-0.19, head=(-0.7, 0.4), hn=(6.5, 8.5), wa=-0.35, hf=(-6.8, -7.0), wa_f=-3.1, flame_lean=0.3),
+                    dict(root=(5, 2.2), lean=0.32, head=(0.6, 0.4), hn=(13.5, 5), wa=-0.25, hf=(9.6, 2), wa_f=0.3, foot=(6, 0), smear='arc', flame_lean=-1.1),
+                    dict(root=(5.4, 2.6), lean=0.35, head=(0.4, 0.6), hn=(13.2, 5.4), wa=-0.3, hf=(8.8, 4.2), wa_f=0.8, foot=(6, 0), fade='arc', flame_lean=-0.7),
+                    dict(root=(5, 2.6), lean=0.34, head=(0.4, 0.6), hn=(12.6, 6), wa=-0.4, hf=(8.8, 4.2), wa_f=0.85, foot=(6, 0), flame_lean=-0.3),
+                    dict(root=(2.5, 1.2), lean=0.14, head=(0.2, 0.3), hn=(10.5, 6.8), wa=-0.55, hf=(2, 5), wa_f=1.6, foot=(3, -1), flame_lean=0.2),
                     dict(root=(0.8, 0.3), lean=0.04, hn=(9.5, 7), wa=-0.65, hf=(-4, -7), wa_f=-2.3, foot=(1, 0), flame_lean=0.1),
                     dict(root=(0, 0), wa=a0n, wa_f=a0f)])
 
@@ -47,7 +48,8 @@ def vguard_b():
     a0n = 1.75; HN = (21.5, 37.5); tip = add(HN, _dir(a0n, 8.5))
     return Unit('vguard_b', D.vguard_b, dict(n=a0n, f=0.0), tip=tip, hit=3, smear_w=5, stride=7.5, bob=0.9, walk_lean=0.03,
                 arm_swing=(1.4, 0.4), idle_wob=0.05,
-                fall_set=let_go(dict(n=[((30, 44.5), -1.2), ((33, 46.6), -1.75)], f=[((31, 42.5), 0.4), ((32, 45.0), 0.9)])),
+                fall_set=let_go(dict(n=[((30, 44.5), -1.2), ((33, 46.6), -1.75)], f=[((31, 42.5), 0.4), ((32, 45.0), 0.9)]),
+                                opts=[{}, {}, {}, dict(skirt_k=0.6), dict(skirt_k=0.35)]),     # the tunic's skirt lies along his thighs, never a cushion under him
                 attack=[
                     dict(root=(-0.5, 0.5), lean=-0.05, head=(-0.2, 0), hn=(-3, 16.5), wa=2.35, hf=(8.6, 7.8)),
                     dict(root=(-1.5, 1.2), lean=-0.14, head=(-0.5, 0.2), hn=(-6, -12.5), wa=-2.35, hf=(9.6, 6.2)),
@@ -61,31 +63,36 @@ def vguard_b():
 
 
 # ------------------------------------------------------------ Archer Scout (A: crouched, loosing on the run)
+SCOUT_CHEEK = (23.0, 14.8)                # rev1: she draws to her cheek (the still over-draws past her ear)
+
+
 def _scout_hand(P):
-    """the near hand on the string, wherever the string is drawn to (opts pull: 0 at rest .. 1 full draw, the still)"""
-    return D.scout_string(P.get('opts', {}).get('pull', 1.0))
+    """the near hand on the string, wherever the string is drawn to (opts pull: 0 at rest, nocked .. 1 full draw)"""
+    return D.scout_string(P.get('opts', {}).get('pull', 0.0), SCOUT_CHEEK)
 
 
 def scout_a():
-    """at full draw, steadies, looses: the string snaps forward and the drawing hand flies back past the ear; reaches
-    down to the quiver at the hip, draws a new arrow, nocks it and draws to the ear again. Drops the bow and falls"""
+    """walks and waits with an arrow nocked and the string at rest (rev1: never drawn while she is not shooting). Raises
+    the bow and draws to the cheek, holds, looses: the string snaps forward and the drawing hand flies back; reaches down
+    to the quiver at her hip, draws a new arrow and nocks it. The string and the arrow are in front of her. Drops the
+    bow and falls"""
     TIP = (36.0, 16.8); dr = lambda k, **o: dict(pull=k, arrow=True, **o)
-    return Unit('scout_a', D.scout_a, dict(f=0.0), follow=('ha_n', 'hand_f', _scout_hand), hit=2, ranged=True, projectile='scout_arrow',
+    return Unit('scout_a', D.scout_a, dict(f=0.0), follow=('ha_n', 'hand_f', _scout_hand), hit=4, ranged=True, projectile='scout_arrow',
                 emit=emit_at('hand_f', TIP), stride=9.0, walk_lean=0.06, idle_wob_f=0.015, drape=0.45, arm_swing=(0.2, 0.3), bob=1.0,
-                opts=dict(arrow=True),
-                fall_set=let_go(dict(f=[((34, 40.5), 0.5), ((35, 43.0), 1.3)]), opts=[dict(arrow=False), dict(arrow=False, pull=0.0)]),
+                arm_len=dict(n=(7.4, 7.0)), opts=dict(arrow=True, pull=0.0, draw_to=SCOUT_CHEEK), rest=dict(hand_f=(0, 1.5), wa_f=0.1, opts=dict(arrow=True, pull=0.0)),
+                walk_hand_f=(0, 1.5), walk_wa_f=0.1,
+                fall_set=let_go(dict(f=[((34, 40.5), 0.5), ((35, 43.0), 1.3)]), opts=[dict(arrow=False, pull=0.0)]),
                 attack=[
-                    dict(root=(0, 0.2), lean=0.0, head=(0, 0.1), wa_f=0.0, opts=dr(1.0)),
-                    dict(root=(-0.3, 0.3), lean=-0.02, head=(-0.1, 0.2), wa_f=-0.01, opts=dr(1.06)),
-                    dict(root=(-0.8, 0.2), lean=-0.05, head=(-0.3, 0), wa_f=-0.07, free=True, hn=(-6.6, 1.2), opts=dict(pull=-0.06, arrow=False)),
-                    dict(root=(-0.5, 0.3), lean=-0.03, head=(-0.2, 0.1), wa_f=-0.03, free=True, hn=(-6.0, 2.6), opts=dict(pull=0.0, arrow=False)),
-                    dict(root=(-0.2, 0.6), lean=0.02, head=(-0.3, 0.3), wa_f=0.02, free=True, hn=(-4.6, 10.0), el_n_rel=(-5.0, 5.0), opts=dict(pull=0.0, arrow=False)),
-                    dict(root=(0, 0.5), lean=0.03, head=(-0.1, 0.2), wa_f=0.02, free=True, hn=(-2.6, 5.4), opts=dict(pull=0.0, arrow=False, hand_arrow=True)),
-                    dict(root=(0.2, 0.3), lean=0.02, head=(0.1, 0.1), wa_f=0.01, free=True, hn=(10.6, -1.0), el_n_rel=(5.5, 3.5), opts=dict(pull=0.0, arrow=False, hand_arrow=True)),
-                    dict(root=(0.2, 0.2), lean=0.01, wa_f=0.0, el_n_rel=(6.5, 3.0), opts=dr(0.0)),
-                    dict(root=(0.1, 0.2), lean=0.0, wa_f=0.0, opts=dr(0.5)),
-                    dict(root=(0, 0), wa_f=0.0, opts=dr(1.0))])
-
+                    dict(root=(0, 0.2), lean=0.0, head=(0, 0.1), hf_off=(0, 1.5), wa_f=0.1, opts=dr(0.0)),
+                    dict(root=(-0.2, 0.2), lean=-0.01, head=(-0.1, 0.1), hf_off=(0, 0.5), wa_f=0.03, opts=dr(0.4)),
+                    dict(root=(-0.4, 0.3), lean=-0.02, head=(-0.2, 0.2), wa_f=0.0, opts=dr(0.85)),
+                    dict(root=(-0.5, 0.3), lean=-0.03, head=(-0.2, 0.2), wa_f=-0.01, opts=dr(1.04)),
+                    dict(root=(-0.9, 0.2), lean=-0.06, head=(-0.3, 0), wa_f=-0.07, free=True, hn=(-6.0, -1.0), opts=dict(pull=-0.06, arrow=False)),
+                    dict(root=(-0.6, 0.3), lean=-0.03, head=(-0.2, 0.1), wa_f=-0.03, free=True, hn=(-6.5, 1.5), opts=dict(pull=0.0, arrow=False)),
+                    dict(root=(-0.2, 0.6), lean=0.02, head=(-0.3, 0.3), wa_f=0.04, free=True, hn=(-4.6, 10.0), hf_off=(0, 1.0), opts=dict(pull=0.0, arrow=False)),
+                    dict(root=(0, 0.5), lean=0.03, head=(-0.1, 0.2), wa_f=0.06, free=True, hn=(-1.0, 6.0), hf_off=(0, 1.5), opts=dict(pull=0.0, arrow=False, hand_arrow=True)),
+                    dict(root=(0.2, 0.3), lean=0.02, head=(0.1, 0.1), wa_f=0.08, free=True, hn=(10.0, 1.0), hf_off=(0, 1.5), opts=dict(pull=0.0, arrow=False, hand_arrow=True)),
+                    dict(root=(0, 0), hf_off=(0, 1.5), wa_f=0.1, opts=dr(0.0))])
 
 
 # ------------------------------------------------------------ Plague Hunter (B: the pike with a cage of burning coals)
@@ -137,9 +144,9 @@ def pacolyte_b():
                     dict(root=(-0.5, 0.6), lean=-0.08, head=(-0.2, 0), hn=(4, -2), wa=-1.9, hf=(4.0, 12.6)),
                     dict(root=(-1.5, 1.2), lean=-0.16, head=(-0.5, 0.2), hn=(-3.5, -3.5), wa=-2.45, hf=(4.0, 12.6)),
                     dict(root=(-1.8, 1.5), lean=-0.19, head=(-0.6, 0.4), hn=(-4.2, -2.8), wa=-2.75, hf=(4.0, 12.6)),
-                    dict(root=(4, 2), lean=0.3, head=(0.5, 0.3), hn=(14, 8), wa=0.5, foot=(5, 0), smear='sweep'),
-                    dict(root=(4.4, 2.4), lean=0.33, head=(0.4, 0.6), hn=(13, 10.5), wa=0.9, foot=(5, 0), fade='sweep'),
-                    dict(root=(4.2, 2.4), lean=0.32, head=(0.4, 0.6), hn=(13, 10.5), wa=0.92, foot=(5, 0)),
+                    dict(root=(4, 2), lean=0.3, head=(0.5, 0.3), hn=(13.4, 7.2), wa=0.5, foot=(5, 0), smear='sweep'),
+                    dict(root=(4.4, 2.4), lean=0.33, head=(0.4, 0.6), hn=(12, 9.2), wa=0.9, foot=(5, 0), fade='sweep'),
+                    dict(root=(4.2, 2.4), lean=0.32, head=(0.4, 0.6), hn=(12, 9.2), wa=0.92, foot=(5, 0)),
                     dict(root=(1.5, 0.7), lean=0.1, head=(0.2, 0.2), hn=(10, 8.5), wa=-0.35, foot=(2, -0.5)),
                     dict(root=(0, 0), wa=a0)],
                 heal=[
@@ -242,23 +249,30 @@ def _lantern_heal_fx(u, P, A, B, F, i):
 
 
 def lantern_b():
-    """raises the great lantern; its light gathers, and he thrusts it at the dead so that a ball of purifying flame
-    flies from it. The heal: lifts it high over his head; the light bursts and falls around him. Drops it, its light
-    dying, and falls"""
-    return Unit('lantern_b', D.lantern_b, dict(n=0.0), k=1.45, head_px=True, hit=3, ranged=True, projectile='lantern_flame',
-                emit=emit_at('hand_n', (34.0, 32.1)), stride=4.5, bob=0.6, walk_rise=0.8, foot_lift=(2.2, 2.2), walk_lean=0.03,
+    """rev1, a full-body swing: coils, swinging the great lantern back behind him on its ring, then heaves it underhand
+    forward and up over the dead in one sweep, his whole body following through onto the front foot; at the top a ball
+    of purifying flame flies from it. He holds, and the lantern swings back down to hang before him. The heal: lifts it
+    high; its light bursts and falls around him. Drops it, its light dying, and falls"""
+    H = 3
+    def emit(u):                                                       # the flame leaves the lantern where it is on the hit
+        Ph, Ah = poses(u)[H]; return Ctx(u).live('hand_n', {}, Ph, Ah)(*LANTERN_LIGHT)
+    return Unit('lantern_b', D.lantern_b, dict(n=0.0), k=1.45, head_px=True, hit=H, ranged=True, projectile='lantern_flame', emit=emit,
+                tip=LANTERN_LIGHT, smear_ramp='glow_holy', smear_w=7, flash_ramp='glow_holy', flash_r=7, spark_spread=(-2.8, -0.3),
+                stride=4.5, bob=0.6, walk_rise=0.8, foot_lift=(2.2, 2.2), walk_lean=0.03,
                 arm_swing=(0.3, 0.5), idle_wob=0.03, walk_wob=0.07, drape=0.5,
                 fall_set=let_go(dict(n=[((33, 52.0), 0.4), ((35, 54.8), 0.0)]),
                                 opts=[{}, dict(lit=0.7), dict(lit=0.45), dict(lit=0.25), dict(lit=0.1), dict(lit=0.0)]),
                 attack=[
-                    dict(root=(-0.3, 0.3), lean=0.02, head=(-0.1, 0), hn=(11.5, -0.5), wa=0.04, fx=_lantern_fx),
-                    dict(root=(-0.6, 0.2), lean=-0.04, head=(-0.2, -0.3), hn=(13.5, -5.5), wa=0.08, fx=_lantern_fx),
-                    dict(root=(-0.8, 0.1), lean=-0.06, head=(-0.3, -0.5), hn=(15, -8), wa=0.1, fx=_lantern_fx),
-                    dict(root=(1.2, 0.5), lean=0.1, head=(0.3, 0), hn=(16.5, -4), wa=-0.12, foot=(2, 0), fx=_lantern_fx),
-                    dict(root=(1.2, 0.6), lean=0.1, head=(0.3, 0.1), hn=(15.8, -3.6), wa=-0.04, foot=(2, 0), fx=_lantern_fx),
-                    dict(root=(1, 0.5), lean=0.08, head=(0.2, 0.1), hn=(14.6, -2.8), wa=0.04, foot=(2, 0), fx=_lantern_fx),
-                    dict(root=(0.4, 0.2), lean=0.04, hn=(13, -2.2), wa=0.02, foot=(1, 0), fx=_lantern_fx),
-                    dict(root=(0, 0), wa=0.0, fx=_lantern_fx)],
+                    dict(root=(-2, 1.0), lean=-0.12, head=(-0.4, 0.2), hn=(-4, 15), wa=0.5, hf=(4.0, 15.0)),
+                    dict(root=(-2.6, 1.4), lean=-0.17, head=(-0.6, 0.3), hn=(-10, 10), wa=1.0, hf=(3.8, 15.0)),
+                    dict(root=(0.5, 1.6), lean=0.04, head=(0.1, 0.3), hn=(8, 16), wa=-0.5, foot=(2, -1), smear='arc', smear_front=True, lead=0.9),
+                    dict(root=(3, 1.2), lean=0.22, head=(0.5, 0.1), hn=(15, -11), wa=-2.2, foot=(4, 0), smear='arc', smear_front=True, lead=1.2),
+                    dict(root=(3.6, 1.6), lean=0.28, head=(0.6, 0.3), hn=(10, -16), wa=-2.6, foot=(4, 0), fade='arc'),
+                    dict(root=(3.6, 1.7), lean=0.28, head=(0.6, 0.4), hn=(9.5, -16.5), wa=-2.7, foot=(4, 0)),
+                    dict(root=(2.6, 1.2), lean=0.18, head=(0.4, 0.2), hn=(13, -8), wa=-1.2, foot=(4, 0)),
+                    dict(root=(1.4, 0.6), lean=0.09, head=(0.2, 0.1), hn=(13.5, -3), wa=-0.3, foot=(2, 0)),
+                    dict(root=(0.5, 0.2), lean=0.03, hn=(12.7, -1.7), wa=0.25, foot=(0.5, 0)),
+                    dict(root=(0, 0), wa=0.0)],
                 heal=[
                     dict(root=(0, 0.3), lean=-0.02, head=(0, -0.2), hn=(12, -3), wa=0.03, fx=_lantern_heal_fx),
                     dict(root=(0, 0.2), lean=-0.05, head=(-0.2, -0.5), hn=(13.5, -7), wa=0.06, fx=_lantern_heal_fx),
@@ -279,7 +293,7 @@ NOTES = dict(
                   death='drops the torch, which gutters out in the ash, and the sickle, and falls on his face'),
     vguard_b=dict(idle='at ease, the mace hanging, the buckler out', attack='swings the mace up behind his head and brings it over the top and down',
                   death='drops the mace and the buckler and falls on his face'),
-    scout_a=dict(idle='crouched at full draw, aiming', attack='looses (the string snaps, the hand flies back), draws a new arrow from the hip, nocks it and draws again',
+    scout_a=dict(idle='crouched, an arrow nocked, the string at rest', attack='draws to the cheek, looses (the string snaps, the hand flies back), takes a new arrow from the hip and nocks it',
                  death='drops the bow and falls on her face'),
     plague_b=dict(idle='the pike held up, its cage of coals burning', attack='lowers the pike and drives the burning coals into the dead with a step',
                   death='drops the pike, whose coals die down, and falls on his face'),
@@ -289,5 +303,5 @@ NOTES = dict(
                      death='drops spear and shield and falls on his face'),
     mire_a=dict(idle='bent over her crooked staff, the pot of brew bubbling', attack='rocks back and heaves the staff forward; the pot slops its glowing brew over the dead',
                 death='drops the staff and crumples'),
-    lantern_b=dict(idle='the great lantern held up before him, its light falling on the dead', attack='raises the lantern, its light gathers, and he thrusts it at the dead: a ball of purifying flame flies',
+    lantern_b=dict(idle='the great lantern held up before him, its light falling on the dead', attack='swings the lantern back and heaves it underhand forward and up with his whole body; a ball of purifying flame flies',
                    death='drops the lantern, its light dying, and falls', heal='lifts the lantern high; its light bursts in a ring and falls around him'))

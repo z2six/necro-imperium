@@ -231,6 +231,24 @@ def cross_sword(S, hand, ang, L=13.0, w=2.4, seed=0):
     S.stroke([(g[0] + nx * 3.2, g[1] + ny * 3.2), (g[0] - nx * 3.2, g[1] - ny * 3.2)], 1.3, 'gold', 3, **FL)
     S.pix([(hx - dx * 2.6, hy - dy * 2.6)], 'gold', 4)
 
+def falchion(S, hand, ang, L=14.0, w=3.6, seed=0):
+    """a heavy one-handed falchion: a broad single-edged blade that widens towards a clipped point, a plain iron
+    cross-guard with turned-down quillons, a leather grip and a heavy iron wheel pommel (the captain's, unlike the
+    templar's slim gold-hilted cross)"""
+    hx, hy = hand; dx, dy = _dir(ang, 1); nx, ny = -dy, dx          # +n: the cutting edge, -n: the straight spine
+    g = (hx + dx * 2.0, hy + dy * 2.0)
+    P = lambda t, o: (g[0] + dx * (1.0 + L * t) + nx * o, g[1] + dy * (1.0 + L * t) + ny * o)
+    spine = [P(t, -w * 0.32) for t in (0.0, 0.5, 0.86)]
+    edge = [P(t, w * 0.32 + (w * 0.42) * math.sin(min(1.0, t / 0.8) * math.pi / 2)) for t in (0.0, 0.25, 0.5, 0.7, 0.82)]
+    tip = P(1.0, -w * 0.32)
+    S.poly(spine + [tip] + edge[::-1], 'steel', 3, seed=seed, **MT)
+    S.stroke([P(0.04, -w * 0.12), P(0.8, -w * 0.12)], 0.6, 'steel', 5, **FL)                      # the bright spine bevel
+    S.stroke([P(0.1, w * 0.5), P(0.7, w * 0.62)], 0.6, 'steel', 2, **FL)                            # the darker edge bevel
+    S.stroke([(g[0] + nx * 2.9, g[1] + ny * 2.9), (g[0] - nx * 2.9, g[1] - ny * 2.9)], 1.4, 'iron', 4, **FL)
+    S.pix([(g[0] + nx * 2.9 + dx * 0.9, g[1] + ny * 2.9 + dy * 0.9), (g[0] - nx * 2.9 + dx * 0.9, g[1] - ny * 2.9 + dy * 0.9)], 'iron', 4)
+    S.stroke([(hx - dx * 2.2, hy - dy * 2.2), (hx + dx * 1.4, hy + dy * 1.4)], 1.4, 'leather', 2, **FL)
+    S.ellipse((hx - dx * 3.0, hy - dy * 3.0), 1.3, 1.3, 'iron', 4, **MT)
+
 # ================================================================ Greywall Arbalester: heavy crossbows behind stakes
 def xbow_a():
     """an arbalester aiming a steel-prodded arbalest, a sallet with the visor down and a bevor, a crimson brigandine,
@@ -419,22 +437,25 @@ def captain_a():
 
 
 def captain_b():
-    """a grizzled captain with Greywall's banner on a pole strapped to his back, so it goes wherever he goes, his sword
-    raised forward to send his men on; bareheaded, a long crimson cloak, a breastplate (rev1: the banner was planted
-    beside him, with no weapon)"""
-    S = new(56, 62); J = J_(19, 60, lean=0.02, wide=1.15, el_n=(24, 33.5), ha_n=(29.5, 30), el_f=(24.5, 38.5), ha_f=(26, 43.5), head=(21.5, 24.5))
+    """a grizzled captain with Greywall's banner on a pole strapped to his back, so it goes wherever he goes; his free
+    hand flung forward to send his men on, a broad, heavy falchion held low and ready in the other; bareheaded, a long
+    crimson cloak, a breastplate (rev1: the banner was planted beside him, with no weapon; rev2: his own pose and a
+    heavier blade, where rev1 levelled a sword just like the templar's)"""
+    S = new(58, 62); J = J_(19, 60, lean=0.04, wide=1.15, el_n=(21.5, 36.5), ha_n=(27, 39.5), el_f=(27.5, 26), ha_f=(31.5, 21.5), head=(21.5, 24.5))
     def back(S):
         cloak(S, (J['chest'][0] - 5, J['chest'][1] - 2), (J['chest'][0] + 2.4, J['chest'][1] - 2.4), (J['pelvis'][0] - 9, 59.6), (J['pelvis'][0] + 1, 59.8),
               'crimson', 2, seed=411, folds=5)
         banner(S, (14.0, 43.0), (13.4, 9.0), w=11, h=10, r='crimson', tone=3, wave=0.8, seed=412)            # the pole rides in a socket at his belt
         S.poly([(12.4, 41.0), (15.0, 41.0), (14.8, 44.0), (12.6, 44.0)], 'leather', 2, **FL)                 # the socket
         S.stroke([(12.6, 31.0), (15.2, 31.4)], 1.0, 'leather', 2, **FL)                                      # the strap at his shoulders
+    def far_arm(S):                                                                            # the raised gauntlet catches the light
+        x, y = J['ha_f']; S.ellipse((x, y), 1.5, 1.4, 'iron', 3, **MT); S.pix([(x + 0.6, y - 0.8)], 'iron', 5)
     def torso(S): tunic(S, J, 'wool_grey', 3, hem=6.5, belt='leather', w=9, seed=413); cuirass(S, J, 'iron', 3, w=9.4, seed=414, faulds=2)
     def head(c): face(S, c, 'skin', 3, beard='hair_grey', beard_tone=4, age=0.7, seed=415, mouth='open'); hair_cap(S, c, 'hair_grey', 3, seed=416)
-    def near_hand_under(S): UD.carry(S, 'hand_n'); sword(S, J['ha_n'], -0.5, L=13, w=2.4, r='steel', tone=3, seed=418)
+    def near_hand_under(S): UD.carry(S, 'hand_n'); falchion(S, J['ha_n'], 0.32, L=16, w=4.4, seed=418)
     def near_arm(S): pauldron(S, J['sh_n'], 'iron', 3, s=1.05, seed=417)
-    human(S, J, dict(back=back, torso=torso, near_hand_under=near_hand_under, near_arm=near_arm), head=head, legs='iron', boots='iron',
-          arms='iron', arm_w=1.2, couters='iron', greaves='iron')
+    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_hand_under=near_hand_under, near_arm=near_arm), head=head, legs='iron',
+          boots='iron', arms='iron', arm_w=1.2, couters='iron', greaves='iron')
     return S
 
 

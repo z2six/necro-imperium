@@ -24,15 +24,30 @@ LPAL.update(
 )
 
 
+def soft_elbow(J, sd, seg=7.8):
+    """the elbow halfway down the arm: upper arm and forearm the same length (half the drawn arm, at most seg), the
+    elbow bent to the side the drawn elbow was on (review 20261202: a long upper arm and a stub of forearm bent
+    sharply near the hand looked wrong)"""
+    sh, el, ha = J['sh_' + sd], J['el_' + sd], J['ha_' + sd]
+    dx, dy = ha[0] - sh[0], ha[1] - sh[1]; d = math.hypot(dx, dy) or 1.0; m = (sh[0] + dx / 2, sh[1] + dy / 2)
+    s = max(d / 2 * 1.06, min((math.dist(sh, el) + math.dist(el, ha)) / 2, seg))
+    nx, ny = -dy / d, dx / d; side = 1.0 if (el[0] - sh[0]) * nx + (el[1] - sh[1]) * ny >= 0 else -1.0
+    h = math.sqrt(max(0.0, s * s - (d / 2) ** 2))
+    J['el_' + sd] = (m[0] + nx * h * side, m[1] + ny * h * side)
+    return J
+
+
+
 # ------------------------------------------------------------ the scout's short bow (option A), animated
 SCOUT_GRIP, SCOUT_DRAW = (33.0, 17.0), (15.5, 18.0)
 SCOUT_TIPS = ((SCOUT_GRIP[0] + 6.0, SCOUT_GRIP[1] - 9.6), (SCOUT_GRIP[0] - 2.6, SCOUT_GRIP[1] + 9.4))
 
 
-def scout_string(k):
-    """the string's nocking point: k 0 at rest (just behind the stave), 1 drawn to the near hand (the still)"""
+def scout_string(k, to=SCOUT_DRAW):
+    """the string's nocking point: k 0 at rest (just behind the stave), 1 drawn to `to` (the still: the near hand; the
+    animation draws to her cheek, opts draw_to)"""
     (tx, ty), (bx, by) = SCOUT_TIPS; rest = ((tx + bx) / 2 - 1.4, (ty + by) / 2)
-    return (rest[0] + (SCOUT_DRAW[0] - rest[0]) * k, rest[1] + (SCOUT_DRAW[1] - rest[1]) * k)
+    return (rest[0] + (to[0] - rest[0]) * k, rest[1] + (to[1] - rest[1]) * k)
 
 
 def px_line(S, pts, r, tone):
@@ -53,7 +68,7 @@ def bow_px(S, grip, top, bot, sp, r='wood', tone=3):
     """a short bow (the stave as scenes/undead.py bow) with its string as an unbroken 1-px line"""
     gx, gy = grip
     S.stroke([top, (gx + 1.5, (top[1] + gy) / 2), (gx + 2, gy), (gx + 1.5, (bot[1] + gy) / 2), bot], [0.8, 1.4, 1.8, 1.4, 0.8], r, tone, **dict(CL, jag=0.05))
-    px_line(S, [top, sp, bot], 'bone', 4)
+    if sp is not None: px_line(S, [top, sp, bot], 'bone', 4)                                                 # None: the string drawn elsewhere
 
 
 def bow_arrow(S, nock, point):
@@ -345,6 +360,7 @@ def farmer_a():
     """a farmer in a wide straw hat leaning in with a torch thrust at the dead and a sickle raised behind, shirt
     sleeves rolled, soot on his face and shirt"""
     S = new(48, 50); J = J_(19, 48, lean=0.12, wide=1.1, el_n=(22.5, 30), ha_n=(28, 28), el_f=(22, 20), ha_f=(19, 13.5), head=(22.5, 13.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # rev1: even arms, a soft elbow
     def far_arm(S): UD.carry(S, 'hand_f'); sickle(S, J['ha_f'], -2.1, L=4.5)
     def torso(S):
         tunic(S, J, 'linen', 3, hem=5, belt='russet', seed=101, flare=0.6)
@@ -397,9 +413,10 @@ def vguard_b():
     """an older, barrel-chested guard in a mail coif under a leather cap and a leather jerkin over russet, the buckler
     held out on his far arm, the mace hanging easy in his near hand: he is not moving"""
     S = new(50, 50); J = J_(19, 48, lean=-0.02, wide=1.3, el_n=(19, 31), ha_n=(21.5, 37.5), el_f=(27, 27), ha_f=(31, 26), head=(21, 12.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # rev1: even arms, a soft elbow
     def far_arm(S): UD.carry(S, 'hand_f'); shield_round(S, (J['ha_f'][0] + 0.8, J['ha_f'][1] - 0.4), 4.4, 'russet', 3, rim='metal', boss='steel', seed=135)
     def torso(S):
-        tunic(S, J, 'russet', 3, hem=6.5, belt=None, w=9.6, seed=131, flare=1.4)
+        tunic(S, J, 'russet', 3, hem=6.5 * UD.opt('skirt_k', 1.0), belt=None, w=9.6, seed=131, flare=1.4 * UD.opt('skirt_k', 1.0))   # skirt_k: animated only, lying
         cx, cy = J['chest']; px, py = J['pelvis']
         S.poly([(cx - 4.4, cy - 0.6), (cx + 6.6, cy - 1.0), (cx + 7.6, cy + 6), (px + 7.0, py + 1), (px - 4.6, py + 1.4), (cx - 4.8, cy + 6)],
                'leather', 3, seed=132, **dict(MT, hi=0.12))                                                 # the jerkin, a belly under it
@@ -420,17 +437,20 @@ def scout_a():
               (J['pelvis'][0] - 2, J['pelvis'][1] + 3), 'russet', 2, seed=141, fly=4.0, ragged_hem=True)
     def far_arm(S):
         UD.carry(S, 'hand_f'); gx, gy = J['ha_f']; t, b = SCOUT_TIPS                                     # canted forward at the top
-        sp = scout_string(UD.opt('pull', 1.0))                                                              # 1: drawn to the near hand, as in the still
-        if UD.opt('arrow', False): bow_arrow(S, sp, (gx + 3.0, gy - 0.2))
-        bow_px(S, J['ha_f'], t, b, sp, r='wood', tone=3)
+        bow_px(S, J['ha_f'], t, b, None, r='wood', tone=3)                                                 # the stave, in her far hand
     def near_arm(S):                                                                                          # animated only: a new arrow from the quiver
         if UD.opt('hand_arrow', False):
             UD.carry(S, 'hand_n'); x, y = J['ha_n']; bow_arrow(S, (x - 3.0, y + 2.2), (x + 9.0, y - 4.0))
+    def front(S):                                                                                             # the string and the arrow: in front of her
+        UD.carry(S, 'hand_f'); gx, gy = J['ha_f']; t, b = SCOUT_TIPS
+        sp = scout_string(UD.opt('pull', 1.0), UD.opt('draw_to', SCOUT_DRAW))                              # 1: drawn to the near hand, as in the still
+        if UD.opt('arrow', False): bow_arrow(S, sp, (gx + 3.0, gy - 0.2))
+        px_line(S, [t, sp, b], 'bone', 4)
     def torso(S):
         tunic(S, J, 'leather', 3, hem=4.5, belt='wool', seed=142, flare=0.4)
         quiver(S, (J['pelvis'][0] - 4.5, J['pelvis'][1] - 1), (J['pelvis'][0] - 7.5, J['pelvis'][1] + 6), 'leather', n=3, fletch='ochre')
     def head(c): face(S, c, 'skin', 3, seed=143); feather_cap(S, c, 'russet', 3, plume='ochre', seed=144)
-    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_arm=near_arm), head=head, legs='wool_grey', boots='leather', arms='leather')
+    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_arm=near_arm, front=front), head=head, legs='wool_grey', boots='leather', arms='leather')
     return S
 
 
@@ -516,6 +536,7 @@ def pacolyte_b():
     """a stout hooded acolyte raising an iron-banded club, a great catechism chained to his rope girdle; a sun disc on
     his breast glows"""
     S = new(48, 50); J = J_(19, 48, lean=0.0, wide=1.15, el_n=(23.5, 30.5), ha_n=(27.5, 26), el_f=(25.5, 29), ha_f=(28, 31), head=(21, 12.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # rev1: even arms, a soft elbow
     def far_arm(S): pass
     def torso(S):
         cx, cy = J['chest']; px, py = J['pelvis']
@@ -575,6 +596,7 @@ def mire_a():
     """a bent bog crone under a hood of moss and rags, stringy grey hair, flasks of her brew on a cord, leaning on a
     crooked staff from which an iron pot of plague brew hangs and bubbles; the brew glows sickly green"""
     S = new(52, 52, k=1.3); J = J_(19, 50, lean=0.28, wide=1.0, el_n=(24, 33), ha_n=(28.5, 30), el_f=(25, 34), ha_f=(28.5, 33), head=(26, 19))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # rev1: even arms, a soft elbow
     def back(S):
         cx, cy = J['chest']; S.ellipse((cx - 2.0, cy - 0.6), 5.4, 4.6, 'bog', 2, seed=221, **CL2)            # her hump under the shawl
     def far_arm(S): pass

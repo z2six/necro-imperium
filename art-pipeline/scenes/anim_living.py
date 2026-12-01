@@ -101,6 +101,9 @@ class LUnit(Unit):
         lc = dict(far_leg='leg_f', near_leg='leg_n', skirt='skirt'); lc.update(layer_carrier or {})     # leg armour is part of the leg: it rides the bones
         super().__init__(key, fn, a0, follow, lc, **cfg)
         self.k = k = cfg.get('k', 1.0)
+        for sd, (ua, fa) in cfg.get('arm_len', {}).items():         # an arm foreshortened in the still (drawn pointing away
+            self.rig.LEN['ua_' + sd], self.rig.LEN['fa_' + sd] = ua, fa      # from us) gets its real length to move with
+        for sd, b in cfg.get('arm_bend', {}).items(): self.rig.BEND[sd + '_arm'] = b
         if k != 1.0:
             foot_y = self.J0['an_n'][1] + 1.5; mx = (self.J0['an_n'][0] + self.J0['an_f'][0]) / 2
             self.ox, self.oy = round((AU.FX - mx) * k) / k, round((AU.FY - foot_y) * k) / k
@@ -313,7 +316,7 @@ def attack(u):
                 Ph, Ah = PS[HIT]; hp = add(u.tip(Ph, Ah), c.get('flash_off', (0, 0)))
                 sparks(F, hp, i - HIT - 1, (6, 4, 2)[i - HIT - 1], 40 + i, ramp=fr, spread=c.get('spark_spread', (-1.2, 1.0)))
         if 'fx' in f: f['fx'](u, P, A, B, F, i)
-        P = dict(P, ft=i / len(PS))
+        P = dict(P, ft=i * c.get('ft_rate', 1.0 / len(PS)))          # ft_rate 0.25: a flame as alive as in the idle
         S, ctx = u.draw(P, A, tick=i)
         AU.drift_motes(F, u, i / 8)
         layers = [B.render(**STYLE), M.render(**STYLE), S.render(**STYLE)]
@@ -323,12 +326,23 @@ def attack(u):
     return out
 
 
+def keep_legs(u, P, A):
+    """a leg never stretches past its length (review 20261202: lying on his face the body grew long, a leg drawn as a
+    stretched slab): a foot set out of reach is drawn in along the leg's line to just within it"""
+    P = dict(P); moved = False
+    for sd in 'nf':
+        L = (u.rig.LEN['th_' + sd] + u.rig.LEN['sn_' + sd]) * 0.97; h, a = A['hip_' + sd], A['an_' + sd]; d = dist(h, a)
+        if d > L: P['an_' + sd] = add(h, ((a[0] - h[0]) * L / d, (a[1] - h[1]) * L / d)); moved = True
+    return u.solve(P) if moved else (P, A)
+
+
 def death(u):
     """struck: the head snaps back; the knees buckle, they drop and pitch forward onto their face, bounce once and lie
     still (hold the last frame)."""
     out = []; c = u.cfg; G = u.G - 0.5; Gf = (u.G + u.oy) * u.k
     for i, f in enumerate(c.get('fall', FALL)):
         P, A = fall_pose(u, f, i); B = u.layer(); F = u.layer(); P['ft'] = i / 8
+        if c.get('leg_reach', True): P, A = keep_legs(u, P, A)
         if 'drape' in c: P['drape'] = c['drape']
         S, ctx = u.draw(P, A, opts=dict(c.get('death_opts', {}), **(dict(fire=False) if i >= 3 else {})), tick=20 + i)
         if 'death_fx' in c: c['death_fx'](u, P, A, B, F, i)
