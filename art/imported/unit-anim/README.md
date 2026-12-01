@@ -1,7 +1,7 @@
 # Undead unit animations
 
 Every skeleton, flesh, spirit and caster design is animated: idle, walk, attack (with its hit frame), death and spawn (and for the casters a heal row), in the format of
-`necro-alpha/docs/ANIMATION_SPEC.md` (one row per state, a glow map, a JSON with `cx`/`foot`, `hit` and `hold`).
+`docs\notes\ANIMATION_SPEC.md` (PC) (one row per state, a glow map, a JSON with `cx`/`foot`, `hit` and `hold`).
 
 | Folder | Units |
 |---|---|

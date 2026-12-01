@@ -1,5 +1,5 @@
 /** the drawn forms of each undead unit, from the art pipeline: [A, B, C]. A is the base unit for now (owner 2026-11-30);
- *  B and C are variants for a later upgrade path (docs/CONCEPT.md 07b) and can be previewed from the dev menu. */
+ *  B and C are variants for a later upgrade path (MGDD §07b, C:\Programming\NecroImperium\docs) and can be previewed from the dev menu. */
 export const FORMS: Record<string, [string, string, string]> = {
   thrall: ['scrapper', 'shrouded', 'gravedigger'],
   warrior: ['legionnaire', 'fallen_knight', 'reaver'],

@@ -1,6 +1,6 @@
 # AGENTS.md: Necro Imperium: Idle Defense
 
-How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio process, binding). Product: `docs/CONCEPT.md`. Status: `docs/STATE.md`. Decisions: `docs/DECISIONS.md`. Gate tracker: `docs/PROJECT_MASTER_CHECKLIST.md`. Economy: `docs/ECONOMY.md`.
+How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio process, binding). Project documents live only on the owner's PC in `C:\Programming\NecroImperium\docs\` (studio docs layout, `C:\Programming\DevManagement\Process\PROJECT_DOCS_LAYOUT.md`): product `MASTER_GAME_DESIGN_DOCUMENT.md`, status `STATE.md`, decisions `DECISIONS.md`, gate tracker `PROJECT_MASTER_CHECKLIST.md`, economy `ECONOMY.md`, art rules `CONTENT_GUIDE.md`, other notes in `notes\` (WORLD, ENTITIES, ANIMATION_SPEC, ALPHA_SYSTEMS, ART_INVENTORY, DEVICE_TEST, sim-latest, store), operator trips in `operator\`. This repository keeps no copies of them.
 
 ## Stack and layout
 - **Game:** TypeScript + Vite, canvas renderer, no engine. `game/`
@@ -18,7 +18,7 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 |---|---|
 | **Verify (run before every commit and handover)** | `cd game && npm run verify` |
 | Unit tests only | `npm run test` |
-| Economy simulator, 6 profiles × 7 days → `docs/sim-latest.md` | `npm run simulate` |
+| Economy simulator, 6 profiles × 7 days → `docs\notes\sim-latest.md` on the PC (or the path in `SIM_OUT`) | `npm run simulate` |
 | Dev server in a browser | `npm run serve` |
 | Release build on the PC (verify + signed AAB + APKs + checks) | `powershell -ExecutionPolicy Bypass -File tools\release.ps1` |
 | Browser flow tests with a mocked bridge (needs Playwright) | `node billtest.mjs`, `adtest.mjs`, `foundtest.mjs`, `settest.mjs`, `pgtest.mjs`, `tabtest.mjs` (repo root) |
@@ -30,7 +30,7 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 - Upload keystore: outside the source tree (on the PC: `C:\Programming\NecroImperium\secrets\upload.keystore`). Play App Signing holds the app signing key.
 - `game/.env` (not packaged): `VITE_FB_API_KEY`, `VITE_FB_PROJECT`, `VITE_GOOGLE_WEB_CLIENT_ID` (public client identifiers).
 - `android/src/{prod,dev}/google-services.json`: Firebase config from the operator (ships in the app, not secret).
-- Non-secret service IDs: `docs/PROJECT_MASTER_CHECKLIST.md` → *Service IDs*.
+- Non-secret service IDs: `docs\PROJECT_MASTER_CHECKLIST.md` (PC) → *Service IDs*.
 - Remote values: Firebase Remote Config `live_config` (validated in `platform/telemetry.ts` `applyConfig`), `events`, `min_version_code`.
 
 ## Invariants
@@ -39,7 +39,7 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 - Saves: checksummed, versioned (`state.ts` `SAVE_VERSION`, `migrate`), previous good copy kept as a backup. Never overwrite a good save with one that fails its checksum.
 - Dev and prod use separate save namespaces. Dev tooling never ships in prod.
 - Rewarded ads are optional, capped per day (`content/store.ts` `AD_LIMITS`, remotely tunable), and never interstitial. Nothing is sold that the concept §32 says must never be sold.
-- Any change to prices, products, ad rewards or progression values needs `npm run simulate`, and the table in `docs/sim-latest.md` is committed with it.
+- Any change to prices, products, ad rewards or progression values needs `npm run simulate`, and its table is written to `docs\notes\sim-latest.md` on the PC with it.
 - No secrets in the repository, logs or docs. The scan in `verify` enforces it.
 
 ## Device targets (Assumed until the owner names a device)

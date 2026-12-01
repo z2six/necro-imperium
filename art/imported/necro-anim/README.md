@@ -1,6 +1,6 @@
 # Necromancer (Hollow Hood): animation
 
-The states follow the developer's spec (`necro-alpha/docs/ANIMATION_SPEC.md`). There is one row per state in a
+The states follow the developer's spec (`docs\notes\ANIMATION_SPEC.md` (PC)). There is one row per state in a
 single sheet, a matching emissive sheet, and a JSON file for the per-state loader. The old 10-frame row is included
 as a fallback.
 
