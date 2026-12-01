@@ -84,8 +84,8 @@ export function worldMap(ui: UI, sel?: number) {
   if (held && reliefGap(i)) {
     const t = nextArrival(st, i), sl = sealed(st, r.id), here = st.region === i;
     relief = `<div class="kv"><span>${lost ? `<span class="red">the crown holds waves ${WAVES_PER_REGION - lost + 1}–${WAVES_PER_REGION}</span>` : 'all waves held'}${down ? '' : ` · ${here ? 'your legion holds the relief army off' : sl ? `<span class="jade">sealed ${fmtTime(st.relief.regions[r.id].sealTo - st.clock)}</span>, then ${RELIEF_STEP} waves fall in ${fmtTime(t)}` : `relief army: ${RELIEF_STEP} waves fall in <span class="amber">${fmtTime(t)}</span>`}`}</span>
-      ${down ? '' : `<button class="cta sm ${canSeal(st, i) ? 'ok' : ''}" data-a="seal:${i}"><span>${sl ? 'seal +24h' : 'seal 24h'}</span></button>`}</div>
-      <div class="dim">a full refill takes ${fmtTime(r.relief * 3600)}: ${RELIEF_STEP} waves every ${fmtTime(reliefGap(i))}. a seal stops it for 24 hours.</div>`;
+</div>${down ? '' : `<div class="btns wm-sealbtns"><button class="cta sm ${canSeal(st, i, 'free') ? 'ok' : ''}" data-a="seal:${i}:free"><span>free ${sl ? '+' : ''}6h</span></button><button class="cta sm ${canSeal(st, i, 'bought') ? 'ok' : ''}" data-a="seal:${i}:bought"><span>seal ${sl ? '+' : ''}12h (${st.relief.bought})</span></button></div>`}
+      <div class="dim">a full refill takes ${fmtTime(r.relief * 3600)}: ${RELIEF_STEP} waves every ${fmtTime(reliefGap(i))}. free seal 6h, bought seal 12h.</div>`;
   }
   const backTo = !!st.reclaim && st.reclaim.back.region === i;
   const label = backTo ? 'back to the front' : reached && st.region !== i ? (lost ? `reclaim ${lost} waves` : 'march here') : '';
@@ -95,7 +95,7 @@ export function worldMap(ui: UI, sel?: number) {
 
   const R = st.relief;
   const sealBar = reliefTargets(st).length || R.bought
-    ? `<div class="kv wm-seals"><span>${ui.ico('crown')} seals: ${R.free >= 1 ? '<span class="jade">1 free</span>' : `free seal in ${fmtTime(R.freeAt - st.clock)}`}${R.bought ? ` · ${R.bought} kept` : ''}</span><button class="cta sm" data-a="sealpack"><span>${SEAL_PACK.seals} seals · ${SEAL_PACK.price}</span></button></div>` : '';
+    ? `<div class="kv wm-seals"><span>${ui.ico('crown')} seals: ${R.free >= 1 ? '<span class="jade">1 free</span>' : `free seal in ${fmtTime(R.freeAt - st.clock)}`}${R.bought ? ` · ${R.bought} kept` : ''}</span><button class="cta sm" data-a="sealpack"><span>12h seal · ${SEAL_PACK.price}</span></button></div>` : '';
   ui.modalCard(`<h2>the world</h2><div class="mute">reign ${reign} · ${Object.keys(st.realm.held).filter(id => !fallen(st, id)).length} of ${REGIONS.length} regions ruled · tap a region</div>${sealBar}
     <div class="wmv"><div class="wmi" style="aspect-ratio:${WORLDMAP.w}/${WORLDMAP.h}"><img src="assets/worldmap.png" alt="">${over}</div></div>
     ${card}<div class="btns"><button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);

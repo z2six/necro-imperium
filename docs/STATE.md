@@ -10,7 +10,7 @@
 
 ## In progress
 - Audience 13+ (owner decision): 0.10.5 built; operator trip 4 `docs/OPERATOR_REQUEST_4.md` (target audience, AdMob T rating, privacy Children section).
-- 0.17.0 (vc 31): relief armies, reclaim sieges and seals (core/relief.ts), seal pack store stub; 10 new tests.
+- 0.17.0 (vc 31): relief armies, reclaim sieges and seals (free 6 h, bought 12 h stacking; core/relief.ts), seal store stub; basic Blood Vials and Dark Knowledge; 13 new tests.
 - 0.16.3 (vc 30): rim light default is "glow only" (bloom layer only); dev menu rim style switch.
 - 0.16.2 (vc 29): Frostgrave v2 art (gate double door, lantern removed, 12 fire patches, 20-frame startle).
 - 0.16.1 (vc 28): Frostgrave live layers (render/stagefx.ts): 14 fire/lamp patches with per-frame light levels, 12 particle emitters, Glimpse peek every 40-90 s (click/zoom/keepsake collection not built).

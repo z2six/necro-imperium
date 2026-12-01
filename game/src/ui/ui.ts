@@ -280,7 +280,9 @@ export class UI {
         if (v === 'reminders' && s.reminders) native.notify.request();
         this.applySettings(); this.settings(); break; }
       case 'travel': g.travel(Number(v)); this.closeModal(); break;
-      case 'seal': if (g.seal(Number(v))) { audio.play('relic'); track('relief_seal', { region: REGIONS[Number(v)].id }); this.toast(`${REGIONS[Number(v)].name} is sealed for 24 hours`); W.worldMap(this, Number(v)); } else this.toast('no seals left. the free seal comes back every 24 hours.'); break;
+      case 'seal': { const kind = (w === 'bought' ? 'bought' : 'free') as 'free' | 'bought'; const i = Number(v);
+        if (g.seal(i, kind)) { audio.play('relic'); track('relief_seal', { region: REGIONS[i].id, kind }); this.toast(`${REGIONS[i].name} is sealed for ${kind === 'free' ? 6 : 12} more hours`); W.worldMap(this, i); }
+        else this.toast(kind === 'free' ? 'the free seal is used. it comes back 24 hours after you used it.' : 'no bought seals left. the seal pack is in the store.'); break; }
       case 'sealpack': this.buySeals(); break;
       case 'reclaimquit': g.leaveReclaim(); this.toast('the legion marches back to the front.'); break;
       case 'orders': this.tab = 'codex'; this.setOpen(true); this.renderPane(true); break;
@@ -357,7 +359,7 @@ export class UI {
   async buySeals() {
     track('purchase_start', { product_id: SEAL_PACK.sku }); const r = await providers.billing.purchase(SEAL_PACK.sku);
     track('purchase_result', { product_id: SEAL_PACK.sku, result: r });
-    if (r === 'ok') { this.g.grantSeals(); track('purchase_granted', { product_id: SEAL_PACK.sku }); audio.play('victory'); this.toast(`${SEAL_PACK.seals} seals added`); if ((this as any).mapSel !== undefined && document.querySelector('.wmv')) W.worldMap(this, (this as any).mapSel); else this.renderPane(true); }
+    if (r === 'ok') { this.g.grantSeals(); track('purchase_granted', { product_id: SEAL_PACK.sku }); audio.play('victory'); this.toast('a 12 hour seal is ready. use it on the world map.'); if ((this as any).mapSel !== undefined && document.querySelector('.wmv')) W.worldMap(this, (this as any).mapSel); else this.renderPane(true); }
     else if (r === 'unavailable') this.modalCard(`<h2>store not connected</h2><div class="mute">the seal pack goes through google play billing, which connects when the game is listed on google play. nothing was charged.</div><div class="btns"><button class="cta ok" data-a="close"><span class="l">ok</span></button></div>`);
   }
   async purchase(id: string) {

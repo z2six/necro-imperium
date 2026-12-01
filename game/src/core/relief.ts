@@ -1,15 +1,17 @@
 // Relief armies (WORLD.md, owner decision 2026-12-01). Until the capital falls, the crown sends relief armies that retake
 // conquered land, 5 waves at a time from the end nearest the capital. Each region has a fixed time to full refill;
-// the gap between arrivals is that time over the number of 5-wave steps. A seal stops relief at one region for 24 hours.
+// the gap between arrivals is that time over the number of 5-wave steps. A seal stops relief at one region for a while:
+// the free daily seal for 6 hours, a bought seal for 12 (owner decision 2026-12-01).
 // Time is the game clock (st.clock, seconds), which runs while playing and jumps by the full absence when you return.
 import type { GameState } from './state';
 import { REGIONS, WAVES_PER_REGION } from './content';
 
 export const RELIEF_STEP = 5;
-export const SEAL_SECS = 24 * 3600;
+export const SEAL_SECS = { free: 6 * 3600, bought: 12 * 3600 };
+export type SealKind = keyof typeof SEAL_SECS;
 export const FREE_SEAL_SECS = 24 * 3600;
 /** the $0.99 seal pack (store stub until Play Billing consumables are wired) */
-export const SEAL_PACK = { sku: 'ni_seal_pack', name: 'pack of seals', seals: 3, price: '€0.99' };
+export const SEAL_PACK = { sku: 'ni_seal_pack', name: 'necromancer\'s seal', seals: 1, price: '€0.99' };
 
 export interface RegionRelief { lost: number; prog: number; sealFrom: number; sealTo: number }
 export interface ReliefState { t: number; regions: Record<string, RegionRelief>; free: number; freeAt: number; bought: number }
@@ -59,16 +61,17 @@ export function nextArrival(st: GameState, i: number) {
   return Math.max(0, gap - e.prog) + Math.max(0, e.sealTo - st.clock);
 }
 export function sealsLeft(st: GameState) { return (st.relief.free >= 1 ? 1 : 0) + st.relief.bought; }
-export function canSeal(st: GameState, i: number) {
+export function canSeal(st: GameState, i: number, kind: SealKind = 'free') {
   const r = REGIONS[i]; if (!r || !reliefGap(i) || !st.realm.held[r.id] || fallen(st, r.id)) return false;
-  return sealsLeft(st) > 0;
+  return kind === 'free' ? st.relief.free >= 1 : st.relief.bought > 0;
 }
-/** seal a region for 24 hours (a sealed region gets another 24 hours: chained nights). Free seal first. */
-export function useSeal(st: GameState, i: number) {
-  if (!canSeal(st, i)) return false;
+/** seal a region: the free seal for 6 hours, a bought one for 12. Sealing a sealed region adds the time (chained seals). */
+export function useSeal(st: GameState, i: number, kind: SealKind = 'free') {
+  if (!canSeal(st, i, kind)) return false;
   const R = st.relief, now = st.clock, e = entry(st, REGIONS[i].id);
   reliefTick(st);
-  if (R.free >= 1) { R.free = 0; R.freeAt = now + FREE_SEAL_SECS; } else R.bought--;
-  if (now < e.sealTo) e.sealTo += SEAL_SECS; else { e.sealFrom = now; e.sealTo = now + SEAL_SECS; }
+  if (kind === 'free') { R.free = 0; R.freeAt = now + FREE_SEAL_SECS; } else R.bought--;
+  const d = SEAL_SECS[kind];
+  if (now < e.sealTo) e.sealTo += d; else { e.sealFrom = now; e.sealTo = now + d; }
   return true;
 }

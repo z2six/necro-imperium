@@ -143,7 +143,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #modal textarea:focus, #modal input:focus { outline: none; border-color: var(--jade2); }
 
 /* ---------------- world map: a painted world (assets/worldmap.png) with live markers on top */
-.wmv { max-height: 60vh; overflow-y: auto; border: var(--p) solid var(--line); touch-action: pan-y; overscroll-behavior: contain; background: #07080b; }
+.wmv { max-height: 60vh; min-height: 30vh; flex-shrink: 0; overflow-y: auto; border: var(--p) solid var(--line); touch-action: pan-y; overscroll-behavior: contain; background: #07080b; }
 .wmi { position: relative; width: 100%; }
 .wmi img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 .wmi > div, .wmi > button { position: absolute; transform: translate(-50%, -50%); }
@@ -184,6 +184,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .wm-r { border: var(--p) solid var(--line); background: rgba(20, 24, 32, .8); padding: calc(var(--p) * 5); display: flex; flex-direction: column; gap: calc(var(--p) * 3); }
 .wm-r.held { border-color: var(--amber); } .wm-r.faded { border-color: #3a3326; }
 .wm-r .cta.sm { min-width: calc(var(--p) * 76); }
+.wm-sealbtns { flex-wrap: nowrap; } .wm-sealbtns .cta.sm { min-width: 0; flex: 1; }
 .wm-h { font-size: calc(var(--p) * 12); }
 .wm-faded { color: #8a7a5c; opacity: .75; } .wm-faded .ico { filter: grayscale(1) brightness(.8); }
 .obar { height: calc(var(--p) * 2); background: #2a303a; margin: calc(var(--p) * 2) 0; }

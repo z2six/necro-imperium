@@ -19,7 +19,7 @@ await p.evaluate(() => { document.querySelector('[data-a="wmreg:1"]').click(); }
 await p.waitForTimeout(800);
 await p.evaluate(() => { const v = document.querySelector('.wmv'); const m = document.querySelector('.wm-relief'); if (v && m) v.scrollTop = m.offsetTop - v.clientHeight / 2; });
 await p.waitForTimeout(500); await p.screenshot({ path: 'shots/relief-map.png' });
-await p.evaluate(() => document.querySelector('[data-a="seal:1"]').click()); await p.waitForTimeout(800);
+await p.evaluate(() => document.querySelector('[data-a="seal:1:free"]').click()); await p.waitForTimeout(800);
 await p.evaluate(() => { const v = document.querySelector('.wmv'); const m = document.querySelector('.wm-relief'); if (v && m) v.scrollTop = m.offsetTop - v.clientHeight / 2; });
 await p.waitForTimeout(300); await p.screenshot({ path: 'shots/relief-sealed.png' });
 await p.evaluate(() => document.querySelector('[data-a="travel:1"]').click()); await p.waitForTimeout(2500);

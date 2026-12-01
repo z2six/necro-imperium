@@ -41,7 +41,7 @@ The capital has three stages, each a region of 30 waves: the outer walls, the lo
 - Each arrival retakes **5 waves** at the front of a region, repeating until the region is full again (30, or its own length).
 - A fixed **time to full refill** per region sets the pace: about 10 days for the Ashen Hamlet, down to 24 hours for the Cathedral of Dawn beside the capital. The gap between arrivals is that time divided by the number of 5-wave steps.
 - The tithe shrinks with each arrival; the banner only falls when the region is fully retaken. Re-clearing lost waves pays a bounty per wave.
-- **Seal (ward):** a necromancer's seal stops relief at one region for 24 hours. One free seal recharges every 24 hours. A $0.99 pack holds extra seals (several regions or chained nights); the free seal must stay enough for a normal night.
+- **Seal (ward):** a necromancer's seal stops relief at one region for a while. The free seal holds **6 hours** and comes back 24 hours after use. A bought seal ($0.99) holds **12 hours**; buy it again to stack: 24, 36 hours and on (owner, 2026-12-01). Seals matter most near the capital, where arrivals come fastest.
 - The old cap of two regions per absence is no longer needed.
 
 As built (0.17.0, `game/src/core/relief.ts`):
@@ -50,7 +50,7 @@ As built (0.17.0, `game/src/core/relief.ts`):
 - The region your legion stands in is defended: no relief lands there while you fight or farm in it.
 - Time runs on the game clock, so an absence counts in full when you come back.
 - Reclaim siege: march to the region on the map ("reclaim N waves"). You fight from the lowest lost wave up; each wave won pays a bounty (25× the wave reward in gold and in souls) and is yours again. When the last one falls you return to the exact wave you left at the front. If the crypt breaks, you go back to the front and keep the waves you retook.
-- Seals: one free seal, recharging 24 h after use. Sealing a sealed region adds another 24 h. The seal pack (3 seals, €0.99) is a store stub: it works with the dev store; Play Billing needs consumable support in the Android shell before launch.
+- Seals: the free seal holds 6 h and recharges 24 h after use; a bought seal (€0.99 each, consumable) holds 12 h. Seals on a sealed region add their time, so bought seals stack 12, 24, 36 h. The store item is a stub: it works with the dev store; Play Billing needs consumable support in the Android shell before launch.
 - Succession clears relief progress with the realm; bought seals are kept.
 - Not yet built: upgrades that slow the armies (up to +60%), relief notifications, and the capital itself.
 
