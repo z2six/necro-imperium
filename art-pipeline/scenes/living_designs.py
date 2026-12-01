@@ -21,7 +21,7 @@ def recruit_a():
     def back(S): pass
     def torso(S): tunic(S, J, 'wool', 3, hem=6, seed=3); S.pix([(16, 18), (17, 18), (16, 19)], 'linen', 3)   # a patch
     def head(c): face(S, c, 'skin', 3, mouth=True); wool_cap(S, c, 'crimson', 2, seed=4)
-    def near_arm(S): pitchfork(S, J['ha_n'], -0.32, L=19, back=9)
+    def near_arm(S): UD.carry(S, 'hand_n'); pitchfork(S, J['ha_n'], -0.32, L=19, back=9)
     human(S, J, dict(torso=torso, near_arm=near_arm), head=head, legs='linen', boots='leather')
     return S
 
@@ -41,12 +41,12 @@ def recruit_b():
 def torchbearer_a():
     """a villager holding a torch high over his head, a cudgel in the other hand, a grey wool cowl round his shoulders"""
     S = new(46, 58); J = J_(19, 56, lean=0.05, el_n=(26.5, 27), ha_n=(28.5, 20.5), el_f=(25, 36), ha_f=(28.5, 40), head=(20, 20.5))
-    def far_arm(S): mace(S, J['ha_f'], 0.35, L=8, r='wood', tone=3)
+    def far_arm(S): UD.carry(S, 'hand_f'); mace(S, J['ha_f'], 0.35, L=8, r='wood', tone=3)
     def torso(S):
         tunic(S, J, 'wool', 3, hem=6, seed=8)
         fur_mantle(S, (J['chest'][0] + 0.5, J['chest'][1] + 0.5), 'wool_grey', 3, w=8, seed=9)
     def head(c): face(S, c, 'skin', 3, mouth='open'); hair_cap(S, c, 'hair', 2, seed=10)
-    def near_arm(S): torch(S, J['ha_n'], ang=-1.4, L=9, seed=11, flame_h=10)
+    def near_arm(S): UD.carry(S, 'hand_n'); torch(S, J['ha_n'], ang=-1.4, L=9, seed=11, flame_h=10)
     human(S, J, dict(far_arm=far_arm, torso=torso, near_arm=near_arm), head=head, legs='wool_grey', boots='leather')
     return S
 
@@ -76,7 +76,7 @@ def warden_a():
         px, py = J['pelvis']; S.stroke([(px - 4.2, py - 0.4), (px + 5.8, py - 0.8)], 1.2, 'leather', 2, **FL)
         S.poly([(px - 4.6, py + 5.6), (px + 6.4, py + 5.2), (px + 6.4, py + 7), (px - 4.6, py + 7.4)], 'steel', 2, **MT)   # mail skirt
     def head(c): face(S, c, 'skin', 3, beard='hair', beard_tone=3); kettle_hat(S, c, 'steel', 3, rust=0.2, seed=16)
-    def near_arm(S): crossbow(S, J['ha_n'], ang=-0.05, L=12, prod=9)
+    def near_arm(S): UD.carry(S, 'hand_n'); crossbow(S, J['ha_n'], ang=-0.05, L=12, prod=9, loaded=UD.opt('loaded', True), spanned=UD.opt('spanned', 1.0), lever=UD.opt('lever', False))
     human(S, J, dict(back=back, torso=torso, near_arm=near_arm), head=head, legs='wool_grey', boots='leather', arms='frost')
     return S
 
@@ -123,10 +123,17 @@ def ranger_b():
     def head(c):
         face(S, c, 'skin', 3); hair_cap(S, c, 'hair', 3, seed=27, long=2)
         x, y = c; S.poly([(x - 2, y + 2.6), (x + 3.6, y + 3), (x + 3, y + 5), (x - 2.4, y + 5.2)], 'frost', 3, **CL)
+    def far_arm(S):                                                       # animated only: a new arrow drawn from the quiver
+        if UD.opt('hand_arrow', False):
+            UD.carry(S, 'hand_f'); x, y = J['ha_f']; S.stroke([(x - 2.5, y + 2), (x + 5, y - 3)], 0.6, 'wood', 4, **FL); S.pix([(x + 5.4, y - 3.3)], 'steel', 5)
     def near_arm(S):
-        bow(S, J['ha_n'], (31.5, 20), (25, 38), string_pull=(26, 29), r='wood', tone=3)
-        S.stroke([(26, 29), (34, 30.5)], 0.6, 'wood', 4, **FL); S.pix([(34.5, 30.6)], 'steel', 5)
-    human(S, J, dict(back=back, torso=torso, near_arm=near_arm), head=head, legs='wool_grey', boots='leather', arms='linen')
+        UD.carry(S, 'hand_n')
+        k = UD.opt('pull', 0.0); ux, uy = 8 / 8.14, 1.5 / 8.14; sp = (26 - ux * k, 29 - uy * k)   # the string drawn back along the arrow
+        bow(S, J['ha_n'], (31.5, 20), (25, 38), string_pull=sp, r='wood', tone=3)
+        if UD.opt('arrow', True):
+            S.stroke([sp, (sp[0] + 8, sp[1] + 1.5)], 0.6, 'wood', 4, **FL); S.pix([(sp[0] + 8.5, sp[1] + 1.6)], 'steel', 5)
+        if k > 1: S.ellipse((sp[0] + 0.3, sp[1] + 0.2), 1.3, 1.2, 'skin', 3, **SKN)        # the drawing hand, fingers on the string
+    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_arm=near_arm), head=head, legs='wool_grey', boots='leather', arms='linen')
     return S
 
 
@@ -156,12 +163,17 @@ def sister_b():
     her far (right) hand, behind her; the near (left) arm lies across the blue scapular, prayer beads hanging from it"""
     S = new(46, 56); J = J_(18, 54, lean=0.02, el_n=(16.5, 31), ha_n=(21.5, 30), el_f=(22, 29.5), ha_f=(24.6, 27.4), head=(20, 19))
     def far_arm(S):
+        UD.carry(S, 'hand_f')
         shaft(S, (26.2, 54.2), (21.7, 7.0), 1.3, 'wood', 3)                    # held at her front, leaning back behind her head
-        top = (21.5, 4.4)
-        S.ellipse(top, 3.2, 3.2, 'gold', 2, **MT); holy_glow(S, top, 2.0, (3, 5), n=4, seed=33)
-        for k in range(8):
-            ang = k * math.pi / 4; S.pix([(top[0] + math.cos(ang) * 4.6, top[1] + math.sin(ang) * 4.6)], 'glow_holy', 3)
-        S.ellipse(J['ha_f'], 1.4, 1.3, 'skin_pale', 3, **SKN)                     # the hand round the staff, in front of it
+        top = (21.5, 4.4); fl = UD.opt('flare', 0.0); lit = UD.opt('lit', 1.0)
+        S.ellipse(top, 3.2, 3.2, 'gold', 2, **MT)
+        if lit <= 0: S.pix([top], 'gold', 4)                                 # animated: the light gone out of it
+        else: holy_glow(S, top, (2.0 + 0.5 * fl) * min(1.0, lit + 0.3), (3, 5) if lit >= 1 else (2, 4), n=UD.opt('motes', 4) if lit >= 1 else 0, seed=UD.opt('mseed', 33))
+        for k in range(8 if lit >= 1 else 0):
+            ang = k * math.pi / 4 + UD.opt('rays_turn', 0.0); R = 4.6 + 1.2 * fl
+            S.pix([(top[0] + math.cos(ang) * R, top[1] + math.sin(ang) * R)], 'glow_holy', 3 if fl < 1 else 4)
+            if fl >= 1: S.pix([(top[0] + math.cos(ang) * (R + 1.2), top[1] + math.sin(ang) * (R + 1.2))], 'glow_holy', 2 + (fl >= 2))
+        if UD.opt('held', True): S.ellipse(J['ha_f'], 1.4, 1.3, 'skin_pale', 3, **SKN)   # the hand round the staff, in front of it
     def torso(S):
         cx, cy = J['chest']; px, py = J['pelvis']
         UD.robe(S, (cx - 4.4, cy - 1.5), (cx + 5.2, cy - 2), (px - 7.4, 54.5), (px + 8, 54.5), 'white', 3, seed=31, ragged_hem=False, folds=5)
@@ -170,9 +182,9 @@ def sister_b():
         sun_emblem(S, (cx + 1, cy + 1.8), 'gold', 3, rays=False)
     def head(c): face(S, c, 'skin_pale', 3); hood_up(S, c, 'white', 4, seed=32)
     def near_hand_under(S):
-        x, y = J['el_n']; S.poly([(x - 1.6, y - 0.6), (x + 2.6, y - 0.2), (x + 1.6, y + 3.0), (x - 1.0, y + 2.6)], 'white', 2, **CL)   # the hanging sleeve
+        UD.carry(S, 'arm_n'); x, y = J['el_n']; S.poly([(x - 1.6, y - 0.6), (x + 2.6, y - 0.2), (x + 1.6, y + 3.0), (x - 1.0, y + 2.6)], 'white', 2, **CL)   # the hanging sleeve
     def near_arm(S):
-        x, y = J['ha_n']; S.pix([(x + 0.4, y + 1.6), (x + 1.0, y + 2.6)], 'wood', 4); S.pix([(x + 0.6, y + 3.7)], 'gold', 3)   # prayer beads
+        UD.carry(S, 'hand_n'); x, y = J['ha_n']; S.pix([(x + 0.4, y + 1.6), (x + 1.0, y + 2.6)], 'wood', 4); S.pix([(x + 0.6, y + 3.7)], 'gold', 3)   # prayer beads
     human(S, J, dict(far_arm=far_arm, torso=torso, near_hand_under=near_hand_under, near_arm=near_arm), head=head, legs='white', boots='cloth',
           arms='white', skin='skin_pale')
     return S
@@ -183,7 +195,7 @@ def paladin_a():
     """full plate under a white tabard with the Dawn sun, a closed helm with a gold crest; a heater shield strapped to
     the near (left) arm, the arm showing between pauldron and shield; a flanged mace raised behind in the far hand"""
     S = new(50, 50); J = J_(20, 48, lean=0.04, wide=1.1, el_n=(19.5, 30), ha_n=(26, 28.5), el_f=(20, 13.5), ha_f=(15.5, 10.5), head=(21, 12))
-    def far_arm(S): mace(S, J['ha_f'], -2.45, L=9, r='steel', tone=4)
+    def far_arm(S): UD.carry(S, 'hand_f'); mace(S, J['ha_f'], -2.45, L=9, r='steel', tone=4)
     def far_leg(S): greave(S, J['kn_f'], J['an_f'], 'steel', 2)
     def torso(S):
         cuirass(S, J, 'steel', 3, w=9.4, seed=34)
@@ -193,7 +205,13 @@ def paladin_a():
         def crest(S, b): S.poly([(b[0] - 1, b[1] + 0.5), (b[0] - 4.5, b[1] - 3.5), (b[0] - 2, b[1] - 5.5), (b[0] + 1.5, b[1] - 1)], 'gold', 3, **MT)
         great_helm(S, c, 'steel', 3, crest=crest, seed=37)
     def near_arm(S): pauldron(S, J['sh_n'], 'steel', 3, s=1.05, seed=38)
-    def front(S): heater(S, (31.5, 28.5), w=10, h=13, r='frost', tone=3, rim='gold', emblem=lambda S, c: sun_emblem(S, c, 'gold', 3), seed=39)
+    def front(S):
+        UD.carry(S, 'hand_n')
+        if UD.opt('shield_flat', False):                                    # animated: fallen, lying flat on the ground (seen edge-on)
+            x, y = J['ha_n'][0] + 1.5, J['ha_n'][1] - 0.4
+            S.poly([(x - 6.5, y - 1.0), (x + 4.5, y - 1.2), (x + 7, y), (x + 4.5, y + 1.2), (x - 6.5, y + 1.0)], 'frost', 2, **MT)
+            S.stroke([(x - 6.5, y - 1.1), (x + 4.5, y - 1.3), (x + 7, y - 0.1)], 0.7, 'gold', 3, **FL)
+        else: heater(S, (31.5, 28.5), w=10, h=13, r='frost', tone=3, rim='gold', emblem=lambda S, c: sun_emblem(S, c, 'gold', 3), seed=39)
     human(S, J, dict(far_arm=far_arm, far_leg=far_leg, torso=torso, near_leg=near_leg, near_arm=near_arm, front=front), head=head,
           legs='steel', boots='steel', arms='steel', arm_w=1.3, couters='steel')
     return S

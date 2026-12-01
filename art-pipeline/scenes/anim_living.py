@@ -1,0 +1,272 @@
+"""Animation for the living (Frostgrave's enemies), on the undead's rig (scenes/anim_units.py): the same two-bone IK,
+the same carriers (gear rides the hand that holds it, clothes ride the body, the head's things ride the head) and
+the same rules from the reference GIFs (constant small motion in the idle, anticipation before each action, a smear
+on the swing, a flash on the hit, particles that linger).
+
+What differs from the legion: no soul fire (no eye glow, eye trail or soul wisps), snow kicked up instead of grave
+dust, steel or fire sparks on a hit; the living die by falling (knees buckle, they pitch forward and lie still) and
+never spawn (they march in from the right). Designs are drawn facing right, as in the stills, and every frame is
+flipped at the end, so the living face left as the game wants.
+
+usage: python scenes/anim_living.py <unit key> <out dir>   (tools/anim_living_out.py exports the sheets)"""
+import sys, os, math
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from PIL import Image
+import scenes.undead as UD
+import scenes.anim_units as AU
+from scenes.anim_units import Unit, Ctx, frame, add, sub, rot, dist, lerp, wrap, tip_angle, attack_poses, fall_pose, FALL
+from scenes.anim_skel import stack, clip_below, dither, crescent, s
+from scenes.anim_fire import fire_tones
+from scenes.living import LPAL, LIGHT_L, STYLE
+
+for k, v in LPAL.items():                       # the frames carry the living's ramps too
+    if k not in AU.APAL: AU.APAL[k] = v
+
+
+class LCtx(Ctx):
+    """the living's animation context: a torch's flame is redrawn every frame (scenes/anim_fire.py: tongues born at the
+    base, rising, cooling and breaking off), standing straight up from wherever the torch's head is"""
+    def live_fire(self, S, base, w, h, kw):
+        if self.A is None: return False
+        P = self.P; fk = P.get('fire', 1.0) * self.opts.get('flame', 1.0)
+        if fk < 0.05: return True
+        T = S.warp or self.base(); p0 = T(*base)
+        lean = P.get('flame_lean', 0.0) + kw.get('lean', 0.0)
+        G = fire_tones(S.w, S.h, p0, w * (0.55 + 0.45 * fk), h * fk, P.get('ft', 0.0) % 1.0, lean, kw.get('seed', 0), (1, 5),
+                       kw.get('body', 0.4), kw.get('n', 5), kw.get('embers', 3))
+        r = kw.get('ramp', 'glow_fire')
+        for tn in range(1, 6):
+            m = G == tn
+            if m.any(): S._add(m, r, tn, dict(shade='flat', line=False, mk=False))
+        return True
+
+
+class LUnit(Unit):
+    """a living unit: the design is run with LCtx; a pose can place an elbow itself (el_n_rel / el_f_rel, from the posed
+    shoulder): an arm drawing a bowstring has its upper arm pointing away from us, shorter than drawn in the still"""
+    def solve(self, P):
+        P, A = super().solve(P)
+        for sd in 'nf':
+            r = P.get('el_%s_rel' % sd)
+            if r is not None: A = dict(A); A['el_' + sd] = add(A['sh_' + sd], r)
+        return P, A
+
+    def draw(self, P, A, opts=None, tick=None, death=None):
+        o = dict(self.cfg.get('opts', {})); o.update(P.get('opts', {})); o.update(opts or {})
+        ctx = LCtx(self, P, A, o, tick, death); UD.CTX = ctx; self.curP = P
+        try: S = self.fn()
+        finally: UD.CTX = None
+        S.warp = ctx.base()
+        return S, ctx
+
+
+class living_light:
+    """the living are drawn facing right under the mirrored light (scenes/living.py), then flipped"""
+    def __enter__(self): self.L = AU.LIGHT; AU.LIGHT = LIGHT_L
+    def __exit__(self, *a): AU.LIGHT = self.L
+
+
+def flip(layer):
+    img, em = layer
+    return img.transpose(Image.FLIP_LEFT_RIGHT), em.transpose(Image.FLIP_LEFT_RIGHT)
+
+
+def snow(S, x, G, k=1.0, tone=2):
+    """snow kicked up where a foot lands"""
+    S.pix([(x - 3 * k, G - 0.5), (x + 3 * k, G - 0.5), (x - 4 * k, G - 1.5), (x + 4 * k, G - 2)], 'snow', tone)
+
+
+def star(S, p, r=5, ramp='white', core='white'):
+    """the hit flash: four rays and a hot core (steel on steel: white; fire: glow_fire; holy: glow_holy)"""
+    for a in (0, math.pi / 2, math.pi, -math.pi / 2):
+        S.stroke([p, add(p, (math.cos(a + 0.35) * r, math.sin(a + 0.35) * r))], [1.6, 0.4], ramp, 5, shade='flat', line=False)
+    S.ellipse(p, 1.4, 1.4, core, 5, shade='flat', line=False)
+
+
+def sparks(S, p, i, n, seed, ramp='white', spread=(-1.2, 1.0), dist0=4, rise=1.5):
+    rng = np.random.default_rng(seed)
+    for _ in range(n):
+        a = rng.uniform(*spread); d = rng.uniform(dist0, dist0 + 5) + i * 3
+        S.pix([(p[0] + math.cos(a) * d, p[1] + math.sin(a) * d - i * rise)], ramp, int(rng.choice((2, 3, 4))))
+
+
+def render(u, layers):
+    return flip(stack(*layers))
+
+
+# ------------------------------------------------------------ states
+def idle(u, n=8):
+    """on guard: breathing (a small knee bob), the head a frame behind, the hands and weapon a frame later, cloth
+    swaying, a flame flickering, holy motes drifting"""
+    out = []; c = u.cfg; R = c.get('rest', {}); a0n, a0f = R.get('wa_n', u.a0.get('n', 0.0)), R.get('wa_f', u.a0.get('f', 0.0))
+    for i in range(n):
+        t = i / n; tl = (i - 1) / n
+        dy = 0.6 * (1 - math.cos(2 * math.pi * t)); dyl = 0.6 * (1 - math.cos(2 * math.pi * tl))
+        P = dict(root=(0, dy), head=(0, dyl - dy + 0.3 * s(t - 0.2)), sway=0.5 * s(t - 0.15), wave=2 * math.pi * t, flap=0.6,
+                 lift=0.08 + 0.05 * s(t), dangle=0.12 * s(t - 0.1), swing=0.12 * s(t - 0.2),
+                 ha_n=add(add(u.J0['ha_n'], R.get('hand_n', (0, 0))), (0, 0 if c.get('idle_hold') else dyl)),
+                 ha_f=add(add(u.J0['ha_f'], R.get('hand_f', (0, 0))), (0, 0 if c.get('idle_hold') else 0.7 * dyl)),
+                 wa_n=a0n + c.get('idle_wob', 0.04) * s(t - 0.25), wa_f=a0f + c.get('idle_wob_f', 0.0) * s(t - 0.3),
+                 opts=dict(R.get('opts', {})), ft=2 * t, flame_lean=c.get('idle_flame_lean', 0.0))
+        P, A = u.solve(P)
+        B = u.layer(); F = u.layer()
+        S, ctx = u.draw(P, A, tick=i)
+        AU.drift_motes(F, u, t)
+        out.append(render(u, [B.render(**STYLE), S.render(**STYLE), F.render(**STYLE)]))
+    return out
+
+
+def walk(u, n=8):
+    """the march on the dead: feet on a contact-pass cycle, the pelvis lowest at each contact, leaning in, the head
+    and arms lagging, cloth streaming back, snow kicked up at each footfall"""
+    out = []; c = u.cfg; a0n, a0f = u.a0.get('n', 0.0), u.a0.get('f', 0.0)
+    px = u.J0['pelvis'][0] + c.get('walk_dx', 0); sep = c.get('walk_sep', 0.5); cn = px - sep; cf = px + sep    # both feet track under the hips: equal contacts
+    stride = c.get('stride', 10.0); sw_n, sw_f = c.get('arm_swing', (0.6, 1.2))
+    for i in range(n):
+        t = i / n; tl = (i - 1) / n
+        bob = c.get('bob', 1.2); lift_n, lift_f = c.get('foot_lift', (3.0, 3.0))
+        dy = bob * (0.5 + 0.5 * math.cos(4 * math.pi * t)); dyl = bob * (0.5 + 0.5 * math.cos(4 * math.pi * tl))
+        P = dict(root=(0.4 * s(2 * t), dy), lean=c.get('walk_lean', 0.06) + c.get('walk_lean_wob', 0.0) * s(2 * t - 0.1),
+                 head=(0, (dyl - dy) * 0.8), sway=-0.8 + 0.5 * s(2 * t),
+                 wave=2 * math.pi * t * 2, flap=0.8, lift=0.22 + 0.06 * s(2 * t), dangle=-0.25 + 0.15 * s(2 * t), swing=-0.2 + 0.2 * s(2 * t),
+                 an_n=AU.foot_path(u, t, cn, stride, lift_n), an_f=AU.foot_path(u, t + 0.5, cf, stride, lift_f),
+                 ha_n=add(u.J0['ha_n'], (sw_n * s(t), dyl)), ha_f=add(u.J0['ha_f'], (sw_f * s(t + 0.5), 0.8 * dyl)),
+                 wa_n=a0n + c.get('walk_wob', 0.06) * s(t - 0.2), wa_f=a0f + c.get('walk_wob_f', 0.0) * s(t - 0.3))
+        P['ha_n'] = add(P['ha_n'], c.get('walk_hand_n', (0, 0))); P['ha_f'] = add(P['ha_f'], c.get('walk_hand_f', (0, 0)))
+        if 'walk_wa_n' in c: P['wa_n'] += c['walk_wa_n'] - a0n
+        if 'walk_wa_f' in c: P['wa_f'] += c['walk_wa_f'] - a0f
+        P.update(c.get('walk_extra', {})); P['ft'] = 2 * t; P['flame_lean'] = c.get('walk_flame_lean', -0.3)
+        P, A = u.solve(P)
+        B = u.layer(); F = u.layer()
+        for ph, cx in ((t, cn), ((t + 0.5) % 1, cf)):                       # snow where a foot has just landed
+            if 0.0 <= ph < 0.13:
+                x = cx + stride / 2 - stride * ph / 0.5; snow(F, x, u.G, 0.9, 2)
+        S, ctx = u.draw(P, A, tick=i)
+        AU.drift_motes(F, u, t, k=0.6)
+        out.append(render(u, [B.render(**STYLE), S.render(**STYLE), F.render(**STYLE)]))
+    return out
+
+
+PASS = ('free', 'follow_pt', 'el_n_rel', 'el_f_rel', 'fire', 'flame_lean')
+
+
+def poses(u, key='attack'):
+    """a table (attack, heal) as full poses (P, A) per frame: as anim_units.attack_poses, with the living's extra keys"""
+    out = []
+    for i, f in enumerate(u.cfg[key]):
+        P = dict(root=f.get('root', (0, 0)), lean=f.get('lean', 0.0), head=f.get('head', (0, 0)),
+                 an_f=add(u.J0['an_f'], f.get('foot', (0, 0))), an_n=add(u.J0['an_n'], f.get('foot_n', (0, 0))),
+                 sway=-1.2 * f.get('lean', 0.0) * 3 + f.get('sway', 0.0), wave=f.get('wave', i * 0.9), flap=0.7,
+                 lift=f.get('lift', 0.15), dangle=f.get('dangle', 0.0), swing=f.get('swing', 0.0),
+                 wa_n=f.get('wa', u.a0.get('n', 0.0)), wa_f=f.get('wa_f', u.a0.get('f', 0.0)), opts=dict(f.get('opts', {})))
+        for k in PASS:
+            if f.get(k) is not None: P[k] = f[k]
+        J0 = u.rig.build(P)
+        if f.get('hn') is not None: P['ha_n'] = add(J0['sh_n'], f['hn'])
+        elif f.get('hn_root', False): P['ha_n'] = add(u.J0['ha_n'], f.get('root', (0, 0)))
+        if f.get('hf') is not None: P['ha_f'] = add(J0['sh_f'], f['hf'])
+        elif f.get('hf_root', True): P['ha_f'] = add(add(u.J0['ha_f'], f.get('root', (0, 0))), f.get('hf_off', (0, 0)))
+        P, A = u.solve(P)
+        out.append((P, A))
+    return out
+
+
+def emit_at(carrier, point):
+    """where a projectile starts: its point (design coordinates, on the carrier) on the frame before the loose"""
+    def f(u):
+        Pp, Ap = poses(u)[u.cfg['hit'] - 1]; return Ctx(u).live(carrier, {}, Pp, Ap)(*point)
+    return f
+
+
+def reach(u, key='attack'):
+    """the frames where a hand is set beyond its arm's reach (the forearm would be drawn stretched)"""
+    bad = []
+    for i, (P, A) in enumerate(poses(u, key)):
+        for sd in 'nf':
+            if P.get('el_%s_rel' % sd): continue
+            L = u.rig.LEN['ua_' + sd] + u.rig.LEN['fa_' + sd]; d = dist(A['sh_' + sd], A['ha_' + sd])
+            if d > L - 0.04: bad.append((key, i, sd, round(d, 1), round(L, 1)))
+    return bad
+
+
+def attack(u):
+    """anticipation, the swing as a smear (or speed lines on a thrust), the hit flash at the striking point,
+    follow-through, lingering sparks, back on guard. Ranged attackers aim, loose (the projectile is its own sprite)
+    and reload."""
+    c = u.cfg; PS = poses(u); out = []; HIT = c['hit']; fr = c.get('flash_ramp', 'white'); sm = c.get('smear_ramp', 'white')
+    for i, ((P, A), f) in enumerate(zip(PS, c['attack'])):
+        B, F, M = u.layer(), u.layer(), u.layer(); T_ = None
+        if 'tip' in c:
+            tip = u.tip(P, A); sh = A[c.get('pivot', 'sh_n')]
+            if f.get('smear'):
+                Pp, Ap = PS[i - 1]; tp = u.tip(Pp, Ap); a1, a2 = tip_angle(sh, tp), tip_angle(sh, tip)
+                if f['smear'] == 'arc':
+                    R = dist(sh, tip) + 0.5; L_ = c.get('smear_w', 8); a1 = a2 - wrap(a2 - a1) * f.get('smear_k', 1.0)
+                    crescent(F if f.get('smear_front', False) else M, sh, R - L_, R, a1, a2, lead=f.get('lead', 1.0), ramp=sm, core=sm)
+                elif f['smear'] == 'thrust':
+                    AU.streaks(F if f.get('smear_front', False) else M, tp, tip, n=3, w=4, seed=i, ramp=sm)
+            if f.get('fade'):
+                Pp, Ap = PS[i - 1]; tp = u.tip(Pp, Ap); a1, a2 = tip_angle(sh, tp), tip_angle(sh, tip)
+                T_ = frame(); T_.warp = Ctx(u).base(); R = dist(sh, tip) + 0.5; L_ = c.get('smear_w', 8)
+                if f['fade'] == 'arc': crescent(T_, sh, R - L_, R, a2 - wrap(a2 - a1) * 1.3, a2, lead=0.7, ramp=sm, core=sm)
+                else: AU.streaks(T_, tp, tip, n=3, w=3, seed=i, ramp=sm)
+            if i == HIT and c.get('flash', True): star(F, add(tip, c.get('flash_off', (0, 0))), r=c.get('flash_r', 5), ramp=fr)
+            if HIT < i <= HIT + 3 and c.get('flash', True):
+                Ph, Ah = PS[HIT]; hp = add(u.tip(Ph, Ah), c.get('flash_off', (0, 0)))
+                sparks(F, hp, i - HIT - 1, (6, 4, 2)[i - HIT - 1], 40 + i, ramp=fr, spread=c.get('spark_spread', (-1.2, 1.0)))
+        if 'fx' in f: f['fx'](u, P, A, B, F, i)
+        P = dict(P, ft=i / len(PS))
+        S, ctx = u.draw(P, A, tick=i)
+        AU.drift_motes(F, u, i / 8)
+        layers = [B.render(**STYLE), M.render(**STYLE), S.render(**STYLE)]
+        if T_ is not None: layers.append(dither(T_.render(**STYLE), 0.5))
+        layers.append(F.render(**STYLE))
+        out.append(render(u, layers))
+    return out
+
+
+def death(u):
+    """struck: the head snaps back; the knees buckle, they drop and pitch forward onto their face, bounce once and lie
+    still (hold the last frame). Snow puffs up along the body where it lands."""
+    out = []; c = u.cfg; G = u.G - 0.5; Gf = u.G + u.oy
+    for i, f in enumerate(c.get('fall', FALL)):
+        P, A = fall_pose(u, f, i); B = u.layer(); F = u.layer(); P['ft'] = i / 8
+        S, ctx = u.draw(P, A, opts=dict(c.get('death_opts', {}), **(dict(fire=False) if i >= 3 else {})), tick=20 + i)
+        if f.get('impact'):
+            for x in (A['pelvis'][0] - 6, A['chest'][0], A['head'][0] + 3): snow(F, x, G + 0.5, k=1.3, tone=3)
+        if i == 5:
+            for x in (A['pelvis'][0] - 8, A['head'][0] + 6): snow(F, x, G + 0.5, k=1.8, tone=2)
+        if 'death_fx' in c: c['death_fx'](u, P, A, B, F, i)
+        body = clip_below(S.render(**STYLE), Gf)
+        out.append(render(u, [B.render(**STYLE), body, F.render(**STYLE)]))
+    return out
+
+
+def heal(u):
+    """the sister's prayer over an ally (the casters' extra row): her own table and effects (cfg heal, heal_fx)"""
+    out = []; PS = poses(u, 'heal')
+    for i, ((P, A), f) in enumerate(zip(PS, u.cfg['heal'])):
+        B, F = u.layer(), u.layer()
+        if 'fx' in f: f['fx'](u, P, A, B, F, i)
+        S, ctx = u.draw(dict(P, ft=i / len(PS)), A, tick=40 + i)
+        out.append(render(u, [B.render(**STYLE), S.render(**STYLE), F.render(**STYLE)]))
+    return out
+
+
+STATES = dict(idle=idle, walk=walk, attack=attack, death=death, heal=heal)
+
+
+def run(u, states=None):
+    states = states or (('idle', 'walk', 'attack', 'death') + (('heal',) if 'heal' in u.cfg else ()))
+    with living_light():
+        return {st: STATES[st](u) for st in states}
+
+
+if __name__ == '__main__':
+    from scenes.anim_living_cfg import UNITS
+    key, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
+    with living_light(): u = UNITS[key]()
+    R = run(u)
+    for st, frs in R.items():
+        for i, (img, em) in enumerate(frs): img.save(f'{out}/{key}_{st}_{i}.png')

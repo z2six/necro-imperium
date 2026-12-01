@@ -1,0 +1,138 @@
+"""The living's projectiles (Frostgrave): separate sprites, like the bone archers' (scenes/anim_projectiles.py), but
+flying left, at the dead. The attack JSON of the unit names its projectile and the point it leaves from (`emit`, from
+cx/foot) on the hit frame.
+
+  warden_bolt   the Pass warden's crossbow bolt: short and heavy, a steel point, grey vanes, a faint speed streak
+  ranger_arrow  the Snow ranger's arrow: a long ash shaft, white goose fletching, a narrow steel head
+  holy_light    the Holy sister's bolt: a ball of holy light with a white heart, its light streaming back, sparkles
+
+Each has two rows: fly (4 frames, 12 fps, loop) and impact (6 frames, 14 fps, once). Frames are 32x24 and are stored
+facing left: the pivot (the projectile's point, and the centre of the impact) is at (7, 12).
+usage: python scenes/anim_projectiles_living.py <out dir>"""
+import sys, os, math, json
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from PIL import Image
+from pixel.drawn import Sprite
+from scenes.living import LPAL, LIGHT_L, STYLE, FL, MT
+from scenes.anim_projectiles import flame_tail
+
+PW, PH = 32, 24
+PX, PY = 24, 12                              # drawn facing right ...
+PIVOT = (PW - 1 - PX, PY)                    # ... stored facing left
+NAMES = ('warden_bolt', 'ranger_arrow', 'holy_light')
+SPEED = dict(warden_bolt=300.0, ranger_arrow=260.0, holy_light=220.0)
+ARC = dict(warden_bolt=0.3, ranger_arrow=1.0, holy_light=0.0)
+
+
+def new():
+    return Sprite(PW, PH, LPAL, light=LIGHT_L)
+
+
+def flip(layer):
+    img, em = layer
+    return img.transpose(Image.FLIP_LEFT_RIGHT), em.transpose(Image.FLIP_LEFT_RIGHT)
+
+
+def warden_bolt(k):
+    S = new(); x, y = PX, PY
+    for j in range(3):                                                   # the speed streak
+        S.stroke([(x - 22 + 2 * ((k + j) % 2), y - 1.5 + 1.5 * j), (x - 15, y - 1.5 + 1.5 * j)], 0.5, 'white', 1 + (j == 1), **FL)
+    S.stroke([(x - 14, y), (x - 3, y)], 1.3, 'wood', 4, **FL)
+    S.poly([(x - 14.5, y - 0.6), (x - 12, y - 2.2), (x - 11, y - 0.6)], 'white', 2, **FL)
+    S.poly([(x - 14.5, y + 0.6), (x - 12, y + 2.2), (x - 11, y + 0.6)], 'white', 1, **FL)
+    S.poly([(x + 0.5, y), (x - 3.5, y - 1.5), (x - 3, y), (x - 3.5, y + 1.5)], 'steel', 3, **MT); S.pix([(x, y)], 'steel', 5)
+    return flip(S.render(**STYLE))
+
+
+def ranger_arrow(k):
+    S = new(); x, y = PX, PY
+    S.stroke([(x - 20, y), (x - 3, y)], 0.9, 'wood', 4, **FL)
+    for dy in (-1, 1):                                                   # white fletching, flickering a little in flight
+        S.stroke([(x - 20, y + dy * 0.6), (x - 17, y + dy * (0.6 + 0.4 * ((k + (dy > 0)) % 2))), (x - 15, y + dy * 0.2)], [1.0, 0.8, 0.4], 'white', 4 if dy < 0 else 3, **FL)
+    S.pix([(x - 20.5, y)], 'wood', 2)                                    # the nock
+    S.poly([(x + 0.5, y), (x - 3, y - 1.3), (x - 2.4, y), (x - 3, y + 1.3)], 'steel', 3, **MT); S.pix([(x, y)], 'steel', 5)
+    if k % 2: S.pix([(x - 24, y - 0.5), (x - 27, y + 0.5)], 'white', 1)   # air shimmer behind
+    return flip(S.render(**STYLE))
+
+
+def holy_light(k):
+    S = new(); x, y = PX - 2, PY
+    flame_tail(S, (x - 1, y), 11 + (k % 2) * 2, 2.6, k, 51, ramp='glow_holy')
+    S.ellipse((x, y), 2.7, 2.5, 'glow_holy', 4, shade='grad', gdir=(-0.6, -1), grange=(3, 5), jag=0.1, seed=52 + k, line=False)
+    S.ellipse((x + 0.3, y - 0.3), 1.2, 1.1, 'glow_holy', 5, shade='flat', jag=0.0, line=False)
+    for j in range(4):                                                   # a sparkle turning about it
+        a = k * math.pi / 8 + j * math.pi / 2; r = 4.6 if j % 2 else 3.8
+        S.pix([(x + math.cos(a) * r, y + math.sin(a) * r)], 'glow_holy', 4 if j % 2 else 3)
+    rng = np.random.default_rng(53 + k)
+    for _ in range(3): S.pix([(x - rng.uniform(8, 17), y + rng.uniform(-3, 3))], 'glow_holy', int(rng.choice((2, 3))))
+    return flip(S.render(**STYLE))
+
+
+def impact(kind):
+    """where it strikes the dead: a flash, splinters and bone chips flying and falling, a puff of bone dust; holy light
+    bursts in a ring and its motes rise, burning"""
+    out = []; x, y = PX, PY; holy = kind == 'holy_light'; fl = 'glow_holy' if holy else 'white'
+    rng = np.random.default_rng({'warden_bolt': 5, 'ranger_arrow': 3, 'holy_light': 7}[kind])
+    bits = [(rng.uniform(-2.9, -0.5) if rng.random() < 0.75 else rng.uniform(-0.5, 0.6), rng.uniform(2.5, 5.0)) for _ in range(8 if holy else 7)]
+    for f in range(6):
+        S = new()
+        if f == 0:
+            for a in (0, math.pi / 2, math.pi, -math.pi / 2):
+                S.stroke([(x, y), (x + math.cos(a + 0.3) * 6, y + math.sin(a + 0.3) * 6)], [1.8, 0.4], fl, 5, **FL)
+            S.ellipse((x, y), 2.3, 2.3, fl, 5, **FL)
+        if f in (1, 2):
+            r = 3 + 2.5 * f
+            pts = [(x + math.cos(t) * r, y + math.sin(t) * r * 0.9) for t in np.linspace(0, 2 * math.pi, 15)[:-1]]
+            S.pix(pts[::1 if f == 1 else 2], fl, 4 if f == 1 else 2)
+            if holy: S.ellipse((x, y), 2.0 - 0.6 * f, 1.8 - 0.5 * f, 'glow_holy', 4, shade='grad', gdir=(0, -1), grange=(3, 5), jag=0.2, line=False)
+        for a, sp in bits:                                               # what flies apart, then falls
+            d = sp * (0.5 + f * 1.1); px_, py_ = x + math.cos(a) * d, y + math.sin(a) * d + 0.35 * f * f
+            if f >= 1 and py_ < PH - 1:
+                r = 'glow_holy' if holy else ('wood' if rng.random() < 0.4 else 'bone')
+                S.pix([(px_, py_)], r, 4 if f < 3 else 3)
+                if f < 3: S.pix([(px_ - math.cos(a), py_ - math.sin(a))], r, 2)
+        if holy and f >= 2:                                              # holy motes rising off the burn
+            for j in range(6 - f):
+                S.pix([(x + rng.uniform(-6, 4), y - f * 1.4 + rng.uniform(-4, 3))], 'glow_holy', int(rng.choice((2, 3, 4))) if f < 4 else 2)
+        if not holy and f >= 1:                                          # a puff of bone dust
+            for j in range(5):
+                a = j * 1.3 + f; S.pix([(x - 1 + math.cos(a) * (2 + f), y + math.sin(a) * (1.5 + f * 0.6))], 'bone', 2 if f < 4 else 1)
+        out.append(flip(S.render(**STYLE)))
+    return out
+
+
+FLY = dict(warden_bolt=warden_bolt, ranger_arrow=ranger_arrow, holy_light=holy_light)
+
+
+def frames(kind):
+    return [FLY[kind](k) for k in range(4)], impact(kind)
+
+
+def save(out, kind):
+    os.makedirs(out, exist_ok=True)
+    fly, imp = frames(kind); cols = max(len(fly), len(imp))
+    sheet = Image.new('RGBA', (PW * cols, PH * 2)); esh = Image.new('RGB', (PW * cols, PH * 2))
+    for r, row in enumerate((fly, imp)):
+        for c, (im, em) in enumerate(row):
+            sheet.alpha_composite(im, (c * PW, r * PH)); esh.paste(em.convert('RGB'), (c * PW, r * PH))
+    sheet.save(f'{out}/{kind}.png'); esh.save(f'{out}/{kind}_e.png')
+    meta = dict(w=PW, h=PH, pivot=list(PIVOT), facing='left',
+                states=dict(fly=dict(row=0, frames=len(fly), fps=12, loop=True), impact=dict(row=1, frames=len(imp), fps=14, loop=False)))
+    json.dump(meta, open(f'{out}/{kind}.json', 'w'), indent=1)
+    gf = [Image.new('RGBA', (PW, PH), (6, 52, 74, 255)) for _ in fly + imp]
+    for g, (im, _) in zip(gf, fly + imp): g.alpha_composite(im)
+    gf = [g.resize((PW * 6, PH * 6), Image.NEAREST) for g in gf]
+    gf[0].save(f'{out}/{kind}.gif', save_all=True, append_images=gf[1:], duration=[83] * len(fly) + [71] * len(imp), loop=0)
+
+
+def load_all():
+    out = {}
+    for kind in NAMES:
+        fly, imp = frames(kind)
+        out[kind] = dict(fly=[im for im, _ in fly], impact=[im for im, _ in imp], pivot=PIVOT, ipivot=PIVOT, speed=SPEED[kind], arc=ARC[kind])
+    return out
+
+
+if __name__ == '__main__':
+    for kind in NAMES: save(sys.argv[1], kind)

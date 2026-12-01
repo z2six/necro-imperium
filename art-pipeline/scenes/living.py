@@ -145,43 +145,63 @@ def wimple(S, c, r='white', tone=4, veil='frost', seed=0):
 def human(S, J, layers=None, tone=3, skin='skin', head=None, legs='wool', boots='leather', arms=None, torso=None, arm_w=1.0, couters=None):
     """a living human from the skeleton's joints. Draw order (back to front) with layer hooks as in UD.skeleton/corpse:
     back, far arm, far leg, torso, near leg, head, near arm, front.
-    head(c): draws the whole head (S from the closure) (face, hair, hat); legs/boots: ramps for the default trousers and boots;
-    arms: ramp of default sleeves (None: bare skin); torso(S, J): the body's clothing (else a plain tunic).
-    arm_w: scales the arms' widths (plate arms are thicker); couters: a ramp for round elbow plates, or None."""
-    L = layers or {}
-    run = lambda k: L.get(k, lambda S: None)(S)
-    A = J
+    head(c): draws the whole head (face, hair, hat; S from the closure); legs/boots: ramps for the default trousers and
+    boots; arms: ramp of default sleeves (None: bare skin); torso(S, J): the body's clothing (else a plain tunic).
+    arm_w: scales the arms' widths (plate arms are thicker); couters: a ramp for round elbow plates, or None.
+    When animated (UD.CTX set; scenes/anim_living.py) the limbs are drawn at the animated joints, and what the hooks
+    draw (in the design's coordinates) rides on its part: clothes on the body, the head's things on the head, gear on
+    the hand that calls UD.carry(S, 'hand_n' / 'hand_f')."""
+    L = layers or {}; C = UD.CTX
+    if C is None:
+        A = J
+        def run(k): L.get(k, lambda S: None)(S)
+        def flat(): pass
+    else:
+        A = C.joints(J)
+        def run(k):
+            C.layer = k; S.warp = C.warp(None); L.get(k, lambda S: None)(S); C.layer = None; S.warp = C.warp(None)
+        def flat(): S.warp = C.base()                      # limbs: drawn where the animated joints are
+    aw = lambda ws: [v * arm_w for v in ws]
     run('back')
     # far arm
-    aw = lambda ws: [v * arm_w for v in ws]
+    flat()
     if arms: S.stroke([A['sh_f'], A['el_f'], A['ha_f']], aw([3.0, 2.6, 2.2]), arms, tone - 2, **CLH)
     else: flesh(S, [A['sh_f'], A['el_f'], A['ha_f']], [2.6, 2.2, 2], tone - 1, skin, tex=False)
     if couters: S.ellipse(A['el_f'], 1.5 * arm_w, 1.4 * arm_w, couters, tone - 1, **MT)
     S.ellipse(A['ha_f'], 1.4 * arm_w, 1.3 * arm_w, skin if not couters else couters, tone - 1, **(SKN if not couters else MT))
     run('far_arm')
     # far leg
+    flat()
     S.stroke([A['hip_f'], A['kn_f'], A['an_f']], [3.6, 3.0, 2.6], legs, tone - 2, **CLH)
     boot(S, A['an_f'], boots, tone - 2)
     run('far_leg')
     # torso
+    if C is not None: C.layer = 'torso'; S.warp = C.warp(None)
     if torso: torso(S, J)
     else: tunic(S, J, 'wool', tone)
+    if C is not None: C.layer = None
     run('torso')
     # near leg
+    flat()
     S.stroke([A['hip_n'], A['kn_n'], A['an_n']], [3.8, 3.2, 2.8], legs, tone - 1, **CLH)
     boot(S, A['an_n'], boots, tone - 1)
     run('near_leg')
+    flat()
     S.stroke([A['chest'], A['neck']], 2.6, skin, tone - 1, **FL)
-    if head: head(A["head"])
-    else: face(S, A['head'], skin, tone); hair_cap(S, A['head'])
+    if C is not None: S.warp = C.warp('head')
+    if head: head(J['head'])
+    else: face(S, J['head'], skin, tone); hair_cap(S, J['head'])
     run('head')
+    flat()
     if arms: S.stroke([A['sh_n'], A['el_n'], A['ha_n']], aw([3.2, 2.8, 2.4]), arms, tone - 1, **CLH)
     else: flesh(S, [A['sh_n'], A['el_n'], A['ha_n']], [2.8, 2.3, 2.1], tone, skin, tex=False)
     if couters: S.ellipse(A['el_n'], 1.6 * arm_w, 1.5 * arm_w, couters, tone, **MT)
     run('near_hand_under')
+    flat()
     S.ellipse(A['ha_n'], 1.5 * arm_w, 1.4 * arm_w, skin if not couters else couters, tone, **(SKN if not couters else MT))
     run('near_arm')
     run('front')
+    if C is not None: S.warp = C.warp(None)
 
 
 def boot(S, an, r='leather', tone=2, L=4.0, h=3.0):
@@ -275,8 +295,14 @@ def torch(S, hand, ang=-1.4, L=9.0, seed=0, flame_h=9.0, flame_w=3.0):
     S.stroke([bot, top], 1.4, 'wood', 3, **CL)
     S.stroke([top, (top[0] + dx * 2.0, top[1] + dy * 2.0)], 2.4, 'cloth', 2, **FL)
     tip = (top[0] + dx * 2.0, top[1] + dy * 2.0)
-    if not UD.live_fire(S, tip, flame_w * 1.5, flame_h, seed=seed, ramp='glow_fire'):
-        fire_still(S, (tip[0], tip[1] + 1.0), flame_w, flame_h, seed=seed)
+    if not UD.live_fire(S, (tip[0], tip[1] + 1.0), flame_w * 1.1, flame_h, seed=seed, ramp='glow_fire'):
+        base = (tip[0], tip[1] + 1.0); C = UD.CTX
+        if C is not None and C.tick is not None:          # animated: the flame flickers, and it rises straight up wherever the torch points
+            k = C.tick; flame_h = flame_h * (0.88 + 0.08 * math.sin(k * 1.9 + seed) + 0.06 * math.sin(k * 3.3 + seed * 2)); seed = seed + 17 * (k + 1)
+        if C is not None and S.warp is not None:
+            wp = S.warp; bx, by = wp(*base); S.warp = None
+            fire_still(S, (bx, by), flame_w, flame_h, seed=seed); S.warp = wp
+        else: fire_still(S, base, flame_w, flame_h, seed=seed)
     return tip
 
 
@@ -295,15 +321,25 @@ def fire_still(S, base, w=2.6, h=10.0, seed=0, ramp='glow_fire'):
     S.pix([(x + r.uniform(-1, 1), y - h - 1.6 - r.random())], ramp, 4)
 
 
-def crossbow(S, hand, ang=0.0, L=12.0, prod=9.0, loaded=True, r='wood'):
-    """a crossbow held at the stock (hand), pointing along ang; the prod (bow) across the front"""
+def lever_at(q, sp):
+    """a goat's-foot lever hooked on a crossbow string at q: its handle, swinging back as the string comes back (sp)"""
+    a = 0.2 + 1.0 * sp; return (q[0] - 4.6 * math.sin(a), q[1] - 4.6 * math.cos(a))
+
+
+def crossbow(S, hand, ang=0.0, L=12.0, prod=9.0, loaded=True, r='wood', spanned=1.0, lever=False):
+    """a crossbow held at the stock (hand), pointing along ang; the prod (bow) across the front. spanned: how far the
+    string is drawn back toward the nut (1: cocked, as in the still; 0: loosed, straight across the prod)"""
     hx, hy = hand; dx, dy = _dir(ang, 1); nx, ny = -dy, dx
     back = (hx - dx * 4, hy - dy * 4); tip = (hx + dx * L, hy + dy * L)
     S.stroke([back, tip], [2.2, 1.6], r, 3, **CL)
     p0 = (tip[0] - dx * 1.5 + nx * prod / 2, tip[1] - dy * 1.5 + ny * prod / 2); p1 = (tip[0] - dx * 1.5 - nx * prod / 2, tip[1] - dy * 1.5 - ny * prod / 2)
     S.stroke([p0, (tip[0] + dx * 0.6, tip[1] + dy * 0.6), p1], [1.0, 1.6, 1.0], 'steel', 3, **MT)
     nut = (hx + dx * 2, hy + dy * 2)
-    S.stroke([p0, nut, p1], 0.5, 'linen', 4, **FL)
+    if spanned >= 1: S.stroke([p0, nut, p1], 0.5, 'linen', 4, **FL)
+    else:
+        mid = (tip[0] - dx * 1.5, tip[1] - dy * 1.5); q = (mid[0] + (nut[0] - mid[0]) * spanned, mid[1] + (nut[1] - mid[1]) * spanned)
+        S.stroke([p0, q, p1], 0.5, 'linen', 4, **FL)
+        if lever: S.stroke([q, lever_at(q, spanned)], [1.0, 0.8], 'steel', 2, **MT)
     if loaded:
         S.stroke([nut, (tip[0] + dx * 2.5, tip[1] + dy * 2.5)], 0.7, 'wood', 4, **FL)
         S.pix([(tip[0] + dx * 2.8, tip[1] + dy * 2.8)], 'steel', 5)
