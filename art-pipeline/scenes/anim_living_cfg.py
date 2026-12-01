@@ -235,7 +235,8 @@ def _topple(a, lift=0.0):
 
 
 ALDREN_FALL = [
-    dict(root=(-1.2, 0.4), lean=-0.14, head=(-0.8, -0.6), hrot=-0.2, ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
+    dict(root=(-1.2, -0.2), lean=-0.14, head=(-0.8, -0.8), hrot=-0.2, hn=(6.5, 4.2), da=-3.85),     # struck as he walks: the sword jolts on his shoulder
+    dict(root=(-0.8, 1.0), lean=-0.02, head=(-0.3, 0.2), hn=(9.5, 6.5), da=-0.4),                       # he swings it down off his shoulder, point first
     dict(root=(-0.5, 2.5), lean=0.04, head=(0.3, 0.6), hrot=0.1, ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
     dict(root=(0.5, 6.5), lean=0.12, head=(0.5, 0.8), hrot=0.2, an_n=(-3, -0.5), ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
     dict(root=(0.8, 9.8), lean=0.2, head=(0.6, 1.0), hrot=0.3, an_n=(-5.5, 0), ha_n_abs=GRIP_N, ha_f_abs=GRIP_F, kneel=True),
@@ -253,14 +254,14 @@ def aldren_a():
     """the attack starts and ends as he walks, the greatsword on his shoulder. A heavy swing: he coils, the blade down his
     back, then lunges and brings it over the top and down in one frame, the fuller blazing; its weight carries it on
     round toward us and low behind him, where he holds it a beat; he straightens and swings it up behind him onto his
-    shoulder. Walks with it on his shoulder. Dies kneeling on it, head bowed, the light going
+    shoulder. Walks with it on his shoulder. Struck, he swings it down off his shoulder and plants it, dies kneeling on it, head bowed, the light going
     out of the blade, then topples, the sword falling beside him"""
     a0 = PI / 2; SHOULDER = (7.0, 5.6); B = dict(sword_behind=True)  # the walk's hand on the hilt, the blade on his shoulder (from the posed near shoulder)
     return Unit('aldren_a', D.aldren_a, dict(n=a0), follow=('ha_f', 'hand_n', GRIP_F), k=1.45, tip=SWORD_TIP, hit=3, smear_w=17, drape=0.45,
                 flash_r=7, flash_ramp='glow_holy', smear_ramp='white', spark_spread=(-2.4, 0.6), stride=5.0, bob=0.6, walk_rise=1.2, foot_lift=(2.4, 2.4),
                 walk_lean=0.05, arm_swing=(0.2, 0.2), idle_hold=True, head_px=True, idle_wob=0.0, walk_wob=0.02,
                 walk_wa_n=-2.45, walk_hand_n=(-4, -3), fall=ALDREN_FALL,
-                fall_set=[dict(drop_n=(GRIP_N, 0.0))] * 6 + [dict(drop_n=(GRIP_N, 0.0), opts=dict(lit=0.3)),
+                fall_set=[{}, {}] + [dict(drop_n=(GRIP_N, 0.0))] * 5 + [dict(drop_n=(GRIP_N, 0.0), opts=dict(lit=0.3)),
                           dict(drop_n=_topple(0.3), free=True, opts=dict(lit=0)), dict(drop_n=_topple(0.85), free=True, opts=dict(lit=0)),
                           dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] +
                          [dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] * 2,
