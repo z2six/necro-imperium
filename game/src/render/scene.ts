@@ -2,7 +2,7 @@ import { Anim, Assets, BG_MARGIN, SpriteMeta, bgFor } from './assets';
 import { FORMS } from '../content/forms';
 import { StageFxRunner } from './stagefx';
 import { Game } from '../core/game';
-import { Ent, F, Ev } from '../core/battle';
+import { Ent, F, Ev, FOE_GONE } from '../core/battle';
 import { REGIONS, ENEMY } from '../core/content';
 import { fmt } from '../core/format';
 
@@ -118,6 +118,8 @@ export class Scene {
   fxRun = new Map<string, StageFxRunner>();
   formIdx = 0;   // 0 = A (the base unit); B and C preview from the dev menu
   formOf(sprite: string): Anim | null { const f = FORMS[sprite]; return f ? this.A.units[f[this.formIdx]] ?? this.A.units[f[0]] ?? null : null; }
+  /** an entity's animation sheet: the undead's chosen form, or the living's own sheet (they face left as drawn) */
+  animOf(en: Ent): Anim | null { return en.side === 0 ? this.formOf(en.sprite) : this.A.foes?.[en.sprite] ?? null; }
   private atkSeen = new WeakMap<Ent, { prev: number; at: number; heal: boolean }>();
   /** which row and frame an animated unit shows now; null while hidden */
   unitFrame(en: Ent, an: Anim): [string, number] {
@@ -560,7 +562,7 @@ export class Scene {
       for (const en of ents) {
         const m = M[en.sprite]; if (!m || en.float || en.state === 'dead' || (en.rise && en.rise > 0)) continue;
         const ex = SX(lerp(en.px, en.x)), ey = SY(lerp(en.py, en.y)); if (ex < -80 || ex > this.vw + 80) continue;
-        const an = en.side === 0 ? this.formOf(en.sprite) : null;
+        const an = this.animOf(en);
         if (an) { const [st, f] = this.unitFrame(en, an), si = this.sil(an.img); this.castShadow(ex, ey, key, c => this.drawAnim(c, an, si, st, f, ex, ey)); continue; }
         const o = { t: en.animT, mode: en.state === 'walk' ? 'walk' : en.state === 'atk' ? 'atk' : 'idle', atk: en.atkT > 0 ? en.atkT : 0, wind: en.state === 'atk' && en.atkT <= 0 && en.t < .16 };
         this.castShadow(ex, ey, key, c => this.spr(c, sa, m, ex, ey, o));
@@ -581,11 +583,13 @@ export class Scene {
       const m = M[en.sprite]; if (!m) continue;
       drawWall(en.y);
       const ex = SX(lerp(en.px, en.x)), ey = SY(lerp(en.py, en.y));
-      const an = en.side === 0 ? this.formOf(en.sprite) : null;
-      if (an) {      // an animated form: spawn, idle, walk, attack, heal and death all come from its sheet
+      const an = this.animOf(en);
+      if (an) {      // an animated form (undead) or sheet (the living): spawn, idle, walk, attack, heal and death all come from its sheet
         if (ex < -80 || ex > this.vw + 80) continue;
         const [st, f] = this.unitFrame(en, an), dead = en.state === 'dead';
-        const a = (en.float ? .86 : 1) * (dead ? Math.max(0, 1 - Math.max(0, en.deadT - .62) / .28) : 1);
+        const dS = an.states.death, fadeAt = en.side === 1 && dS ? Math.max(.62, dS.frames / dS.fps) : .62, fadeLen = en.side === 1 ? (en.boss ? FOE_GONE.boss : FOE_GONE.foe) - fadeAt : .28;
+        const enter = en.side === 1 && en.x > F.MARCH_X + 20 ? Math.max(0, Math.min(1, (F.SPAWN_X + 40 - en.x) / 60)) : 1;
+        const a = enter * (en.float ? .86 : 1) * (dead ? Math.max(0, 1 - Math.max(0, en.deadT - fadeAt) / Math.max(.1, fadeLen)) : 1);
         if (!dead && !en.float && !(en.rise && en.rise > 0)) { x.fillStyle = 'rgba(6,4,10,.3)'; const w = Math.round(an.w * .2); x.fillRect(ex - w, ey - 1, w * 2, 2); }
         x.globalAlpha = a; this.drawAnim(x, an, en.flash > 0 && !dead ? this.whiteOf(an.img) : an.img, st, f, ex, ey); x.globalAlpha = 1;
         e.globalAlpha = a; this.drawAnim(e, an, an.em, st, f, ex, ey); e.globalAlpha = 1;
@@ -593,7 +597,8 @@ export class Scene {
         en.atkT = Math.max(0, en.atkT - dt);
         if (dead) continue;
         if (en.poisonT > 0 && Math.random() < .2) this.parts.push({ x: en.x, y: en.y - 18, vx: 0, vy: -10, life: 0, max: .6, col: '#a8ffb0', size: 1, em: .6, kind: 'spark' });
-        if (en.float) light(en.x, en.y - 18, 26, 'rgba(90,255,210,1)', .35);
+        if (en.side === 1) { const d = ENEMY[en.key]; if (d?.light) light(en.x, en.y - 28, d.boss ? 60 : 36, `rgb(${d.light.join(',')})`, d.boss ? .55 : .5); }
+        else if (en.float) light(en.x, en.y - 18, 26, 'rgba(90,255,210,1)', .35);
         continue;
       }
       if (en.rise && en.rise > 0 && en.state !== 'dead') {
@@ -650,12 +655,12 @@ export class Scene {
     const byId = new Map<number, Ent>(); for (const u of b.units) byId.set(u.id, u); for (const f of b.foes) byId.set(f.id, f);
     for (const p of b.projs) {
       const px = SX(p.x), py = SY(p.y);
-      const src = p.side === 0 && p.src >= 0 ? byId.get(p.src) : undefined, an = src ? this.formOf(src.sprite) : null;
+      const src = p.src >= 0 ? byId.get(p.src) : undefined, an = src ? this.animOf(src) : null;
       const pn = an?.states.attack?.projectile, pa = pn ? A.proj[`${src!.sprite}_${pn}`] : undefined;
       if (pa) {     // the unit's own projectile, matching what it holds on its model, flying nose-first at its target
         const t = byId.get(p.tid), ang = t ? Math.atan2(t.y - 16 - p.y, t.x - p.x) : 0, S = pa.states.fly, f = Math.floor(this.time * S.fps) % S.frames;
         for (const [c, im] of [[x, pa.img], [e, pa.em]] as const) { c.save(); c.translate(px, py); c.rotate(ang); c.drawImage(im, f * pa.w, S.row * pa.h, pa.w, pa.h, -pa.pivot[0], -pa.pivot[1], pa.w, pa.h); c.restore(); }
-        light(p.x, p.y, 20, 'rgba(90,255,210,1)', .35);
+        light(p.x, p.y, 20, p.side === 0 ? 'rgba(90,255,210,1)' : p.holy ? 'rgba(255,220,150,1)' : 'rgba(255,170,90,1)', .35);
         continue;
       }
       if (p.kind === 'arrow' || p.kind === 'bolt') {

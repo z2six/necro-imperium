@@ -1,4 +1,5 @@
 import { FORMS } from '../content/forms';
+import { ENEMIES, BOSSES } from '../content/enemies';
 import { StageFx, loadStageFx } from './stagefx';
 export interface SpriteMeta { x: number; y: number; w: number; h: number; anim: string; legs: number; foot: number; cx: number; enemy: boolean; frames?: number }
 /** a point light baked into a backdrop, replayed live: x, y (world), radius, colour, strength, 'fire' flickers / 'lamp' breathes */
@@ -23,6 +24,8 @@ export interface Assets {
   hero: Anim | null;
   /** the undead units' animated forms by form name (content/forms.ts), and their projectiles by '<sprite>_<name>' */
   units: Record<string, Anim>;
+  /** the living (enemies and bosses) by sprite key, where the art pipeline has delivered a sheet; others use the atlas */
+  foes: Record<string, Anim>;
   proj: Record<string, Anim & { pivot: [number, number] }>;
 }
 export interface AnimState { row: number; frames: number; fps: number; loop: boolean; hit?: number; emit?: [number, number]; hold?: boolean; projectile?: string }
@@ -69,7 +72,10 @@ export async function loadAssets(onProgress?: (f: number) => void): Promise<Asse
   const anim = async (path: string) => { const [i, e, j] = await Promise.all([opt(path + '.png'), opt(path + '_e.png'), optJson(path + '.json')]); return i && e && j ? { img: i, em: e, ...j } : null; };
   await Promise.all(Object.values(FORMS).flat().map(async f => { const a = await anim(base + `units/${f}_anim`); if (a) units[f] = a; }));
   const pn = new Set<string>(); for (const [k, fs] of Object.entries(FORMS)) for (const f of fs) { const p = units[f]?.states.attack?.projectile; if (p) pn.add(`${k}_${p}`); }
+  const foes: Assets['foes'] = {};
+  await Promise.all([...new Set([...ENEMIES, ...BOSSES].map(d => d.sprite))].map(async s => { const a = await anim(base + `units/${s}_anim`); if (a) foes[s] = a; }));
+  for (const [s, a] of Object.entries(foes)) { const p = a.states.attack?.projectile; if (p) pn.add(`${s}_${p}`); }
   await Promise.all([...pn].map(async n => { const a = await anim(base + `units/proj/${n}`); if (a) proj[n] = a; }));
   const crypt = cImg && cEm && cJson ? { img: cImg, em: cEm, x: cJson.x, top: cJson.top, portal: pImg, portalE: pEm, pf: pJson } : null;
-  return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'], crypt, hero, units, proj };
+  return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'], crypt, hero, units, foes, proj };
 }

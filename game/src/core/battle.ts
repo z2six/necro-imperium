@@ -10,6 +10,8 @@ import { CHALLENGE, CONTRACT, challengeReward, MutId } from '../content/challeng
 export const RECLAIM_BOUNTY = 25;
 /** blood vial drop chance per kill (CONCEPT §06): beasts, and foes with armor .25 or more */
 export const VIAL_BEAST = .06, VIAL_ARMOR = .05;
+/** seconds a fallen foe stays on the field: long enough for its death row to play out (bosses fall slower) */
+export const FOE_GONE = { foe: 1.1, boss: 1.8 };
 /** objective counters (content/objectives.ts) */
 export const tally = (st: GameState, k: string, n = 1) => { st.tally[k] = (st.tally[k] ?? 0) + n; };
 
@@ -356,7 +358,7 @@ export class Battle {
     if (this.m.cryptRegen && !this.foes.some(f => f.state !== 'dead' && f.x < F.MARCH_X)) this.crypt.hp = Math.min(this.crypt.max, this.crypt.hp + this.crypt.max * .04 * dt);
     // clean up
     this.units = this.units.filter(e => !(e.state === 'dead' && e.deadT > .9));
-    this.foes = this.foes.filter(e => !(e.state === 'dead' && e.deadT > .9));
+    this.foes = this.foes.filter(e => !(e.state === 'dead' && e.deadT > (e.boss ? FOE_GONE.boss : FOE_GONE.foe)));
     this.waveLogic(dt);
     if (this.acc.t >= 5) this.flushRates();
   }
@@ -430,7 +432,7 @@ export class Battle {
       if (e.t <= 0) {
         let w: Ent | undefined, wf = .8;
         for (const f of this.foes) if (f.state !== 'dead' && f !== e && f.hp / f.maxHp < wf && this.dist(e, f) < 70) { wf = f.hp / f.maxHp; w = f; }
-        if (w) { const h = e.heal * enemyDmgMult(this.waveGw) * (e.boss ? 3 : 1); w.hp = Math.min(w.maxHp, w.hp + h * 3); e.t = e.period * 1.5; this.emit({ t: 'eheal', x: w.x, y: w.y - 20 }); return; }
+        if (w) { const h = e.heal * enemyDmgMult(this.waveGw) * (e.boss ? 3 : 1); w.hp = Math.min(w.maxHp, w.hp + h * 3); e.t = e.period * 1.5; e.atkT = .3; e.healing = true; this.emit({ t: 'eheal', x: w.x, y: w.y - 20 }); return; }
         e.t = .05;
       }
     }
@@ -450,7 +452,7 @@ export class Battle {
       if (e.explode) { this.explode(e); return; }
       e.state = 'atk'; e.t -= dt;
       if (e.t <= 0) {
-        e.t = e.period; e.atkT = .25;
+        e.t = e.period; e.atkT = .25; e.healing = false;
         const dmg = e.dmg * (1 + aura);
         if (e.role === 'melee') {
           this.damage(e, best, dmg, { magic: e.magic, holy: e.holy });

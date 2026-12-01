@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.17.0
+# Necro Imperium: Idle Defense · private Android alpha 0.17.1
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,9 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.17.1 (the living get their new look)
+- Enemies and bosses with an approved art-pipeline sheet now use it: idle, walk, attack (synced to its hit frame), death (bosses fall slower), and the heal row for healers. Frostgrave: militia recruit, torchbearer, pass warden, snow ranger, holy sister, frost paladin, Huntmaster Brann, Sir Aldren; Greywall: pavise pikeman. Ranged foes fire their own projectiles (warden bolt, ranger arrow, holy light). Foes without a sheet yet (the tracker wolf, Ashen Hamlet, the rest of Greywall) keep their old sprite and pick theirs up automatically once it lands in units/.
 
 ## What changed in 0.17.0 (relief armies, Blood Vials, Dark Knowledge)
 - Relief armies: the crown retakes conquered regions 5 waves at a time (Ashen Hamlet every 40 h, Greywall every 25 h; Frostgrave never). Each arrival shrinks the region's tithe; the banner falls when all 30 waves are retaken. The region your legion stands in is defended.
