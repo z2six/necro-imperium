@@ -68,7 +68,7 @@ Copy the APK to the phone and open it (allow "install unknown apps" for your fil
 - **Battle pines** rebuilt from drooping, snow-laden boughs.
 
 ## What changed in 0.14.0 (the world to Aurelgard, three backdrops per region, necromancer talents)
-- **World map:** repainted as one tall scroll from your crypt through eight regions to Aurelgard, the crown city, under the night sky (docs\notes\WORLD.md on the PC). Hill-shaded land with cast shadows, glowing windows and fires, bloom, fog between regions, god rays. A live layer adds snow, embers, fireflies, dust and lanterns, flickering lights and drifting fog (off with reduce motion, halved on low quality). Lands not yet in the game sit under fog; Aurelgard is named at the top.
+- **World map:** repainted as one tall scroll from your crypt through eight regions to Aurelgard, the crown city, under the night sky (notes\WORLD.md on the PC). Hill-shaded land with cast shadows, glowing windows and fires, bloom, fog between regions, god rays. A live layer adds snow, embers, fireflies, dust and lanterns, flickering lights and drifting fog (off with reduce motion, halved on low quality). Lands not yet in the game sit under fog; Aurelgard is named at the top.
 - **Battle backdrops:** every region has three (early waves, the mid boss stretch from wave 13, the boss from wave 25); Aurelgard has one per stage. The three current regions switch in battle; the five future ones are painted and kept in art/out until their content lands.
 - **Necromancer level and talents:** experience from waves, bosses, conquest, research, orders and offline kills; levels are never lost. One point per level (to 60) across six branches (harvest, command, sorcery, fleshcraft, gravecraft, spiritweaving), three tiers and a mastery each, opened by points spent in that branch. Unbinding is free up to 5 points, then costs relic shards. Older saves get experience for the play they already did. Save version 6.
 
@@ -131,7 +131,7 @@ Copy the APK to the phone and open it (allow "install unknown apps" for your fil
 - **Purchases fail closed:** an item unlocks only when api.z2six.dev confirms the purchase. If the server can't be reached the player sees "payment pending" and the game rechecks (30 s, 2 min, 10 min, 30 min, hourly, and on every start). Remote Config `live_config.verify_fail_open: true` is the emergency switch back to the old behaviour.
 - **Upload key out of the source tree:** `android/local.properties` names it (`UPLOAD_STORE_FILE`, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`). The build refuses to run without it.
 - **`npm run verify`** (in `game/`): type check, content validation, 26 unit tests, simulator smoke run, both web builds, dev-tool leak check, secret scan.
-- **`npm run simulate`**: six player profiles over seven simulated days; result table in `docs/sim-latest.md` (now `docs\notes\sim-latest.md` on the PC).
+- **`npm run simulate`**: six player profiles over seven simulated days; result table in `docs/sim-latest.md` (now `notes\sim-latest.md` on the PC).
 - **`tools/release.ps1`**: one command on the PC builds and checks the signed bundle and APKs.
 - Project docs per the studio process (since 2026-12-01 they live in `C:\Programming\NecroImperium\docs\` on the PC, not in this repository).
 
