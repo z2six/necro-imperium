@@ -181,6 +181,7 @@ def sister_b():
     a0 = math.atan2(7.0 - 54.2, 21.7 - 26.2)
     return Unit('sister_b', D.sister_b, dict(f=a0), pole=('n',), hit=3, ranged=True, projectile='holy_light', emit=emit_at('hand_f', DISC),
                 stride=7.0, bob=0.9, foot_lift=(2.2, 2.2), walk_lean=0.03, arm_swing=(0.4, 0.5), idle_wob_f=0.015,
+                walk_staff=dict(tip=(26.2, 54.2), ahead=3.5, k=0.4, lead=2.5, hand_dx=1.0, lift=1.2),
                 rest=dict(opts=dict(motes=4)),
                 fall_set=let_go(dict(f=[((22, 44.0), -0.9), ((26, 51.6), -1.48)]),
                                 opts=[{}, dict(lit=0.6), dict(lit=0.4, held=False), dict(lit=0.25, held=False), dict(lit=0, held=False)]),
@@ -249,29 +250,29 @@ ALDREN_FALL = [
 
 
 def aldren_a():
-    """heaves the greatsword out of the snow, swings it back over his shoulder and brings it down in one great cleave,
-    the fuller blazing; plants it again. Walks with it on his shoulder. Dies kneeling on it, head bowed, the light going
+    """heaves the greatsword out of the snow and raises it over his head, the blade down his back; brings it over in one
+    full overhead cleave, the fuller blazing, follows through, then straightens and plants it again. Walks with it on his shoulder. Dies kneeling on it, head bowed, the light going
     out of the blade, then topples, the sword falling beside him"""
     a0 = PI / 2
     return Unit('aldren_a', D.aldren_a, dict(n=a0), follow=('ha_f', 'hand_n', GRIP_F), k=1.45, tip=SWORD_TIP, hit=5, smear_w=17, drape=0.45,
                 flash_r=7, flash_ramp='glow_holy', smear_ramp='white', spark_spread=(-2.4, 0.6), stride=5.0, bob=0.6, walk_rise=1.2, foot_lift=(2.4, 2.4),
-                walk_lean=0.05, arm_swing=(0.2, 0.2), idle_hold=True, idle_wob=0.0, walk_wob=0.02,
+                walk_lean=0.05, arm_swing=(0.2, 0.2), idle_hold=True, head_px=True, idle_wob=0.0, walk_wob=0.02,
                 walk_wa_n=-2.45, walk_hand_n=(-4, -3), fall=ALDREN_FALL,
                 fall_set=[dict(drop_n=(GRIP_N, 0.0))] * 6 + [dict(drop_n=(GRIP_N, 0.0), opts=dict(lit=0.3)),
                           dict(drop_n=_topple(0.3), free=True, opts=dict(lit=0)), dict(drop_n=_topple(0.85), free=True, opts=dict(lit=0)),
                           dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] +
                          [dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] * 2,
                 attack=[
-                    dict(root=(0, 0.6), lean=0.04, hn=(11.6, 5), wa=a0),
-                    dict(root=(-1, 1), lean=-0.08, head=(-0.3, 0), hn=(8, -4), wa=-2.2),
-                    dict(root=(-1.8, 1.8), lean=-0.2, head=(-0.6, 0.3), hn=(2, -9), wa=-2.75),
-                    dict(root=(1, 1.2), lean=0.05, head=(0.2, 0), hn=(6, -12), wa=-1.5, smear='arc'),
-                    dict(root=(4, 2.5), lean=0.28, head=(0.5, 0.3), hn=(13, -5), wa=-0.3, foot=(5, -2), smear='arc'),
-                    dict(root=(6, 3.5), lean=0.4, head=(0.7, 0.5), hn=(14, 3), wa=0.75, foot=(7, 0), smear='arc'),
-                    dict(root=(6, 3.8), lean=0.42, head=(0.5, 0.8), hn=(13.5, 4.5), wa=1.0, foot=(7, 0), fade='arc'),
-                    dict(root=(4, 2.6), lean=0.28, head=(0.3, 0.5), hn=(12.5, 5), wa=1.25, foot=(7, 0)),
-                    dict(root=(2, 1.2), lean=0.12, head=(0.1, 0.2), hn=(12, 5.5), wa=1.45, foot=(3, -1)),
-                    dict(root=(0, 0.4), lean=0.02, hn=(11.6, 7.4), wa=a0),
+                    dict(root=(0, 0.6), lean=0.04, hn=(11.6, 5), wa=a0),                                      # heaves it out of the snow
+                    dict(root=(-0.5, 0.8), lean=-0.04, head=(-0.2, 0), hn=(9, -1), wa=-0.6),                  # brings it up in front
+                    dict(root=(-1.2, 1.2), lean=-0.12, head=(-0.4, 0.1), hn=(5, -13.5), wa=-2.3, opts=dict(sword_behind=True)),     # over his head
+                    dict(root=(-1.8, 1.6), lean=-0.22, head=(-0.6, 0.3), hn=(1, -15), wa=-3.75, opts=dict(sword_behind=True)),      # wound up: the blade down his back
+                    dict(root=(0.5, 1.4), lean=0.05, head=(0.1, 0), hn=(5, -14), wa=-1.6, smear='arc'),       # the swing: up over his head ...
+                    dict(root=(4, 2.5), lean=0.28, head=(0.5, 0.3), hn=(13.5, -1), wa=0.3, foot=(5, -2), smear='arc'),   # ... and down: the hit
+                    dict(root=(5.5, 3.2), lean=0.38, head=(0.7, 0.5), hn=(13, 6), wa=0.85, foot=(6, 0), fade='arc'),     # follow-through
+                    dict(root=(5.5, 3.4), lean=0.38, head=(0.6, 0.6), hn=(13, 6.5), wa=0.95, foot=(6, 0)),
+                    dict(root=(3.5, 2.2), lean=0.22, head=(0.3, 0.4), hn=(12.5, 6), wa=1.15, foot=(4, 0)),     # straightens up, the point
+                    dict(root=(1.2, 1.0), lean=0.08, head=(0.1, 0.2), hn=(12, 6.5), wa=1.45, foot=(1.5, 0)),   # coming down before him
                     dict(root=(0, 0), wa=a0)])
 
 

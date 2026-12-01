@@ -290,9 +290,14 @@ def aldren_a():
     J = J_(19, 50, h=1.08, lean=0.0, wide=1.0, head=(20.5, 11.5),
            kn_n=(17.5, 40.5), an_n=(15.5, 48.5), kn_f=(22, 40.5), an_f=(21.5, 48.5),
            el_n=(23, 27.5), ha_n=(29.6, 25.6), el_f=(25.5, 26.5), ha_f=(30.4, 25.2))
+    def blade(S):
+        flat = UD.opt('sword_flat', False)                                         # animated: lying on the ground, seen edge-on
+        greatsword_planted(S, (30, 25.4), 50.2, 'steel', 3, w=1.6 if flat else 3.8, guard=1.0 if flat else 5.0, seed=65,
+                           glow='glow_holy' if UD.opt('lit', 1.0) > 0.5 else None)
     def back(S):
         cloak(S, (J['chest'][0] - 5, J['chest'][1] - 2), (J['chest'][0] + 2, J['chest'][1] - 2.5), (J['pelvis'][0] - 9, 50),
               (J['pelvis'][0] - 1, 50.5), 'frost', 2, seed=60, ragged_hem=True, fly=1.5)
+        if UD.opt('sword_behind', False): UD.carry(S, 'hand_n'); blade(S)          # animated: wound up, the blade down his back
     def far_arm(S): pauldron(S, J['sh_f'], 'steel', 2, s=0.85, seed=63)           # tucked behind the cuirass
     def torso(S): cuirass(S, J, 'steel', 3, w=10, seed=61)
     def skirt(S): tabard(S, J, 'frost', 3, w=7, hem=9, trim='gold', seed=62, emblem=lambda S, c: sun_emblem(S, c, 'gold', 3))
@@ -302,9 +307,7 @@ def aldren_a():
                               (x - 1.4, y + 1.0), (x - 2.4, y - 0.2), (x - 3.4, y + 1.2)], 'gold', 3, **MT)     # a thin coronet
         great_helm(S, c, 'steel', 3, crest=crown, seed=64, w=1.1)
     def near_hand_under(S):
-        UD.carry(S, 'hand_n'); flat = UD.opt('sword_flat', False)                 # animated: lying on the ground, seen edge-on
-        greatsword_planted(S, (30, 25.4), 50.2, 'steel', 3, w=1.6 if flat else 3.8, guard=1.0 if flat else 5.0, seed=65,
-                           glow='glow_holy' if UD.opt('lit', 1.0) > 0.5 else None)
+        if not UD.opt('sword_behind', False): UD.carry(S, 'hand_n'); blade(S)
     def near_arm(S): pauldron(S, J['sh_n'], 'steel', 3, s=1.2, seed=66)
     human(S, J, dict(back=back, far_arm=far_arm, torso=torso, skirt=skirt, near_hand_under=near_hand_under, near_arm=near_arm),
           head=head, legs='steel', boots='steel', arms='steel', arm_w=1.35, couters='steel', greaves='steel', greave_w=3.6)

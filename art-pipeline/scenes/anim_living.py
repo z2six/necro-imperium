@@ -40,7 +40,8 @@ class LCtx(Ctx):
         """a cloak on the back (P drape: 0-1) turns only that part of the body's lean as they fall: it drapes over the
         back instead of standing up off it like a fin. A skirt (a tabard hanging in front of both thighs) rides the body,
         and below the belt it is pushed forward by the near thigh as it swings past (cfg skirt_hem: its length below the
-        pelvis; skirt_push: how much of the thigh's way it follows)"""
+        pelvis; skirt_push: how much of the thigh's way it follows). A boss's head (cfg head_px) moves in whole pixels of its
+        own frame, so the helm's slits and the face keep the still's pixels"""
         if name == 'skirt':
             Tb = super().live('body', kw, P, A); J0 = self.u.J0; py = J0['pelvis'][1]
             hem = self.u.cfg.get('skirt_hem', 9.0); yh = 0.8 * hem
@@ -51,6 +52,10 @@ class LCtx(Ctx):
             def f(x, y):
                 p = Tb(x, y); return (p[0] + push * min(1.0, max(0.0, (y - py) / hem)), p[1])
             return f
+        k = getattr(self.u, 'k', 1.0)
+        if name == 'head' and k != 1.0 and self.u.cfg.get('head_px') and not P.get('hrot'):
+            d = sub(A['head'], self.u.J0['head']); d = (round(d[0] * k) / k, round(d[1] * k) / k)   # whole pixels of the boss's
+            return lambda x, y: (x + d[0], y + d[1])                                                 # frame: the still's own head
         T = super().live(name, kw, P, A)
         d = P.get('drape')
         if d is None or name != 'chest' or self.layer != 'back': return T
@@ -162,6 +167,23 @@ def idle(u, n=8):
     return out
 
 
+def staff_step(u, P, t, stride, ws):
+    """a staff used as a walking stick: its foot is planted on the ground ahead and stays put (it moves back at the
+    ground's speed) while she walks past it, then is lifted and swung forward to the next plant, once a cycle (with the
+    near foot: phase 0). The hand keeps its grip; the staff is rigid, so the hand sits the staff's length above the
+    planted foot and the staff tilts as she passes it.
+    ws: side ('f'), tip (the staff's foot in the still), k (how far the hand follows the foot), lead (the hand ahead of
+    the foot as it swings), hand_dx, lift, ahead, phase"""
+    sd = ws.get('side', 'f'); h0 = u.J0['ha_' + sd]; tip0 = ws['tip']; L = dist(h0, tip0)
+    T = AU.foot_path(u, t + ws.get('phase', 0.0), tip0[0] + ws.get('ahead', 0.0), stride, ws.get('lift', 2.0))
+    T = (T[0], T[1] + tip0[1] - (u.G - 1))
+    ph = (t + ws.get('phase', 0.0)) % 1; lead = ws.get('lead', 0.0) * math.sin(math.pi * (ph - 0.5) / 0.5) if ph >= 0.5 else 0.0
+    hx = h0[0] + ws.get('hand_dx', 0.0) + ws.get('k', 0.35) * (T[0] - tip0[0]) + lead       # the hand leads the swing
+    dx = T[0] - hx; hy = T[1] - math.sqrt(max(0.0, L * L - dx * dx))
+    a_rest = math.atan2(tip0[1] - h0[1], tip0[0] - h0[0]); a_now = math.atan2(T[1] - hy, T[0] - hx)
+    P['ha_' + sd] = (hx, hy); P['wa_' + sd] = u.a0.get(sd, 0.0) + (a_now - a_rest)
+
+
 def walk(u, n=8):
     """the march on the dead: feet on a contact-pass cycle, the pelvis lowest at each contact, leaning in, the head
     and arms lagging, cloth streaming back"""
@@ -184,6 +206,7 @@ def walk(u, n=8):
         if 'walk_wa_n' in c: P['wa_n'] += c['walk_wa_n'] - a0n
         if 'walk_wa_f' in c: P['wa_f'] += c['walk_wa_f'] - a0f
         P.update(c.get('walk_extra', {})); P['ft'] = 2 * t; P['flame_lean'] = c.get('walk_flame_lean', -0.3)
+        if 'walk_staff' in c: staff_step(u, P, t, stride, c['walk_staff'])
         P, A = u.solve(P)
         B = u.layer(); F = u.layer()
         S, ctx = u.draw(P, A, tick=i)
