@@ -250,12 +250,13 @@ ALDREN_FALL = [
 
 
 def aldren_a():
-    """the attack starts and ends as he walks, the greatsword on his shoulder: he raises it over his head, the blade down
-    his back, brings it over in one full overhead cleave, the fuller blazing, follows through, straightens and lays it
-    back on his shoulder. Walks with it on his shoulder. Dies kneeling on it, head bowed, the light going
+    """the attack starts and ends as he walks, the greatsword on his shoulder. A heavy swing: he coils, the blade down his
+    back, then lunges and brings it over the top and down in one frame, the fuller blazing; its weight carries it on
+    round toward us and low behind him, where he holds it a beat; he straightens and swings it up behind him onto his
+    shoulder. Walks with it on his shoulder. Dies kneeling on it, head bowed, the light going
     out of the blade, then topples, the sword falling beside him"""
-    a0 = PI / 2; SHOULDER = (7.0, 5.6)              # the walk's hand on the hilt, the blade on his shoulder (from the posed near shoulder)
-    return Unit('aldren_a', D.aldren_a, dict(n=a0), follow=('ha_f', 'hand_n', GRIP_F), k=1.45, tip=SWORD_TIP, hit=5, smear_w=17, drape=0.45,
+    a0 = PI / 2; SHOULDER = (7.0, 5.6); B = dict(sword_behind=True)  # the walk's hand on the hilt, the blade on his shoulder (from the posed near shoulder)
+    return Unit('aldren_a', D.aldren_a, dict(n=a0), follow=('ha_f', 'hand_n', GRIP_F), k=1.45, tip=SWORD_TIP, hit=3, smear_w=17, drape=0.45,
                 flash_r=7, flash_ramp='glow_holy', smear_ramp='white', spark_spread=(-2.4, 0.6), stride=5.0, bob=0.6, walk_rise=1.2, foot_lift=(2.4, 2.4),
                 walk_lean=0.05, arm_swing=(0.2, 0.2), idle_hold=True, head_px=True, idle_wob=0.0, walk_wob=0.02,
                 walk_wa_n=-2.45, walk_hand_n=(-4, -3), fall=ALDREN_FALL,
@@ -264,18 +265,21 @@ def aldren_a():
                           dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] +
                          [dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] * 2,
                 attack=[
-                    dict(root=(0, -0.6), lean=0.05, hn=SHOULDER, wa=-2.45),                                   # as he walks: on his shoulder
-                    dict(root=(-0.4, 0.2), lean=0.0, head=(-0.2, 0), hn=(6, -4), wa=-2.75),                    # lifts it off the shoulder
-                    dict(root=(-1.0, 0.9), lean=-0.12, head=(-0.4, 0.1), hn=(4, -12.5), wa=-3.2, opts=dict(sword_behind=True)),   # over his head
-                    dict(root=(-1.8, 1.6), lean=-0.22, head=(-0.6, 0.3), hn=(1, -15), wa=-3.75, opts=dict(sword_behind=True)),    # wound up: the blade down his back
-                    dict(root=(0.5, 1.4), lean=0.05, head=(0.1, 0), hn=(5, -14), wa=-1.6, smear='arc'),       # the swing: up over his head ...
-                    dict(root=(4, 2.5), lean=0.28, head=(0.5, 0.3), hn=(13.5, -1), wa=0.3, foot=(5, -2), smear='arc'),   # ... and down: the hit
-                    dict(root=(5.5, 3.2), lean=0.38, head=(0.7, 0.5), hn=(13, 6), wa=0.85, foot=(6, 0), fade='arc'),     # follow-through
-                    dict(root=(5.5, 3.4), lean=0.38, head=(0.6, 0.6), hn=(13, 6.5), wa=0.95, foot=(6, 0)),
-                    dict(root=(3.5, 2.0), lean=0.22, head=(0.3, 0.4), hn=(12, 2), wa=0.2, foot=(4, 0)),        # straightens, the blade coming up
-                    dict(root=(1.6, 0.8), lean=0.12, head=(0.1, 0.2), hn=(10, -3), wa=-1.1, foot=(2, 0)),      # upright before him
-                    dict(root=(0.4, -0.2), lean=0.07, head=(0, 0), hn=(7.5, 3.5), wa=-2.3, foot=(0.5, 0)),     # laid back ...
-                    dict(root=(0, -0.6), lean=0.05, hn=SHOULDER, wa=-2.45)])                                    # ... on his shoulder
+                    dict(root=(0, -0.6), lean=0.05, hn=SHOULDER, wa=-2.45),                                    # as he walks: on his shoulder
+                    dict(root=(-0.6, 1.0), lean=-0.03, head=(-0.2, 0.3), hn=(4, -1.5), wa=-2.8, foot=(1.5, -1.0), opts=B),      # sinks, lifts it off,
+                    dict(root=(-1.6, 0.2), lean=-0.13, head=(-0.5, 0.1), hn=(-0.5, -3.5), wa=-3.35, foot=(4.5, -1.5), opts=B),   # cocks it back by his ear
+                    dict(root=(6, 5.5), lean=0.48, head=(0.9, 0.9), hn=(11, 6.5), wa=0.4, foot=(9, 0), foot_n=(-2, 0),     # over the top
+                         smear='sweep'),                                                                                     # and down: the hit
+                    dict(root=(7, 6.5), lean=0.55, head=(1, 1.2), hn=(9, 9), wa=1.6, wl_n=0.45, foot=(9, 0), foot_n=(-2, 0),
+                         smear='sweep', smear_front=True),                                                                   # on round, toward us
+                    dict(root=(6.5, 6.8), lean=0.52, head=(0.9, 1.3), hn=(4, 10), wa=2.95, wl_n=0.85, foot=(9, 0), foot_n=(-2, 0),
+                         fade='sweep'),                                                                                      # low behind him
+                    dict(root=(6.3, 7.0), lean=0.52, head=(0.9, 1.3), hn=(4, 10), wa=3.0, wl_n=0.9, foot=(9, 0), foot_n=(-2, 0)),   # its weight
+                    dict(root=(6, 6.4), lean=0.47, head=(0.8, 1.0), hn=(4, 9.5), wa=3.0, wl_n=0.9, foot=(9, 0), foot_n=(-2, 0)),    # holds him down
+                    dict(root=(4, 4), lean=0.3, head=(0.5, 0.6), hn=(4, 3), wa=3.35, foot=(7, 0), foot_n=(-1, 0), opts=B),    # straightens, the
+                    dict(root=(2, 1.8), lean=0.15, head=(0.2, 0.3), hn=(5, -1), wa=3.65, foot=(4, -1.5), opts=B),            # blade swung up
+                    dict(root=(0.5, 0), lean=0.07, hn=(6.5, 3.5), wa=3.78, foot=(1, 0)),                                  # behind him
+                    dict(root=(0, -0.6), lean=0.05, hn=SHOULDER, wa=-2.45)])                                    # ... onto his shoulder
 
 
 # ------------------------------------------------------------ Huntmaster Brann (boss, A: wolf hood, boar spear)

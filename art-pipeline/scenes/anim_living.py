@@ -19,7 +19,7 @@ import scenes.anim_units as AU
 from scenes.anim_units import Unit, Ctx, frame, add, sub, rot, dist, lerp, wrap, tip_angle, attack_poses, fall_pose, FALL
 from scenes.anim_skel import stack, clip_below, dither, crescent, s
 from scenes.anim_fire import fire_tones
-from scenes.living import LPAL, LIGHT_L, STYLE
+from scenes.living import LPAL, LIGHT_L, STYLE, FL
 from pixel.drawn import Sprite
 
 for k, v in LPAL.items():                       # the frames carry the living's ramps too
@@ -41,7 +41,8 @@ class LCtx(Ctx):
         back instead of standing up off it like a fin. A skirt (a tabard hanging in front of both thighs) rides the body,
         and below the belt it is pushed forward by the near thigh as it swings past (cfg skirt_hem: its length below the
         pelvis; skirt_push: how much of the thigh's way it follows). A boss's head (cfg head_px) moves in whole pixels of its
-        own frame, so the helm's slits and the face keep the still's pixels"""
+        own frame, so the helm's slits and the face keep the still's pixels. A held thing can be foreshortened (P wl_n /
+        wl_f: its length seen, 0-1), as a blade swinging round toward us or away"""
         if name == 'skirt':
             Tb = super().live('body', kw, P, A); J0 = self.u.J0; py = J0['pelvis'][1]
             hem = self.u.cfg.get('skirt_hem', 9.0); yh = 0.8 * hem
@@ -52,6 +53,13 @@ class LCtx(Ctx):
             def f(x, y):
                 p = Tb(x, y); return (p[0] + push * min(1.0, max(0.0, (y - py) / hem)), p[1])
             return f
+        sd = name[-1]
+        if name in ('hand_n', 'hand_f') and P.get('wl_' + sd) is not None and not P.get('drop_' + sd):
+            T = super().live(name, kw, P, A); f_ = P['wl_' + sd]; h0 = self.u.J0['ha_' + sd]   # the held thing seen end-on:
+            a = self.u.a0.get(sd, 0.0); ux, uy = math.cos(a), math.sin(a)                       # shortened along its length
+            def fs(x, y):
+                t = ((x - h0[0]) * ux + (y - h0[1]) * uy) * (1 - f_); return T(x - ux * t, y - uy * t)
+            return fs
         k = getattr(self.u, 'k', 1.0)
         if name == 'head' and k != 1.0 and self.u.cfg.get('head_px') and not P.get('hrot'):
             d = sub(A['head'], self.u.J0['head']); d = (round(d[0] * k) / k, round(d[1] * k) / k)   # whole pixels of the boss's
@@ -99,6 +107,10 @@ class LUnit(Unit):
 
     def layer(self):
         S = Sprite(AU.FW, AU.FH, AU.APAL, light=AU.LIGHT, k=self.k); S.warp = Ctx(self).base(); return S
+
+    def tip(self, P, A, which='tip'):
+        name = self.cfg.get('weapon', 'hand_n')
+        return LCtx(self, P, A).live(name, self.cfg.get('weapon_kw', {}), P, A)(*self.cfg[which])
 
     def solve(self, P):
         P, A = super().solve(P)
@@ -215,7 +227,7 @@ def walk(u, n=8):
     return out
 
 
-PASS = ('free', 'follow_pt', 'el_n_rel', 'el_f_rel', 'fire', 'flame_lean')
+PASS = ('free', 'follow_pt', 'el_n_rel', 'el_f_rel', 'fire', 'flame_lean', 'wl_n', 'wl_f')
 
 
 def poses(u, key='attack'):
@@ -257,6 +269,24 @@ def reach(u, key='attack'):
     return bad
 
 
+def sweep(S, u, prev, cur, ramp, width=0.55, n=16, lead=1.0):
+    """a smear that is the area the blade really swept between two poses: hand, angle and seen length (foreshortening)
+    move together, the angle by its table difference (so a swing can go the long way round, over the top); a band
+    over the outer part of the blade, thin at the trailing end and full at the leading end, a bright core along its
+    edge. Its outline follows the swing in depth: a blade turning toward us traces an ellipse, not a circle"""
+    (Pp, Ap), (Pc, Ac) = prev, cur; sd = u.cfg.get('weapon', 'hand_n')[-1]
+    h0 = u.J0['ha_' + sd]; v = sub(u.cfg['tip'], h0); L = math.hypot(*v); b = math.atan2(v[1], v[0]); a0 = u.a0.get(sd, 0.0)
+    wp, wc = Pp['wa_' + sd], Pc['wa_' + sd]; lp, lc = Pp.get('wl_' + sd, 1.0), Pc.get('wl_' + sd, 1.0)
+    hp, hc = Ap['ha_' + sd], Ac['ha_' + sd]; outer, inner, mid = [], [], []
+    for k_ in range(n + 1):
+        t = k_ / n; ang = b + (wp + (wc - wp) * t) - a0; r = L * (lp + (lc - lp) * t); h = lerp(hp, hc, t)
+        w = r * width * (0.15 + 0.85 * t ** 1.3) * lead; d = (math.cos(ang), math.sin(ang))
+        outer.append((h[0] + d[0] * r, h[1] + d[1] * r)); inner.append((h[0] + d[0] * (r - w), h[1] + d[1] * (r - w)))
+        mid.append((h[0] + d[0] * (r - w * 0.3), h[1] + d[1] * (r - w * 0.3)))
+    S.poly(outer + inner[::-1], ramp, 3, shade='grad', gdir=(math.cos(ang), math.sin(ang)), grange=(2, 4), jag=0.1, line=False)
+    S.stroke(mid[n // 3:], [0.6 + 1.2 * (k_ / n) for k_ in range(n // 3, n + 1)], ramp, 5, **FL)
+
+
 def attack(u):
     """anticipation, the swing as a smear, follow-through, back on guard. A flash and lingering sparks at the striking
     point only for fire and holy light: no white particles on a steel hit and no speed lines on a thrust. Ranged attackers aim, loose (the projectile is its own sprite)
@@ -271,10 +301,13 @@ def attack(u):
                 if f['smear'] == 'arc':
                     R = dist(sh, tip) + 0.5; L_ = c.get('smear_w', 8); a1 = a2 - wrap(a2 - a1) * f.get('smear_k', 1.0)
                     crescent(F if f.get('smear_front', False) else M, sh, R - L_, R, a1, a2, lead=f.get('lead', 1.0), ramp=sm, core=sm)
+                elif f['smear'] == 'sweep':
+                    sweep(F if f.get('smear_front', False) else M, u, PS[i - 1], (P, A), sm, width=f.get('sweep_w', 0.55), lead=f.get('lead', 1.0))
             if f.get('fade'):
                 Pp, Ap = PS[i - 1]; tp = u.tip(Pp, Ap); a1, a2 = tip_angle(sh, tp), tip_angle(sh, tip)
                 T_ = u.layer(); R = dist(sh, tip) + 0.5; L_ = c.get('smear_w', 8)
-                crescent(T_, sh, R - L_, R, a2 - wrap(a2 - a1) * 1.3, a2, lead=0.7, ramp=sm, core=sm)
+                if f['fade'] == 'sweep': sweep(T_, u, PS[i - 1], (P, A), sm, width=0.4, lead=0.7)
+                else: crescent(T_, sh, R - L_, R, a2 - wrap(a2 - a1) * 1.3, a2, lead=0.7, ramp=sm, core=sm)
             if i == HIT and c.get('flash', fr != 'white'): star(F, add(tip, c.get('flash_off', (0, 0))), r=c.get('flash_r', 5), ramp=fr)
             if HIT < i <= HIT + 3 and c.get('flash', fr != 'white'):
                 Ph, Ah = PS[HIT]; hp = add(u.tip(Ph, Ah), c.get('flash_off', (0, 0)))
