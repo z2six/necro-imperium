@@ -150,9 +150,9 @@ export class Scene {
   // ---- rim light: a 1-2 px coloured edge on the side of a sprite that faces a light (the scene's key light, from behind
   // and above, and the nearest fire). The edge is the silhouette minus itself shifted toward the light.
   rimC = document.createElement('canvas');
-  /** rim style (owner is choosing, 2026-12-01): 0 current inner edge (additive), 1 soft (40%), 2 tinted (screen blend, no bloom),
+  /** rim style (owner picked 4 'glow only' on 2026-12-01): 0 current inner edge (additive), 1 soft (40%), 2 tinted (screen blend, no bloom),
    *  3 outer edge (a 1 px line just outside the sprite; sprite pixels untouched), 4 glow only (outer edge into bloom, no hard pixels) */
-  rimStyle = 0;
+  rimStyle = 4;
   /** dev/comparison: replace the scene's key lights; noFire drops the warm rim from nearby fires */
   rimOverride: { keys: { x: number; y: number; dx?: number; dy?: number; col: string; a: number; w: number }[]; noFire?: boolean } | null = null;
   rim(fx: number, fy: number, hgt: number, keys: { x: number; y: number; dx?: number; dy?: number; col: string; a: number; w: number }[], draw: (c: CanvasRenderingContext2D, lx: number, ly: number) => void) {

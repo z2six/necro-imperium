@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.16.2
+# Necro Imperium: Idle Defense · private Android alpha 0.16.3
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,10 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.16.3 (rim light)
+- Rim light is now "glow only": a soft halo on the side facing the light, drawn into the bloom layer, so sprite pixels stay as drawn. Picked from a 5 style × 4 light comparison.
+- Dev menu, time tab: rim light switch (current, soft, tinted, outer edge, glow only) to compare on device.
 
 ## What changed in 0.16.2 (Frostgrave fixes)
 - The gatehouse arch holds a closed double door (no more gap), and the stray lantern in front of the left gate torch is gone.
