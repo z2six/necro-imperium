@@ -70,7 +70,7 @@ def export_unit(key, out):
             d.update(hit=u.cfg['hit'])
             if 'emit' in u.cfg:                                       # where the projectile starts, from (cx, foot)
                 ex, ey = u.cfg['emit'](u)
-                d.update(emit=[col(u, ex, W, box) - cx, int(round((ey + u.oy) * u.k)) + 1 - box[1] - foot], projectile=u.cfg['projectile'])
+                d.update(emit=[col(u, ex, W, box) - cx, int(round((ey + u.oy) * u.k)) + 1 - box[1] - foot], projectile=u.cfg['projectile'].removeprefix(slug + '_'))   # the game loads units/proj/<sprite>_<projectile>
         if st == 'death': d.update(hold=True)
         meta['states'][st] = d
     os.makedirs(out, exist_ok=True)
