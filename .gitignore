@@ -13,3 +13,5 @@ out/
 shots/
 node_modules
 necro
+review/
+__pycache__/

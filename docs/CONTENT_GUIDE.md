@@ -1,6 +1,6 @@
 # Content guide
 
-Kept by the art pipeline (art-pipeline-3d thread). Main Dev syncs it into `docs/` with each build. Review flow: `C:\Programming\DevManagement\Process\ASSET_REVIEW.md`. Review folder: `C:\Programming\NecroImperium\review\`.
+Kept by the art pipeline (art-pipeline-3d thread). Review flow: `C:\Programming\DevManagement\Process\ASSET_REVIEW.md`. Review folder: `C:\Programming\NecroImperium\review\`.
 
 ## Naming and layout (all under `game/public/assets/`)
 
@@ -13,7 +13,12 @@ Kept by the art pipeline (art-pipeline-3d thread). Main Dev syncs it into `docs/
 
 ## Promotion
 
-There is no shared git remote yet. Approved files go to `project-files/necro-alpha/promote/<batch>/`, mirroring the repo paths, with a `MANIFEST.md` (file, review approval, commit message). Main Dev copies them byte for byte onto main as a separate commit tagged "art pipeline", and replies with the hash. The owner's `edited_file` replaces the original when there is one.
+The repository is `z2six/necro-imperium` on GitHub, branch `main`. Approved files are committed by the art pipeline itself, as separate commits whose message starts with `art:` and names the review batch. Main Dev only wires them up in code and never edits the art. Where the owner made an `edited_file`, that file is the one committed.
+
+Path ownership, so threads don't overwrite each other:
+- The art pipeline owns `art-pipeline/`, `docs/CONTENT_GUIDE.md` and the art files under `game/public/assets/` (`units/`, `bg_*`, `fx/`).
+- Main Dev owns the code, the build and every other doc.
+- A change to the other side's paths goes through that side.
 
 ## Provenance
 
