@@ -1,5 +1,7 @@
+import { FORMS } from '../content/forms';
 export interface SpriteMeta { x: number; y: number; w: number; h: number; anim: string; legs: number; foot: number; cx: number; enemy: boolean; frames?: number }
 /** a point light baked into a backdrop, replayed live: x, y (world), radius, colour, strength, 'fire' flickers / 'lamp' breathes */
+export interface KeyLight { type: 'dir' | 'point'; x: number; y: number; dx?: number; dy?: number; back?: number; color: string; strength?: number; rim?: number }
 export type BgLight = [number, number, number, string, number, string];
 /** backdrops may be wider than the 520-unit battle world: a wider one extends BG_MARGIN units past the left edge
  *  (so the whole crypt shows: art plan 1040 wide, world x 0 at pixel 260) and the rest past the right (the gate the living pour out of). Height stays 480. */
@@ -9,15 +11,20 @@ export interface Assets {
   meta: Record<string, SpriteMeta>;
   bg: Record<string, { col: HTMLImageElement; em: HTMLImageElement; lights: BgLight[];
     /** optional, from the 3D pipeline: the moon (backdrop pixels) for a live glow; the crypt's moon shadow and jade ground light (full frame) */
-    moon: { x: number; y: number; r: number; glow: string } | null; cshadow: HTMLImageElement | null; cglow: HTMLImageElement | null }>;
+    moon: { x: number; y: number; r: number; glow: string } | null;
+    /** key lights for rims (art pipeline bg_<id>.key.json): 'dir' = distant (moon, sun, eclipse) with a screen unit vector toward it, 'point' = local source at x,y */
+    key: KeyLight[] | null; cshadow: HTMLImageElement | null; cglow: HTMLImageElement | null }>;
   /** the rendered crypt (3D pipeline) with its door portal strip; null falls back to the atlas crypt */
   crypt: { img: HTMLImageElement; em: HTMLImageElement; x: number; top: number; portal: HTMLImageElement | null; portalE: HTMLImageElement | null;
     pf: { frames: number; fps: number; w: number; h: number; x: number; y: number } | null } | null;
   fgPine: HTMLImageElement;
   /** per-state animated sprites (one row per state): today the necromancer; null falls back to the atlas entry */
   hero: Anim | null;
+  /** the undead units' animated forms by form name (content/forms.ts), and their projectiles by '<sprite>_<name>' */
+  units: Record<string, Anim>;
+  proj: Record<string, Anim & { pivot: [number, number] }>;
 }
-export interface AnimState { row: number; frames: number; fps: number; loop: boolean; hit?: number; emit?: [number, number]; hold?: boolean }
+export interface AnimState { row: number; frames: number; fps: number; loop: boolean; hit?: number; emit?: [number, number]; hold?: boolean; projectile?: string }
 export interface Anim { img: HTMLImageElement; em: HTMLImageElement; w: number; h: number; cx: number; foot: number; states: Record<string, AnimState> }
 
 function opt(src: string) { return img(src).catch(() => null); }
@@ -51,12 +58,17 @@ export async function loadAssets(onProgress?: (f: number) => void): Promise<Asse
   onProgress?.(1);
   const bg: Assets['bg'] = {};
   await Promise.all(BGS.map(async b => {
-    const [lights, moon, cshadow, cglow] = await Promise.all([optJson(base + `bg_${b}.lights.json`), optJson(base + `bg_${b}.moon.json`), opt(base + `bg_${b}_cshadow.png`), opt(base + `bg_${b}_cglow.png`)]);
-    bg[b] = { col: L[`bg_${b}.png`], em: L[`bg_${b}_e.png`], lights: (lights ?? []) as BgLight[], moon, cshadow, cglow };
+    const [lights, moon, key, cshadow, cglow] = await Promise.all([optJson(base + `bg_${b}.lights.json`), optJson(base + `bg_${b}.moon.json`), optJson(base + `bg_${b}.key.json`), opt(base + `bg_${b}_cshadow.png`), opt(base + `bg_${b}_cglow.png`)]);
+    bg[b] = { col: L[`bg_${b}.png`], em: L[`bg_${b}_e.png`], lights: (lights ?? []) as BgLight[], moon, key: Array.isArray(key) ? key : key ? [key] : null, cshadow, cglow };
   }));
   const [cImg, cEm, cJson, pImg, pEm, pJson] = await Promise.all([opt(base + 'crypt.png'), opt(base + 'crypt_e.png'), optJson(base + 'crypt.json'), opt(base + 'portal.png'), opt(base + 'portal_e.png'), optJson(base + 'portal.json')]);
   const [hImg, hEm, hJson] = await Promise.all([opt(base + 'necromancer_anim.png'), opt(base + 'necromancer_anim_e.png'), optJson(base + 'necromancer_anim.json')]);
   const hero: Anim | null = hImg && hEm && hJson ? { img: hImg, em: hEm, ...hJson } : null;
+  const units: Assets['units'] = {}, proj: Assets['proj'] = {};
+  const anim = async (path: string) => { const [i, e, j] = await Promise.all([opt(path + '.png'), opt(path + '_e.png'), optJson(path + '.json')]); return i && e && j ? { img: i, em: e, ...j } : null; };
+  await Promise.all(Object.values(FORMS).flat().map(async f => { const a = await anim(base + `units/${f}_anim`); if (a) units[f] = a; }));
+  const pn = new Set<string>(); for (const [k, fs] of Object.entries(FORMS)) for (const f of fs) { const p = units[f]?.states.attack?.projectile; if (p) pn.add(`${k}_${p}`); }
+  await Promise.all([...pn].map(async n => { const a = await anim(base + `units/proj/${n}`); if (a) proj[n] = a; }));
   const crypt = cImg && cEm && cJson ? { img: cImg, em: cEm, x: cJson.x, top: cJson.top, portal: pImg, portalE: pEm, pf: pJson } : null;
-  return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'], crypt, hero };
+  return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'], crypt, hero, units, proj };
 }

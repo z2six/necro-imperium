@@ -120,6 +120,8 @@ export function install(c: Ctx) {
       <p class="mute">plays the actual battle headlessly for that long: waves, deaths, retreats, research and expedition timers all advance.</p>
       <h4>offline return (offline-earnings path)</h4>${B('off:600', 'away 10m')}${B('off:3600', 'away 1h')}${B('off:28800', 'away 8h')}${B('off:86400', 'away 24h')}
       <p class="mute">runs the same calculation as returning to the app: live-measured rates × time × ${Math.round(m.offlineEff * 100)}% efficiency, capped at ${fmtTime(m.offlineCap)}.</p>
+      <h4>unit looks (preview)</h4>${['A', 'B', 'C'].map((n, i) => B('form:' + i, n + (i ? '' : ' base'), ui.scene.formIdx === i)).join('')}
+      <p class="mute">shows every undead unit in its A, B or C design. A is the base unit; B and C are the future upgrade variants. look only, no stats change.</p>
       <h4>autoplay</h4>${B('bot', autoBot ? 'bot on' : 'bot off', autoBot)}<p class="mute">greedy bot that spends resources every 2s. useful with 100x to soak-test.</p>`;
     else if (tab === 'profiles') body = `
       <h4>test profiles</h4><p class="mute">snapshots made by letting the bot play the real sim. loading one replaces the dev save (namespace ${SAVE_NS}). production saves are never touched.</p>
@@ -179,6 +181,7 @@ export function install(c: Ctx) {
       case 'skip': await skip(Number(v)); return;
       case 'off': offline(Number(v)); return;
       case 'bot': autoBot = !autoBot; log('bot ' + autoBot); break;
+      case 'form': ui.scene.formIdx = Number(v); log('unit looks ' + 'ABC'[Number(v)]); break;
       case 'fresh': { const s = newGame(); loadState(s, 'fresh'); const s2 = g.st; s2.tut.done = false; s2.tut.step = 0; break; }
       case 'prof': { const p = (PROFILES as any[]).find(x => x.id === v); if (p) loadState(p.state, p.name); break; }
       case 'reset': wipe(); g.replaceState(newGame()); c.persist(); log('save reset'); ui.toast('DEV save reset'); break;

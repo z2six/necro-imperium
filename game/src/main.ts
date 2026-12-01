@@ -11,7 +11,7 @@ import { scheduleReminders, clearReminders } from './platform/reminders';
 import { installErrorReporting, watchProgress, flushEconomy, loadConfig, track } from './platform/telemetry';
 import { verifyPurchase, voidedOrders, recheck } from './platform/verify';
 import { providers, PlayBilling, AdMobAds } from './platform/monetization';
-import { PRODUCTS } from './core/content';
+import { PRODUCTS, UNITS } from './core/content';
 
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
 
@@ -187,7 +187,7 @@ async function boot() {
     runtime.frameMs = runtime.frameMs * .9 + (performance.now() - t0) * .1;
   };
   requestAnimationFrame(frame);
-  (window as any).__necro = __DEV_TOOLS__ ? { g, ui, scene, runtime } : undefined;
+  (window as any).__necro = __DEV_TOOLS__ ? { g, ui, scene, runtime, UNITS } : undefined;
 }
 
 boot().catch(e => {

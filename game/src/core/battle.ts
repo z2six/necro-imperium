@@ -22,6 +22,7 @@ export interface Ent {
   role: string; kind: string; temp: boolean; taunt: boolean; splash: number; pierce: number; lifesteal: number;
   heal: number; aura: number; explode: number; rangedResist: number; gold: number; souls: number; corpse: number; deadT: number; enraged: boolean;
   rise?: number; riseMax?: number; // seconds left climbing out of the grave (units only)
+  healing?: boolean;               // the last action was a heal (casters play their heal row)
 }
 export interface Proj { x: number; y: number; tid: number; side: 0 | 1; dmg: number; kind: string; spd: number; magic: boolean; holy: number; splash: number; src: number; life: number }
 export interface Corpse { x: number; y: number; t: number; sprite: string; flip: boolean }
@@ -373,7 +374,7 @@ export class Battle {
       if (e.t <= 0) {
         let w: Ent | undefined, wf = .85;
         for (const u of this.units) if (u.state !== 'dead' && u !== e && u.hp / u.maxHp < wf && this.dist(e, u) < e.range) { wf = u.hp / u.maxHp; w = u; }
-        if (w) { const h = e.heal * lvlMult(this.st.units[e.key].lvl) * this.m.hpAll; w.hp = Math.min(w.maxHp, w.hp + h); e.t = e.period; e.atkT = .3; this.emit({ t: 'heal', x: w.x, y: w.y - 20, v: h }); return; }
+        if (w) { const h = e.heal * lvlMult(this.st.units[e.key].lvl) * this.m.hpAll; w.hp = Math.min(w.maxHp, w.hp + h); e.t = e.period; e.atkT = .3; e.healing = true; this.emit({ t: 'heal', x: w.x, y: w.y - 20, v: h }); return; }
         e.t = .05;
       }
     }
@@ -384,7 +385,7 @@ export class Battle {
       if (d <= e.range + 6) {
         e.state = 'atk'; e.t -= dt;
         if (e.t <= 0) {
-          e.t = e.period; e.atkT = .25;
+          e.t = e.period; e.atkT = .25; e.healing = false;
           const dmg = e.dmg * (1 + aura);
           if (e.role === 'melee') {
             this.damage(e, tgt, dmg, { magic: e.magic });

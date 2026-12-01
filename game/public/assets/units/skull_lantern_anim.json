@@ -1,0 +1,46 @@
+{
+ "w": 43,
+ "h": 47,
+ "cx": 24,
+ "foot": 44,
+ "facing": "right",
+ "states": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 8,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 10,
+   "loop": true
+  },
+  "attack": {
+   "row": 2,
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "hit": 3,
+   "emit": [
+    9,
+    -11
+   ],
+   "projectile": "skull_fire"
+  },
+  "death": {
+   "row": 3,
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "hold": true
+  },
+  "spawn": {
+   "row": 4,
+   "frames": 10,
+   "fps": 10,
+   "loop": false
+  }
+ }
+}

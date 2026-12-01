@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.15.4
+# Necro Imperium: Idle Defense · private Android alpha 0.16.0
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,12 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.16.0 (animated undead army, rim light)
+- **Every undead unit is animated** from the art pipeline: rising from the grave (or gathering out of soul light), idle, walk, attack with the blow landing on the hit frame, death (falling apart, onto their face, or bursting) and, for the casters, a heal. Option A of each unit is the base look; the B and C designs (the future upgrade variants) can be previewed from the dev menu (time tab, "unit looks").
+- **Own projectiles:** archers, wisps, acolytes and grave priests shoot the arrow, bolt, shard, flame, orb, page or toll drawn on their model, nose-first at the target.
+- **Rim light:** every fighter and the necromancer catch a 1 px edge of the scene's key light on the side facing it (Frostgrave: cool moonlight from behind, upper left), plus a warm edge from the nearest fire, fading with distance. Scenes describe their key lights in bg_<id>.key.json (distant or point lights, several allowed).
+- Depth scaling, moon and fire shadows apply to all the new units.
 
 ## What changed in 0.15.4 (the new necromancer)
 - **New animated necromancer** from the art pipeline: rises out of a soul portal when you arrive in a region and after a breach, breathes and flickers at idle, gathers and throws on each cast (the soul bolt now leaves his palm on the release frame), recoils when the crypt is struck, and folds into his robes when the crypt is breached. Casts his own moon and fire shadows.

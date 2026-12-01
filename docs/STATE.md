@@ -10,6 +10,7 @@
 
 ## In progress
 - Audience 13+ (owner decision): 0.10.5 built; operator trip 4 `docs/OPERATOR_REQUEST_4.md` (target audience, AdMob T rating, privacy Children section).
+- 0.16.0 (vc 27): 39 animated undead forms (A base, B/C dev preview; content/forms.ts), per-unit projectile sprites, rim lighting from key.json (dir/point array) + nearest fire.
 - 0.15.4 (vc 26): animated necromancer (per-state sheet: idle, cast, hurt, death, spawn); necro bolt released on the cast hit frame (0.25 s in). Spec: docs/ANIMATION_SPEC.md.
 - 0.15.3 (vc 25): local point-light shadows (fires, lamps, braziers) on top of the moon shadow.
 - 0.15.2 (vc 24): live cast shadows from the key light (moon) for crypt, units, props; crypt grounds rearranged for the new crypt.

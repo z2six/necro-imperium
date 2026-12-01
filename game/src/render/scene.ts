@@ -1,4 +1,5 @@
-import { Assets, BG_MARGIN, SpriteMeta, bgFor } from './assets';
+import { Anim, Assets, BG_MARGIN, SpriteMeta, bgFor } from './assets';
+import { FORMS } from '../content/forms';
 import { Game } from '../core/game';
 import { Ent, F, Ev } from '../core/battle';
 import { REGIONS, ENEMY } from '../core/content';
@@ -112,9 +113,65 @@ export class Scene {
     ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); ctx.scale(k, k);
     ctx.drawImage(src, f * H.w, S.row * H.h, H.w, H.h, -H.cx, -H.foot, H.w, H.h); ctx.restore();
   }
-  spr(ctx: CanvasRenderingContext2D, src: CanvasImageSource, m: SpriteMeta, fx: number, fy: number, o: { t?: number; mode?: string; atk?: number; wind?: boolean; alpha?: number; rot?: number; facing?: number } = {}) {
+  // ---- animated unit forms (one row per state: idle, walk, attack with its hit frame, death, spawn, heal)
+  formIdx = 0;   // 0 = A (the base unit); B and C preview from the dev menu
+  formOf(sprite: string): Anim | null { const f = FORMS[sprite]; return f ? this.A.units[f[this.formIdx]] ?? this.A.units[f[0]] ?? null : null; }
+  private atkSeen = new WeakMap<Ent, { prev: number; at: number; heal: boolean }>();
+  /** which row and frame an animated unit shows now; null while hidden */
+  unitFrame(en: Ent, an: Anim): [string, number] {
+    const S = an.states, fr = (n: string, t: number, loop: boolean) => { const st = S[n]; const f = Math.floor(t * st.fps); return loop ? f % st.frames : Math.min(st.frames - 1, f); };
+    if (en.state === 'dead') return ['death', fr('death', en.deadT, false)];
+    if (en.rise && en.rise > 0) { const p = 1 - en.rise / (en.riseMax ?? .9); return ['spawn', Math.min(S.spawn.frames - 1, Math.floor(p * S.spawn.frames))]; }
+    // the battle lands the blow (or looses the shot) the instant the attack timer is set: line that up with the hit frame
+    let w = this.atkSeen.get(en); if (!w) { w = { prev: 0, at: -9, heal: false }; this.atkSeen.set(en, w); }
+    if (en.atkT > w.prev + .01) { w.at = this.time; w.heal = !!en.healing; }
+    w.prev = en.atkT;
+    const row = w.heal && S.heal ? 'heal' : 'attack', A = S[row], hit = A.hit ?? S.attack.hit ?? 3;
+    const post = hit + Math.floor((this.time - w.at) * A.fps);
+    if (post < A.frames && !this.reduce) return [row, post];
+    if (en.state === 'atk' && !this.reduce) { const hitT = hit / S.attack.fps; if (en.t < hitT) return ['attack', Math.max(0, Math.min(hit - 1, Math.floor((hitT - en.t) * S.attack.fps)))]; }
+    if (en.state === 'walk') return ['walk', this.reduce ? 0 : fr('walk', en.animT, true)];
+    return ['idle', this.reduce ? 0 : fr('idle', this.time + en.id * .37, true)];
+  }
+  drawAnim(ctx: CanvasRenderingContext2D, an: Anim, src: CanvasImageSource, st: string, f: number, fx: number, fy: number, k = depthScale(fy + this.camY)) {
+    const S = an.states[st]; if (!S) return;
+    ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); ctx.scale(k, k);
+    ctx.drawImage(src, f * an.w, S.row * an.h, an.w, an.h, -an.cx, -an.foot, an.w, an.h); ctx.restore();
+  }
+  private whites = new Map<CanvasImageSource, HTMLCanvasElement>();
+  whiteOf(src: HTMLImageElement) {
+    let c = this.whites.get(src);
+    if (!c) { c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const k = c.getContext('2d')!;
+      k.drawImage(src, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#fff'; k.fillRect(0, 0, c.width, c.height); this.whites.set(src, c); }
+    return c;
+  }
+  // ---- rim light: a 1-2 px coloured edge on the side of a sprite that faces a light (the scene's key light, from behind
+  // and above, and the nearest fire). The edge is the silhouette minus itself shifted toward the light.
+  rimC = document.createElement('canvas');
+  rim(fx: number, fy: number, hgt: number, keys: { x: number; y: number; dx?: number; dy?: number; col: string; a: number; w: number }[], draw: (c: CanvasRenderingContext2D, lx: number, ly: number) => void) {
+    if (!keys.length || this.quality === 'low') return;
+    const R = this.rimC; if (R.width !== 140) { R.width = 140; R.height = 120; }
+    const c = R.getContext('2d')!, lx = 70, ly = 112;
+    const pass = (tx: number, ty: number, col: string, a: number, wpx: number, ux?: number, uy?: number) => {
+      let dx = ux ?? tx - fx, dy = uy ?? ty - (fy - hgt * .5); const n = Math.hypot(dx, dy) || 1; dx = Math.round(dx / n * wpx); dy = Math.round(dy / n * wpx);
+      if (!dx && !dy) return;
+      c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, 140, 120); draw(c, lx, ly);
+      c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, 140, 120);
+      c.globalCompositeOperation = 'destination-out'; c.save(); c.translate(-dx, -dy); draw(c, lx, ly); c.restore();
+      c.globalCompositeOperation = 'source-over';
+      this.x.globalCompositeOperation = 'lighter'; this.x.globalAlpha = a; this.x.drawImage(R, Math.round(fx) - lx, Math.round(fy) - ly);
+      this.e.globalAlpha = a * .5; this.e.drawImage(R, Math.round(fx) - lx, Math.round(fy) - ly);
+      this.x.globalCompositeOperation = 'source-over'; this.x.globalAlpha = 1; this.e.globalAlpha = 1;
+    };
+    for (const k of keys) if (k.a > .03) pass(k.x, k.y, k.col, k.a, k.w, k.dx, k.dy);
+    // the strongest fire nearby adds a warm rim on its side, fading with distance
+    let best: { x: number; y: number; r: number; w: number } | null = null, bw = 0;
+    for (const L of this.locals) { const d = Math.hypot(fx - L.x, (fy - L.y) * 1.3); if (d < L.r) { const w = L.w * (1 - d / L.r); if (w > bw) { bw = w; best = L; } } }
+    if (best && bw > .08) pass(best.x, best.y - 10, '#ffb070', Math.min(.9, bw * 1.6), 1);
+  }
+  spr(ctx: CanvasRenderingContext2D, src: CanvasImageSource, m: SpriteMeta, fx: number, fy: number, o: { t?: number; mode?: string; atk?: number; wind?: boolean; alpha?: number; rot?: number; facing?: number; k?: number } = {}) {
     // scale about the foot point so the sprite stays planted where it stands
-    const k = depthScale(fy + this.camY);
+    const k = o.k ?? depthScale(fy + this.camY);
     if (Math.abs(k - 1) < .01) return this.sprAt(ctx, src, m, fx, fy, o);
     ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); ctx.scale(k, k); ctx.translate(-Math.round(fx), -Math.round(fy));
     this.sprAt(ctx, src, m, fx, fy, o); ctx.restore();
@@ -345,6 +402,12 @@ export class Scene {
     // key light: the moon if the backdrop has one, else a soft high light over the middle of the stage
     const key = bg.moon ? { x: SX(bg.moon.x + this.bgL), y: SY(140), len: .95 } : { x: SX(130), y: SY(140), len: .7 };
     const shA = this.quality === 'low' ? 0 : bg.moon ? .6 : .34;
+    // the rim light: the scene's key light (bg key.json, else the moon, else a soft region default from high behind)
+    type RK = { x: number; y: number; dx?: number; dy?: number; col: string; a: number; w: number };
+    const rimKey: RK[] = bg.key ? bg.key.map(k => ({ x: SX(k.x + this.bgL), y: SY(k.y), dx: k.type === 'dir' ? k.dx : undefined, dy: k.type === 'dir' ? k.dy : undefined,
+        col: k.color, a: (k.strength ?? .7) * (k.back ?? 1), w: k.rim ?? 1 }))
+      : bg.moon ? [{ x: SX(bg.moon.x + this.bgL), y: SY(bg.moon.y), col: bg.moon.glow ?? '#b8ccff', a: .6, w: 1 }]
+      : [{ x: SX(130), y: SY(40), col: reg.bg === 'ash' ? '#ffb27a' : reg.bg === 'eclipse' ? '#ff6a5a' : '#b8ccff', a: .4, w: 1 }];
     const crypt = M.crypt; const cryptX = -64, cryptBase = CRYPT_BASE;   // set back from the front edge, mid-row (owner 2026-11-30)
     // the crypt's moon shadow and jade ground light (full-frame layers of the backdrop), then the crypt itself
     if (bg.cshadow) x.drawImage(bg.cshadow, bx, by);
@@ -478,6 +541,8 @@ export class Scene {
       for (const en of ents) {
         const m = M[en.sprite]; if (!m || en.float || en.state === 'dead' || (en.rise && en.rise > 0)) continue;
         const ex = SX(lerp(en.px, en.x)), ey = SY(lerp(en.py, en.y)); if (ex < -80 || ex > this.vw + 80) continue;
+        const an = en.side === 0 ? this.formOf(en.sprite) : null;
+        if (an) { const [st, f] = this.unitFrame(en, an), si = this.sil(an.img); this.castShadow(ex, ey, key, c => this.drawAnim(c, an, si, st, f, ex, ey)); continue; }
         const o = { t: en.animT, mode: en.state === 'walk' ? 'walk' : en.state === 'atk' ? 'atk' : 'idle', atk: en.atkT > 0 ? en.atkT : 0, wind: en.state === 'atk' && en.atkT <= 0 && en.t < .16 };
         this.castShadow(ex, ey, key, c => this.spr(c, sa, m, ex, ey, o));
       }
@@ -497,6 +562,21 @@ export class Scene {
       const m = M[en.sprite]; if (!m) continue;
       drawWall(en.y);
       const ex = SX(lerp(en.px, en.x)), ey = SY(lerp(en.py, en.y));
+      const an = en.side === 0 ? this.formOf(en.sprite) : null;
+      if (an) {      // an animated form: spawn, idle, walk, attack, heal and death all come from its sheet
+        if (ex < -80 || ex > this.vw + 80) continue;
+        const [st, f] = this.unitFrame(en, an), dead = en.state === 'dead';
+        const a = (en.float ? .86 : 1) * (dead ? Math.max(0, 1 - Math.max(0, en.deadT - .62) / .28) : 1);
+        if (!dead && !en.float && !(en.rise && en.rise > 0)) { x.fillStyle = 'rgba(6,4,10,.3)'; const w = Math.round(an.w * .2); x.fillRect(ex - w, ey - 1, w * 2, 2); }
+        x.globalAlpha = a; this.drawAnim(x, an, en.flash > 0 && !dead ? this.whiteOf(an.img) : an.img, st, f, ex, ey); x.globalAlpha = 1;
+        e.globalAlpha = a; this.drawAnim(e, an, an.em, st, f, ex, ey); e.globalAlpha = 1;
+        if (!dead && a > .5) { const k = depthScale(ey + this.camY), si = this.sil(an.img); this.rim(ex, ey, an.foot * k, rimKey, (c, lx, ly) => this.drawAnim(c, an, si, st, f, lx, ly, k)); }
+        en.atkT = Math.max(0, en.atkT - dt);
+        if (dead) continue;
+        if (en.poisonT > 0 && Math.random() < .2) this.parts.push({ x: en.x, y: en.y - 18, vx: 0, vy: -10, life: 0, max: .6, col: '#a8ffb0', size: 1, em: .6, kind: 'spark' });
+        if (en.float) light(en.x, en.y - 18, 26, 'rgba(90,255,210,1)', .35);
+        continue;
+      }
       if (en.rise && en.rise > 0 && en.state !== 'dead') {
         // climbing out of the grave: reveal from the ground line upward (spirits fade in instead)
         const p = 1 - en.rise / (en.riseMax ?? .9), ease = 1 - (1 - p) * (1 - p);
@@ -521,6 +601,7 @@ export class Scene {
       if (en.x > F.MARCH_X + 20 && en.side === 1) o.alpha = Math.max(0, Math.min(1, (F.SPAWN_X + 40 - en.x) / 60));
       this.spr(x, en.flash > 0 ? A.white : A.atlas, m, ex, ey, o);
       this.spr(e, A.atlasE, m, ex, ey, o);
+      if ((o.alpha ?? 1) > .5) { const k = depthScale(ey + this.camY), sa = this.sil(A.atlas); this.rim(ex, ey, m.foot * k, rimKey, (c, lx, ly) => this.spr(c, sa, m, lx, ly, { ...o, alpha: 1, k })); }
       if (en.poisonT > 0 && Math.random() < .2) this.parts.push({ x: en.x, y: en.y - 18, vx: 0, vy: -10, life: 0, max: .6, col: '#a8ffb0', size: 1, em: .6, kind: 'spark' });
       // lights carried by units
       if (en.side === 1) { const d = ENEMY[en.key]; if (d?.light) light(en.x, en.y - 28, d.boss ? 60 : 36, `rgb(${d.light.join(',')})`, d.boss ? .55 : .5); }
@@ -536,6 +617,7 @@ export class Scene {
       if (shA) { const sh = this.sil(H.img); this.castShadow(SX(nx), SY(ny), key, c => this.drawHero(c, sh, hs, hf, SX(nx), SY(ny))); this.flushShadows(shA); }
       this.drawHero(x, H.img, hs, hf, SX(nx), SY(ny));
       e.globalCompositeOperation = 'lighter'; this.drawHero(e, H.em, hs, hf, SX(nx), SY(ny)); e.globalCompositeOperation = 'source-over';
+      { const k = depthScale(SY(ny) + this.camY), si = this.sil(H.img); this.rim(SX(nx), SY(ny), H.foot * k, rimKey, (c, lx, ly) => this.drawAnim(c, H, si, hs, hf, lx, ly, k)); }
       const castLit = hs === 'cast' && hf >= 2 && hf <= 4;
       light(nx + 30, ny - 56, castLit ? 70 : 44, 'rgba(60,255,190,1)', castLit ? 1 : hs === 'spawn' ? .9 : .5);
     } else {
@@ -546,8 +628,17 @@ export class Scene {
       light(nx + 12, ny - 50, casting ? 70 : 50, 'rgba(60,255,190,1)', casting ? 1 : .6);
     }
     // --- projectiles
+    const byId = new Map<number, Ent>(); for (const u of b.units) byId.set(u.id, u); for (const f of b.foes) byId.set(f.id, f);
     for (const p of b.projs) {
       const px = SX(p.x), py = SY(p.y);
+      const src = p.side === 0 && p.src >= 0 ? byId.get(p.src) : undefined, an = src ? this.formOf(src.sprite) : null;
+      const pn = an?.states.attack?.projectile, pa = pn ? A.proj[`${src!.sprite}_${pn}`] : undefined;
+      if (pa) {     // the unit's own projectile, matching what it holds on its model, flying nose-first at its target
+        const t = byId.get(p.tid), ang = t ? Math.atan2(t.y - 16 - p.y, t.x - p.x) : 0, S = pa.states.fly, f = Math.floor(this.time * S.fps) % S.frames;
+        for (const [c, im] of [[x, pa.img], [e, pa.em]] as const) { c.save(); c.translate(px, py); c.rotate(ang); c.drawImage(im, f * pa.w, S.row * pa.h, pa.w, pa.h, -pa.pivot[0], -pa.pivot[1], pa.w, pa.h); c.restore(); }
+        light(p.x, p.y, 20, 'rgba(90,255,210,1)', .35);
+        continue;
+      }
       if (p.kind === 'arrow' || p.kind === 'bolt') {
         x.fillStyle = p.side === 0 ? '#d8dee6' : '#e8d8c0'; x.fillRect(px - 3, py, 5, 1); x.fillStyle = '#ffffff'; x.fillRect(p.side === 0 ? px + 2 : px - 4, py, 1, 1);
       } else {
