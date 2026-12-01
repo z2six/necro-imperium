@@ -1,0 +1,66 @@
+{
+ "note": "The Glimpse at the inn door, visuals only. x, y: top-left of the patch in backdrop pixels (1040x480). Strips hold the frames side by side, col over the backdrop and em over the emissive map, normal alpha. Play peek now and then (every 40-90 s, say). A click on a clickable frame of peek jumps to startle frame 0. startle ends with the door shut and the chamberstick lying in the snow: hold its last frame (or draw keepsake at its x, y) until the keepsake is collected, then clear it.",
+ "peek": {
+  "x": 418,
+  "y": 275,
+  "w": 12,
+  "h": 26,
+  "frames": 38,
+  "fps": 10,
+  "col": "glimpse_peek_col.png",
+  "em": "glimpse_peek_em.png",
+  "clickable": [
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31
+  ],
+  "hit_box": [
+   421,
+   278,
+   12,
+   16
+  ]
+ },
+ "startle": {
+  "x": 418,
+  "y": 271,
+  "w": 21,
+  "h": 38,
+  "frames": 17,
+  "fps": 10,
+  "col": "glimpse_startle_col.png",
+  "em": "glimpse_startle_em.png"
+ },
+ "door": [
+  418,
+  275,
+  12,
+  26
+ ],
+ "keepsake": {
+  "png": "glimpse_keepsake.png",
+  "x": 434,
+  "y": 307
+ }
+}

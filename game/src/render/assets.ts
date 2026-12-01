@@ -1,4 +1,5 @@
 import { FORMS } from '../content/forms';
+import { StageFx, loadStageFx } from './stagefx';
 export interface SpriteMeta { x: number; y: number; w: number; h: number; anim: string; legs: number; foot: number; cx: number; enemy: boolean; frames?: number }
 /** a point light baked into a backdrop, replayed live: x, y (world), radius, colour, strength, 'fire' flickers / 'lamp' breathes */
 export interface KeyLight { type: 'dir' | 'point'; x: number; y: number; dx?: number; dy?: number; back?: number; color: string; strength?: number; rim?: number }
@@ -13,7 +14,7 @@ export interface Assets {
     /** optional, from the 3D pipeline: the moon (backdrop pixels) for a live glow; the crypt's moon shadow and jade ground light (full frame) */
     moon: { x: number; y: number; r: number; glow: string } | null;
     /** key lights for rims (art pipeline bg_<id>.key.json): 'dir' = distant (moon, sun, eclipse) with a screen unit vector toward it, 'point' = local source at x,y */
-    key: KeyLight[] | null; cshadow: HTMLImageElement | null; cglow: HTMLImageElement | null }>;
+    key: KeyLight[] | null; fx: StageFx | null; cshadow: HTMLImageElement | null; cglow: HTMLImageElement | null }>;
   /** the rendered crypt (3D pipeline) with its door portal strip; null falls back to the atlas crypt */
   crypt: { img: HTMLImageElement; em: HTMLImageElement; x: number; top: number; portal: HTMLImageElement | null; portalE: HTMLImageElement | null;
     pf: { frames: number; fps: number; w: number; h: number; x: number; y: number } | null } | null;
@@ -58,8 +59,8 @@ export async function loadAssets(onProgress?: (f: number) => void): Promise<Asse
   onProgress?.(1);
   const bg: Assets['bg'] = {};
   await Promise.all(BGS.map(async b => {
-    const [lights, moon, key, cshadow, cglow] = await Promise.all([optJson(base + `bg_${b}.lights.json`), optJson(base + `bg_${b}.moon.json`), optJson(base + `bg_${b}.key.json`), opt(base + `bg_${b}_cshadow.png`), opt(base + `bg_${b}_cglow.png`)]);
-    bg[b] = { col: L[`bg_${b}.png`], em: L[`bg_${b}_e.png`], lights: (lights ?? []) as BgLight[], moon, key: Array.isArray(key) ? key : key ? [key] : null, cshadow, cglow };
+    const [lights, moon, key, cshadow, cglow, fx] = await Promise.all([optJson(base + `bg_${b}.lights.json`), optJson(base + `bg_${b}.moon.json`), optJson(base + `bg_${b}.key.json`), opt(base + `bg_${b}_cshadow.png`), opt(base + `bg_${b}_cglow.png`), loadStageFx(base, b)]);
+    bg[b] = { col: L[`bg_${b}.png`], em: L[`bg_${b}_e.png`], lights: (lights ?? []) as BgLight[], moon, key: Array.isArray(key) ? key : key ? [key] : null, fx, cshadow, cglow };
   }));
   const [cImg, cEm, cJson, pImg, pEm, pJson] = await Promise.all([opt(base + 'crypt.png'), opt(base + 'crypt_e.png'), optJson(base + 'crypt.json'), opt(base + 'portal.png'), opt(base + 'portal_e.png'), optJson(base + 'portal.json')]);
   const [hImg, hEm, hJson] = await Promise.all([opt(base + 'necromancer_anim.png'), opt(base + 'necromancer_anim_e.png'), optJson(base + 'necromancer_anim.json')]);

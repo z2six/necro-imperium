@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.16.0
+# Necro Imperium: Idle Defense · private Android alpha 0.16.1
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,12 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.16.1 (Frostgrave comes alive)
+- **Living fire light:** Frostgrave's braziers, torches, lanterns and lamp posts are animated from the 3D scene: flames are hand-animated pixel fire and each light pool on the walls and snow grows and shrinks with it, out of sync with its neighbours. The live glow follows each flame's power.
+- **Particles:** embers rising from every fire, brazier and chimney smoke, two layers of snowfall (behind and in front of the fighters) and twinkling glints on moonlit snow. Fewer on medium and low quality, none with reduce motion.
+- **The Glimpse (visuals only):** every 40-90 s the innkeeper opens the inn door, peeks out with his candle, looks around and goes back in. Clicking him (startle, dropped chamberstick, keepsake) comes later; the dev menu can preview it.
+- Rim key light now comes from the art pipeline's Frostgrave file.
 
 ## What changed in 0.16.0 (animated undead army, rim light)
 - **Every undead unit is animated** from the art pipeline: rising from the grave (or gathering out of soul light), idle, walk, attack with the blow landing on the hit frame, death (falling apart, onto their face, or bursting) and, for the casters, a heal. Option A of each unit is the base look; the B and C designs (the future upgrade variants) can be previewed from the dev menu (time tab, "unit looks").

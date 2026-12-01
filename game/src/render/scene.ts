@@ -1,5 +1,6 @@
 import { Anim, Assets, BG_MARGIN, SpriteMeta, bgFor } from './assets';
 import { FORMS } from '../content/forms';
+import { StageFxRunner } from './stagefx';
 import { Game } from '../core/game';
 import { Ent, F, Ev } from '../core/battle';
 import { REGIONS, ENEMY } from '../core/content';
@@ -114,6 +115,7 @@ export class Scene {
     ctx.drawImage(src, f * H.w, S.row * H.h, H.w, H.h, -H.cx, -H.foot, H.w, H.h); ctx.restore();
   }
   // ---- animated unit forms (one row per state: idle, walk, attack with its hit frame, death, spawn, heal)
+  fxRun = new Map<string, StageFxRunner>();
   formIdx = 0;   // 0 = A (the base unit); B and C preview from the dev menu
   formOf(sprite: string): Anim | null { const f = FORMS[sprite]; return f ? this.A.units[f[this.formIdx]] ?? this.A.units[f[0]] ?? null : null; }
   private atkSeen = new WeakMap<Ent, { prev: number; at: number; heal: boolean }>();
@@ -365,6 +367,10 @@ export class Scene {
     e.fillStyle = '#000'; e.fillRect(0, 0, this.vw, this.vh);
     const by = Math.round(-camY), bx = Math.round(this.bgL - camX);
     x.drawImage(bg.col, bx, by); e.drawImage(bg.em, bx, by);
+    // live stage layers: animated fire and lamp pools, the Glimpse at its door
+    let run = bg.fx ? this.fxRun.get(bgId) : undefined;
+    if (bg.fx && !run) { run = new StageFxRunner(bg.fx); this.fxRun.set(bgId, run); }
+    if (run) { run.step(dt, this.reduce, this.quality); run.drawUnder(x, e, bx, by); }
     // tall portrait screens: extend the sky by stretching the top rows of the backdrop upward
     if (by > 0) {
       const top = this.skyCol(bgId, bg.col);
@@ -391,8 +397,8 @@ export class Scene {
     this.locals.length = 0;
     if (this.quality !== 'low') for (let i = 0; i < bg.lights.length; i++) {
       const [lx, ly, lr, lc, ls, kind] = bg.lights[i]; const t = this.time + i * 1.7;
-      const f = this.reduce ? .85 : kind === 'fire' ? .78 + Math.sin(t * 9.1) * .08 + Math.sin(t * 13.7 + 1) * .07 + Math.sin(t * 3.3) * .07 : .88 + Math.sin(t * 1.4) * .12;
-      if (!this.reduce) light(lx, ly, lr * (kind === 'fire' ? .55 + f * .25 : .6), lc, Math.min(1, ls) * .42 * f);
+      const lv = run ? run.level(lx, ly) : 0, f = run && lv !== 1 ? lv * .9 : this.reduce ? .85 : kind === 'fire' ? .78 + Math.sin(t * 9.1) * .08 + Math.sin(t * 13.7 + 1) * .07 + Math.sin(t * 3.3) * .07 : .88 + Math.sin(t * 1.4) * .12;
+      if (!this.reduce) light(lx, ly, lr * (kind === 'fire' ? .55 + f * .25 : .6) * (lv && lv !== 1 ? .75 : 1), lc, Math.min(1, ls) * .42 * f);
       // fires and lamps also cast shadows on whatever stands near them
       this.locals.push({ x: lx - camX, y: ly - camY + (kind === 'fire' ? 4 : 10), r: Math.min(130, lr * 1.8), w: Math.min(1, ls) * (kind === 'fire' ? .65 : .4) * f });
     }
@@ -533,6 +539,7 @@ export class Scene {
       const a = c.t < 1.6 ? 1 : Math.max(0, 1 - (c.t - 1.6) / .8);
       this.spr(x, A.dim, m, SX(c.x), SY(c.y) - 2, { rot: Math.PI / 2, alpha: a * .85 });
     }
+    if (run) run.drawParticles(x, e, bx, by, false);
     // --- entities, depth sorted
     const ents: Ent[] = [...b.units, ...b.foes].sort((p, q) => p.y - q.y);
     const lerp = (p: number, c: number) => p + (c - p) * alpha;
@@ -688,7 +695,8 @@ export class Scene {
     // --- foreground
     if (reg.bg === 'frost' && !wide) { const fp = A.fgPine; x.filter = 'brightness(.7)'; x.drawImage(fp, SX(BW - 28), SY(BH + 24 - fp.height)); x.filter = 'none'; }
     // --- weather
-    this.weatherStep(dt, reg.weather);
+    if (run) run.drawParticles(x, e, bx, by, true);
+    if (!run?.fx.emitters.some(m => m.kind === 'snow')) this.weatherStep(dt, reg.weather);
     // regional ambient light tint
     void JADE;
   }

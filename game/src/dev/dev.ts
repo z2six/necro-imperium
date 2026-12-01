@@ -122,6 +122,8 @@ export function install(c: Ctx) {
       <p class="mute">runs the same calculation as returning to the app: live-measured rates × time × ${Math.round(m.offlineEff * 100)}% efficiency, capped at ${fmtTime(m.offlineCap)}.</p>
       <h4>unit looks (preview)</h4>${['A', 'B', 'C'].map((n, i) => B('form:' + i, n + (i ? '' : ' base'), ui.scene.formIdx === i)).join('')}
       <p class="mute">shows every undead unit in its A, B or C design. A is the base unit; B and C are the future upgrade variants. look only, no stats change.</p>
+      <h4>glimpse (preview)</h4>${B('glimpse:peek', 'peek now')}${B('glimpse:startle', 'startle + keepsake')}${B('glimpse:idle', 'clear')}
+      <p class="mute">plays the innkeeper at the frostgrave inn door. the real click and zoom come later.</p>
       <h4>autoplay</h4>${B('bot', autoBot ? 'bot on' : 'bot off', autoBot)}<p class="mute">greedy bot that spends resources every 2s. useful with 100x to soak-test.</p>`;
     else if (tab === 'profiles') body = `
       <h4>test profiles</h4><p class="mute">snapshots made by letting the bot play the real sim. loading one replaces the dev save (namespace ${SAVE_NS}). production saves are never touched.</p>
@@ -181,6 +183,7 @@ export function install(c: Ctx) {
       case 'skip': await skip(Number(v)); return;
       case 'off': offline(Number(v)); return;
       case 'bot': autoBot = !autoBot; log('bot ' + autoBot); break;
+      case 'glimpse': for (const r of ui.scene.fxRun.values()) { r.g.mode = v as any; r.g.t = 0; r.g.next = 40 + Math.random() * 50; } if (v === 'startle') setTimeout(() => { for (const r of ui.scene.fxRun.values()) if (r.g.mode === 'startle') r.g.mode = 'done'; }, 1800); close(); return;
       case 'form': ui.scene.formIdx = Number(v); log('unit looks ' + 'ABC'[Number(v)]); break;
       case 'fresh': { const s = newGame(); loadState(s, 'fresh'); const s2 = g.st; s2.tut.done = false; s2.tut.step = 0; break; }
       case 'prof': { const p = (PROFILES as any[]).find(x => x.id === v); if (p) loadState(p.state, p.name); break; }
