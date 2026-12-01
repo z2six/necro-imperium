@@ -32,7 +32,7 @@ export const ENEMIES: EnemyDef[] = [
   { id: 'pacolyte', name: 'priest acolyte', sprite: 'pacolyte', region: 1, kind: HO, hp: 30, dmg: 5, period: 1.4, range: 12, speed: 15, holy: .5, heal: 4, gold: 4, souls: 5, corpse: .6, desc: 'club and catechism.' },
   { id: 'shieldman', name: 'shieldman', sprite: 'shieldman', region: 1, kind: H, hp: 70, dmg: 6, period: 1.3, range: 13, speed: 13, armor: .35, rangedResist: .5, gold: 6, souls: 6, corpse: .8, desc: 'kite shields turn arrows aside.' },
   // III. Greywall Barricades
-  { id: 'xbow', name: 'crossbowman', sprite: 'xbow', region: 2, kind: H, hp: 26, dmg: 8, period: 1.9, range: 110, speed: 15, gold: 3, souls: 4, corpse: .6, desc: 'greywall arbalests. they reload behind stakes.' },
+  { id: 'xbow', name: 'greywall arbalester', sprite: 'xbow', region: 2, kind: H, hp: 26, dmg: 8, period: 1.9, range: 110, speed: 15, gold: 3, souls: 4, corpse: .6, desc: 'greywall arbalests. they reload behind stakes.' },
   { id: 'initiate', name: 'knight initiate', sprite: 'initiate', region: 2, kind: H, hp: 60, dmg: 8, period: 1.1, range: 13, speed: 16, armor: .25, gold: 5, souls: 5, corpse: .8, desc: 'young, armored, eager.' },
   { id: 'pikeman', name: 'pavise pikeman', sprite: 'pikeman', region: 2, kind: H, hp: 70, dmg: 7, period: 1.4, range: 24, speed: 12, armor: .2, rangedResist: .6, gold: 5, souls: 5, corpse: .8, desc: 'a wall of wood and a long point.' },
   { id: 'heavy', name: 'heavy footman', sprite: 'heavy', region: 2, kind: H, hp: 160, dmg: 14, period: 1.8, range: 16, speed: 11, armor: .45, gold: 9, souls: 9, corpse: .9, desc: 'greatsword. full plate. slow.' },

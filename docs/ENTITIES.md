@@ -325,7 +325,7 @@ Undead face right and enemies face left (enemies are painted, then mirrored).
 | torch farmer | `farmer` | 1570,494 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites2.py` peasant() |
 | archer scout | `scout` | 2,538 · 40×42 × 10 frames (sheet 400×42) | walker: legs and body animate separately | `art/sprites2.py` archer_scout() |
 | priest acolyte | `pacolyte` | 404,538 · 38×42 × 10 frames (sheet 380×42) | walker: legs and body animate separately | `art/sprites2.py` peasant() |
-| crossbowman | `xbow` | 786,538 · 40×42 × 10 frames (sheet 400×42) | walker: legs and body animate separately | `art/sprites.py` crossbowman() |
+| greywall arbalester | `xbow` | 786,538 · 40×42 × 10 frames (sheet 400×42) | walker: legs and body animate separately | `art/sprites.py` crossbowman() |
 | siege sapper | `sapper` | 1188,538 · 40×42 × 10 frames (sheet 400×42) | walker: legs and body animate separately | `art/sprites2.py` sapper() |
 | tracker wolf | `wolf` | 770,582 · 44×28 × 10 frames (sheet 440×28) | quadruped: 4 legs | `art/sprites.py` hound() |
 | war hound | `hound` | 1212,582 · 44×28 × 10 frames (sheet 440×28) | quadruped: 4 legs | `art/sprites.py` hound() |
