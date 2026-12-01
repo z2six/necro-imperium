@@ -15,9 +15,9 @@ from tools.unit_sheet import depth_scale, FONT, FONTB
 BG = (6, 52, 74)
 STATES = [('idle', 6, True), ('walk', 8, True), ('attack', 12, False), ('death', 10, False), ('heal', 12, False)]
 FPS = {s: f for s, f, _ in STATES}
-SPRITE = dict(recruit_a='recruit', torchbearer_a='torchbearer', warden_a='warden', ranger_b='ranger', sister_b='sister', paladin_a='paladin')
+SPRITE = dict(recruit_a='recruit', torchbearer_a='torchbearer', warden_a='warden', ranger_b='ranger', sister_b='sister', paladin_a='paladin', aldren_a='aldren', huntmaster_a='huntmaster')
 NAME = dict(recruit_a='Militia recruit', torchbearer_a='Torchbearer', warden_a='Pass warden', ranger_b='Snow ranger', sister_b='Holy sister',
-            paladin_a='Frost paladin')
+            paladin_a='Frost paladin', aldren_a='Sir Aldren', huntmaster_a='Huntmaster Brann')
 NOTES = dict(
     recruit_a=dict(idle='nervous guard, the pitchfork levelled', attack='pulls the fork back to his hip, lunges with a step and jabs', death='knees buckle, he drops the fork and falls on his face'),
     torchbearer_a=dict(idle='the torch flame burning, tongues rising and breaking off', attack='swings the torch over his head and down like a club; the flame streams back and bursts',
@@ -28,7 +28,11 @@ NOTES = dict(
                   death='drops the bow and falls on her face'),
     sister_b=dict(idle='the sun disc glowing, motes drifting', attack='thrusts the staff; light gathers to the disc and a bolt of holy light flies',
                   death='sinks, the staff falls back and its light goes out', heal='raises the staff high in prayer; the disc blazes and light falls around her'),
-    paladin_a=dict(idle='shield up, mace raised behind', attack='shoves the shield forward and brings the mace over the top and down', death='topples forward; the shield falls flat, the mace behind him'))
+    paladin_a=dict(idle='shield up, mace raised behind', attack='shoves the shield forward and brings the mace over the top and down', death='topples forward; the shield falls flat, the mace behind him'),
+    aldren_a=dict(idle='at his post, both gauntlets on the planted greatsword, breathing', attack='heaves the sword out of the snow, swings it back over his shoulder and cleaves down; plants it again',
+                  death='sinks to one knee on the sword, head bowed, the light leaving the blade; topples, the sword falling beside him'),
+    huntmaster_a=dict(idle='running in low, the boar spear levelled, the wolf hide stirring', attack='coils back and drives the spear in with a long step',
+                      death='drops the spear and falls on his face, the hide draped over him'))
 
 
 def preview(img, k, bg=BG):
@@ -46,7 +50,7 @@ def crop_box(R):
 
 def col(u, x, W, box):
     """the sheet column of design x, after the flip"""
-    return W - 1 - (int(round(x + u.ox)) + 1) - box[0]
+    return W - 1 - (int(round((x + u.ox) * u.k)) + 1) - box[0]
 
 
 def export_unit(key, out):
@@ -54,7 +58,7 @@ def export_unit(key, out):
     R = AL.run(u); W = R['idle'][0][0].width; box = crop_box(R)
     R = {k: [(img.crop(box), em.crop(box)) for img, em in v] for k, v in R.items()}
     w, h = R['idle'][0][0].size; slug = SPRITE[key]
-    cx = col(u, (u.J0['an_n'][0] + u.J0['an_f'][0]) / 2, W, box); foot = int(round(u.G + u.oy)) + 1 - box[1]
+    cx = col(u, (u.J0['an_n'][0] + u.J0['an_f'][0]) / 2, W, box); foot = int(round((u.G + u.oy) * u.k)) + 1 - box[1]
     ST = [s for s in STATES if s[0] in R]; ncol = max(len(v) for v in R.values())
     sheet = Image.new('RGBA', (w * ncol, h * len(ST)), (0, 0, 0, 0)); sheet_e = Image.new('RGB', sheet.size, (0, 0, 0))
     meta = dict(w=w, h=h, cx=cx, foot=foot, facing='left', states={})
@@ -66,7 +70,7 @@ def export_unit(key, out):
             d.update(hit=u.cfg['hit'])
             if 'emit' in u.cfg:                                       # where the projectile starts, from (cx, foot)
                 ex, ey = u.cfg['emit'](u)
-                d.update(emit=[col(u, ex, W, box) - cx, int(round(ey + u.oy)) + 1 - box[1] - foot], projectile=u.cfg['projectile'])
+                d.update(emit=[col(u, ex, W, box) - cx, int(round((ey + u.oy) * u.k)) + 1 - box[1] - foot], projectile=u.cfg['projectile'])
         if st == 'death': d.update(hold=True)
         meta['states'][st] = d
     os.makedirs(out, exist_ok=True)

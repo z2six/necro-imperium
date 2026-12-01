@@ -143,8 +143,8 @@ def ranger_b():
     the ear), reaches over the shoulder to the quiver, draws a new arrow, nocks it and lowers the bow"""
     a0 = math.atan2(1.5, 8); TIP = (34.5, 30.6)
     return Unit('ranger_b', D.ranger_b, dict(n=a0), follow=('ha_f', 'hand_n', _string), hit=4, ranged=True, projectile='ranger_arrow',
-                emit=emit_at('hand_n', (26 - UX * 6 + 8.5, 29 - UY * 6 + 1.6)), stride=8.0, walk_lean=0.1, idle_wob=0.03,
-                fall_set=let_go(dict(n=[((30, 42.5), -0.6), ((31, 44.6), -1.25)]), opts=[dict(arrow=False)]),
+                emit=emit_at('hand_n', (26 - UX * 6 + 8.5, 29 - UY * 6 + 1.6)), stride=8.0, walk_lean=0.1, idle_wob=0.03, drape=0.45,
+                fall_set=let_go(dict(n=[((30, 42.5), -0.9), ((31, 44.2), -1.92)]), opts=[dict(arrow=False)]),
                 attack=[
                     dict(root=(-0.3, 0.2), lean=0.06, head=(0, 0), hn=(12, 6), wa=0.05),
                     dict(root=(-0.6, 0.3), lean=0.0, head=(-0.2, 0), hn=(15, 3), wa=-0.08, opts=dict(pull=2.5), el_f_rel=(-3, 5)),
@@ -236,4 +236,84 @@ def paladin_a():
                     dict(root=(0, 0), wa_f=a0)])
 
 
-UNITS = dict(recruit_a=recruit_a, torchbearer_a=torchbearer_a, warden_a=warden_a, ranger_b=ranger_b, sister_b=sister_b, paladin_a=paladin_a)
+# ------------------------------------------------------------ Sir Aldren, the last guard (boss, A: the greatsword planted before him)
+GRIP_N, GRIP_F, SWORD_TIP = (29.6, 25.6), (30.4, 25.2), (30.2, 50.6)
+
+
+def _topple(a, lift=0.0):
+    """the planted greatsword falling over about its point (a: how far it has turned, + forward)"""
+    c = add(SWORD_TIP, rot(sub(GRIP_N, SWORD_TIP), (0, 0), a)); return ((c[0], c[1] - lift), a)
+
+
+def _snow_at(frames, pt, k=1.4, carrier='hand_n'):
+    """snow kicked up at a point of the held sword (fx), e.g. where its point leaves or bites the ground"""
+    def fx(u, P, A, B, F, i):
+        if i in frames:
+            from scenes.anim_living import snow
+            p = Ctx(u).live(carrier, {}, P, A)(*pt); snow(F, p[0], u.G, k=k, tone=3 if frames.index(i) == 0 else 2)
+    return fx
+
+
+ALDREN_FALL = [
+    dict(root=(-1.2, 0.4), lean=-0.14, head=(-0.8, -0.6), hrot=-0.2, ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
+    dict(root=(-0.5, 2.5), lean=0.04, head=(0.3, 0.6), hrot=0.1, ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
+    dict(root=(0.5, 6.5), lean=0.12, head=(0.5, 0.8), hrot=0.2, an_n=(-3, -0.5), ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
+    dict(root=(0.8, 9.8), lean=0.2, head=(0.6, 1.0), hrot=0.3, an_n=(-5.5, 0), ha_n_abs=GRIP_N, ha_f_abs=GRIP_F, kneel=True),
+    dict(root=(0.8, 10.2), lean=0.26, head=(0.8, 1.4), hrot=0.45, an_n=(-5.5, 0), ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
+    dict(root=(0.8, 10.2), lean=0.28, head=(0.9, 1.6), hrot=0.5, an_n=(-5.5, 0), ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
+    dict(root=(1, 10.5), lean=0.32, head=(1, 1.9), hrot=0.62, an_n=(-5.5, 0), ha_n_abs=(29.8, 26.4), ha_f_abs=(30.4, 26.2)),
+    dict(root=(2.5, 11.5), lean=0.62, head=(1, 1.2), hrot=0.8, an_n=(-7, -0.5), an_f=(-2, 0), hn=(9, 6), hf=(7, 6)),
+    dict(root=(4, 14), lean=1.15, head=(0.8, 0.6), hrot=1.0, an_n=(-9, -1.5), an_f=(-8, -1.5), hn=(9, 4), hf=(7, 4)),
+    dict(root=(4.5, 17), lean=1.5, head=(0.6, 0.4), hrot=1.2, an_n=(-10, -2), an_f=(-15, -2.5), hn=(9, 2), hf=(7, 1.5), impact=True),
+    dict(root=(4.5, 15.8), lean=1.42, head=(0.4, -0.8), hrot=1.1, an_n=(-10, -2.5), an_f=(-15, -3), hn=(9, 1.5), hf=(7, 1), settle=True),
+    dict(root=(4.5, 17), lean=1.52, head=(0.8, 0.5), hrot=1.25, an_n=(-10, -2), an_f=(-15, -2.5), hn=(9.5, 2.5), hf=(7.5, 2))]
+
+
+def aldren_a():
+    """heaves the greatsword out of the snow, swings it back over his shoulder and brings it down in one great cleave,
+    the fuller blazing; plants it again. Walks with it on his shoulder. Dies kneeling on it, head bowed, the light going
+    out of the blade, then topples, the sword falling beside him"""
+    a0 = PI / 2; fx_out = _snow_at([0], SWORD_TIP); fx_in = _snow_at([9], SWORD_TIP, k=1.0)
+    def fx(u, P, A, B, F, i): fx_out(u, P, A, B, F, i); fx_in(u, P, A, B, F, i)
+    return Unit('aldren_a', D.aldren_a, dict(n=a0), follow=('ha_f', 'hand_n', GRIP_F), k=1.45, tip=SWORD_TIP, hit=5, smear_w=17, drape=0.45,
+                flash_r=7, flash_ramp='glow_holy', smear_ramp='white', spark_spread=(-2.4, 0.6), stride=5.0, bob=1.0, foot_lift=(2.2, 2.2),
+                walk_lean=0.05, arm_swing=(0.2, 0.2), idle_hold=True, idle_wob=0.0, walk_wob=0.02,
+                walk_wa_n=-2.45, walk_hand_n=(-4, -3), fall=ALDREN_FALL,
+                fall_set=[dict(drop_n=(GRIP_N, 0.0))] * 6 + [dict(drop_n=(GRIP_N, 0.0), opts=dict(lit=0.3)),
+                          dict(drop_n=_topple(0.3), free=True, opts=dict(lit=0)), dict(drop_n=_topple(0.85), free=True, opts=dict(lit=0)),
+                          dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] +
+                         [dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] * 2,
+                attack=[
+                    dict(root=(0, 0.6), lean=0.04, hn=(11.6, 5), wa=a0, fx=fx),
+                    dict(root=(-1, 1), lean=-0.08, head=(-0.3, 0), hn=(8, -4), wa=-2.2, fx=fx),
+                    dict(root=(-1.8, 1.8), lean=-0.2, head=(-0.6, 0.3), hn=(2, -9), wa=-2.75, fx=fx),
+                    dict(root=(1, 1.2), lean=0.05, head=(0.2, 0), hn=(6, -12), wa=-1.5, smear='arc', fx=fx),
+                    dict(root=(4, 2.5), lean=0.28, head=(0.5, 0.3), hn=(13, -5), wa=-0.3, foot=(5, -2), smear='arc', fx=fx),
+                    dict(root=(6, 3.5), lean=0.4, head=(0.7, 0.5), hn=(14, 3), wa=0.75, foot=(7, 0), smear='arc', fx=fx),
+                    dict(root=(6, 3.8), lean=0.42, head=(0.5, 0.8), hn=(13.5, 4.5), wa=1.0, foot=(7, 0), fade='arc', fx=fx),
+                    dict(root=(4, 2.6), lean=0.28, head=(0.3, 0.5), hn=(12.5, 5), wa=1.25, foot=(7, 0), fx=fx),
+                    dict(root=(2, 1.2), lean=0.12, head=(0.1, 0.2), hn=(12, 5.5), wa=1.45, foot=(3, -1), fx=fx),
+                    dict(root=(0, 0.4), lean=0.02, hn=(11.6, 7.4), wa=a0, fx=fx),
+                    dict(root=(0, 0), wa=a0)])
+
+
+# ------------------------------------------------------------ Huntmaster Brann (boss, A: wolf hood, boar spear)
+def huntmaster_a():
+    """coils back on the boar spear and drives it forward with his whole weight behind it, a long step in; the wolf hide
+    flies. Drops the spear and falls on his face"""
+    a0 = -0.12; tip = add((27, 26.5), _dir(a0, 21))
+    return Unit('huntmaster_a', D.huntmaster_a, dict(n=a0), follow=('ha_f', 'hand_n', (31.5, 26.1)), slide=True, k=1.3, tip=tip, hit=3, drape=0.45,
+                flash_r=5, spark_spread=(-0.8, 0.8), stride=6.0, walk_lean=0.04, idle_wob=0.02, walk_wob=0.03,
+                fall_set=let_go(dict(n=[((32, 40.5), 0.08), ((34, 44.4), 0.12)])),
+                attack=[
+                    dict(root=(-3, 1.5), lean=0.1, head=(-0.4, 0), hn=(4, 11), wa=-0.15),
+                    dict(root=(-4, 2.2), lean=0.02, head=(-0.7, 0.3), hn=(2.5, 10.5), wa=-0.17),
+                    dict(root=(3, 1.2), lean=0.35, head=(0.4, 0), hn=(11, 9), wa=-0.12, foot=(6, -2), smear='thrust'),
+                    dict(root=(7, 1.8), lean=0.42, head=(0.7, 0.3), hn=(13, 7.5), wa=-0.1, foot=(9, 0), smear='thrust'),
+                    dict(root=(7, 2), lean=0.42, head=(0.5, 0.5), hn=(12.5, 8), wa=-0.1, foot=(9, 0), fade='thrust'),
+                    dict(root=(5, 1.5), lean=0.35, head=(0.2, 0.3), hn=(11, 9), wa=-0.11, foot=(9, 0)),
+                    dict(root=(2, 0.6), lean=0.26, hn=(9, 10), wa=-0.12, foot=(4, -1)),
+                    dict(root=(0, 0), wa=a0)])
+
+
+UNITS = dict(recruit_a=recruit_a, torchbearer_a=torchbearer_a, warden_a=warden_a, ranger_b=ranger_b, sister_b=sister_b, paladin_a=paladin_a, aldren_a=aldren_a, huntmaster_a=huntmaster_a)

@@ -256,7 +256,7 @@ def huntmaster_a():
         px, py = J['pelvis']; horn(S, (px - 2, py + 2.5))
     def head(c): face(S, c, 'skin', 3, beard='hair', beard_tone=3, seed=53); wolf_hood(S, c, 'fur_grey', 3, seed=54)
     def near_hand_under(S):
-        a = -0.12; x, y = J['ha_n']; dx, dy = math.cos(a), math.sin(a)
+        UD.carry(S, 'hand_n'); a = -0.12; x, y = J['ha_n']; dx, dy = math.cos(a), math.sin(a)
         shaft(S, (x - dx * 12, y - dy * 12), (x + dx * 15, y + dy * 15), 1.3, 'wood', 3)
         tip = (x + dx * 21, y + dy * 21); spearhead(S, tip, a, L=6.5, w=3.0, r='steel', tone=3)
         cb = (x + dx * 14.6, y + dy * 14.6); S.stroke([(cb[0] - dy * 2, cb[1] + dx * 2), (cb[0] + dy * 2, cb[1] - dx * 2)], 0.9, 'steel', 2, **FL)   # the lugs
@@ -307,7 +307,10 @@ def aldren_a():
             x, y = b; S.poly([(x - 3.4, y + 2.4), (x + 4.4, y + 2.0), (x + 4.4, y + 1.0), (x + 3.6, y - 0.2), (x + 2.8, y + 0.9), (x + 0.6, y - 0.6),
                               (x - 1.4, y + 1.0), (x - 2.4, y - 0.2), (x - 3.4, y + 1.2)], 'gold', 3, **MT)     # a thin coronet
         great_helm(S, c, 'steel', 3, crest=crown, seed=64, w=1.1)
-    def near_hand_under(S): greatsword_planted(S, (30, 25.4), 50.2, 'steel', 3, w=3.8, guard=5.0, seed=65)
+    def near_hand_under(S):
+        UD.carry(S, 'hand_n'); flat = UD.opt('sword_flat', False)                 # animated: lying on the ground, seen edge-on
+        greatsword_planted(S, (30, 25.4), 50.2, 'steel', 3, w=1.6 if flat else 3.8, guard=1.0 if flat else 5.0, seed=65,
+                           glow='glow_holy' if UD.opt('lit', 1.0) > 0.5 else None)
     def near_arm(S): pauldron(S, J['sh_n'], 'steel', 3, s=1.2, seed=66)
     human(S, J, dict(back=back, far_arm=far_arm, far_leg=far_leg, torso=torso, near_leg=near_leg, near_hand_under=near_hand_under, near_arm=near_arm),
           head=head, legs='steel', boots='steel', arms='steel', arm_w=1.35, couters='steel')

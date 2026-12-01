@@ -19,6 +19,7 @@ from scenes.anim_units import Unit, Ctx, frame, add, sub, rot, dist, lerp, wrap,
 from scenes.anim_skel import stack, clip_below, dither, crescent, s
 from scenes.anim_fire import fire_tones
 from scenes.living import LPAL, LIGHT_L, STYLE
+from pixel.drawn import Sprite
 
 for k, v in LPAL.items():                       # the frames carry the living's ramps too
     if k not in AU.APAL: AU.APAL[k] = v
@@ -26,12 +27,28 @@ for k, v in LPAL.items():                       # the frames carry the living's 
 
 class LCtx(Ctx):
     """the living's animation context: a torch's flame is redrawn every frame (scenes/anim_fire.py: tongues born at the
-    base, rising, cooling and breaking off), standing straight up from wherever the torch's head is"""
+    base, rising, cooling and breaking off), standing straight up from wherever the torch's head is; a boss's frame is
+    drawn at its k"""
+    def sprite(self, w, h):
+        k = getattr(self.u, 'k', 1.0)
+        if k == 1.0 or self.A is None: return super().sprite(w, h)
+        self.size = (w, h); sx, sy = self.u.shift
+        self.S = KDSprite(w, h, self.u.ox - sx, self.u.oy - sy, k); self.S.warp = self.warp(None); return self.S
+
+    def live(self, name, kw, P, A):
+        """a cloak on the back (P drape: 0-1) turns only that part of the body's lean as they fall: it drapes over the
+        back instead of standing up off it like a fin"""
+        T = super().live(name, kw, P, A)
+        d = P.get('drape')
+        if d is None or name != 'chest' or self.layer != 'back': return T
+        a = -(1 - d) * P.get('lean', 0.0); c = self.u.J0['chest']
+        return lambda x, y: T(*rot((x, y), c, a))
+
     def live_fire(self, S, base, w, h, kw):
         if self.A is None: return False
         P = self.P; fk = P.get('fire', 1.0) * self.opts.get('flame', 1.0)
         if fk < 0.05: return True
-        T = S.warp or self.base(); p0 = T(*base)
+        T = S.warp or self.base(); p0 = T(*base); k = S.k; p0 = (p0[0] * k, p0[1] * k); w, h = w * k, h * k
         lean = P.get('flame_lean', 0.0) + kw.get('lean', 0.0)
         G = fire_tones(S.w, S.h, p0, w * (0.55 + 0.45 * fk), h * fk, P.get('ft', 0.0) % 1.0, lean, kw.get('seed', 0), (1, 5),
                        kw.get('body', 0.4), kw.get('n', 5), kw.get('embers', 3))
@@ -42,9 +59,28 @@ class LCtx(Ctx):
         return True
 
 
+class KDSprite(AU.DSprite):
+    """a frame drawn k times bigger (a boss drawn at its own resolution): as DSprite, with the still's noise laid over
+    it in whole pixels, so a part at rest is the still's own pixels"""
+    def __init__(self, nw, nh, ox, oy, k):
+        Sprite.__init__(self, AU.FW, AU.FH, AU.APAL, light=AU.LIGHT, k=k)
+        self.nw, self.nh = int(round(nw * k)), int(round(nh * k)); self.nox, self.noy = int(round(ox * k)), int(round(oy * k))
+
+
 class LUnit(Unit):
     """a living unit: the design is run with LCtx; a pose can place an elbow itself (el_n_rel / el_f_rel, from the posed
-    shoulder): an arm drawing a bowstring has its upper arm pointing away from us, shorter than drawn in the still"""
+    shoulder): an arm drawing a bowstring has its upper arm pointing away from us, shorter than drawn in the still.
+    cfg k: a boss drawn k times bigger (its still's k): the design sits on the frame in whole pixels"""
+    def __init__(self, key, fn, a0, follow=None, layer_carrier=None, **cfg):
+        super().__init__(key, fn, a0, follow, layer_carrier, **cfg)
+        self.k = k = cfg.get('k', 1.0)
+        if k != 1.0:
+            foot_y = self.J0['an_n'][1] + 1.5; mx = (self.J0['an_n'][0] + self.J0['an_f'][0]) / 2
+            self.ox, self.oy = round((AU.FX - mx) * k) / k, round((AU.FY - foot_y) * k) / k
+
+    def layer(self):
+        S = Sprite(AU.FW, AU.FH, AU.APAL, light=AU.LIGHT, k=self.k); S.warp = Ctx(self).base(); return S
+
     def solve(self, P):
         P, A = super().solve(P)
         for sd in 'nf':
@@ -208,7 +244,7 @@ def attack(u):
                     AU.streaks(F if f.get('smear_front', False) else M, tp, tip, n=3, w=4, seed=i, ramp=sm)
             if f.get('fade'):
                 Pp, Ap = PS[i - 1]; tp = u.tip(Pp, Ap); a1, a2 = tip_angle(sh, tp), tip_angle(sh, tip)
-                T_ = frame(); T_.warp = Ctx(u).base(); R = dist(sh, tip) + 0.5; L_ = c.get('smear_w', 8)
+                T_ = u.layer(); R = dist(sh, tip) + 0.5; L_ = c.get('smear_w', 8)
                 if f['fade'] == 'arc': crescent(T_, sh, R - L_, R, a2 - wrap(a2 - a1) * 1.3, a2, lead=0.7, ramp=sm, core=sm)
                 else: AU.streaks(T_, tp, tip, n=3, w=3, seed=i, ramp=sm)
             if i == HIT and c.get('flash', True): star(F, add(tip, c.get('flash_off', (0, 0))), r=c.get('flash_r', 5), ramp=fr)
@@ -229,14 +265,16 @@ def attack(u):
 def death(u):
     """struck: the head snaps back; the knees buckle, they drop and pitch forward onto their face, bounce once and lie
     still (hold the last frame). Snow puffs up along the body where it lands."""
-    out = []; c = u.cfg; G = u.G - 0.5; Gf = u.G + u.oy
+    out = []; c = u.cfg; G = u.G - 0.5; Gf = (u.G + u.oy) * u.k
     for i, f in enumerate(c.get('fall', FALL)):
         P, A = fall_pose(u, f, i); B = u.layer(); F = u.layer(); P['ft'] = i / 8
+        if 'drape' in c: P['drape'] = c['drape']
         S, ctx = u.draw(P, A, opts=dict(c.get('death_opts', {}), **(dict(fire=False) if i >= 3 else {})), tick=20 + i)
         if f.get('impact'):
             for x in (A['pelvis'][0] - 6, A['chest'][0], A['head'][0] + 3): snow(F, x, G + 0.5, k=1.3, tone=3)
-        if i == 5:
+        if (i == 5 and 'fall' not in c) or f.get('settle'):                  # the dust of the bounce settling
             for x in (A['pelvis'][0] - 8, A['head'][0] + 6): snow(F, x, G + 0.5, k=1.8, tone=2)
+        if f.get('kneel'): snow(F, A['kn_n'][0], G + 0.5, k=1.2, tone=3)        # a knee hitting the snow
         if 'death_fx' in c: c['death_fx'](u, P, A, B, F, i)
         body = clip_below(S.render(**STYLE), Gf)
         out.append(render(u, [B.render(**STYLE), body, F.render(**STYLE)]))
