@@ -150,22 +150,34 @@ export class Scene {
   // ---- rim light: a 1-2 px coloured edge on the side of a sprite that faces a light (the scene's key light, from behind
   // and above, and the nearest fire). The edge is the silhouette minus itself shifted toward the light.
   rimC = document.createElement('canvas');
+  /** rim style (owner is choosing, 2026-12-01): 0 current inner edge (additive), 1 soft (40%), 2 tinted (screen blend, no bloom),
+   *  3 outer edge (a 1 px line just outside the sprite; sprite pixels untouched), 4 glow only (outer edge into bloom, no hard pixels) */
+  rimStyle = 0;
+  /** dev/comparison: replace the scene's key lights; noFire drops the warm rim from nearby fires */
+  rimOverride: { keys: { x: number; y: number; dx?: number; dy?: number; col: string; a: number; w: number }[]; noFire?: boolean } | null = null;
   rim(fx: number, fy: number, hgt: number, keys: { x: number; y: number; dx?: number; dy?: number; col: string; a: number; w: number }[], draw: (c: CanvasRenderingContext2D, lx: number, ly: number) => void) {
+    if (this.rimOverride) keys = this.rimOverride.keys;
     if (!keys.length || this.quality === 'low') return;
     const R = this.rimC; if (R.width !== 140) { R.width = 140; R.height = 120; }
-    const c = R.getContext('2d')!, lx = 70, ly = 112;
+    const c = R.getContext('2d')!, lx = 70, ly = 112, st = this.rimStyle, outer = st >= 3;
     const pass = (tx: number, ty: number, col: string, a: number, wpx: number, ux?: number, uy?: number) => {
       let dx = ux ?? tx - fx, dy = uy ?? ty - (fy - hgt * .5); const n = Math.hypot(dx, dy) || 1; dx = Math.round(dx / n * wpx); dy = Math.round(dy / n * wpx);
       if (!dx && !dy) return;
-      c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, 140, 120); draw(c, lx, ly);
+      c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, 140, 120);
+      if (outer) { c.save(); c.translate(dx, dy); draw(c, lx, ly); c.restore(); } else draw(c, lx, ly);
       c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, 140, 120);
-      c.globalCompositeOperation = 'destination-out'; c.save(); c.translate(-dx, -dy); draw(c, lx, ly); c.restore();
+      c.globalCompositeOperation = 'destination-out';
+      if (outer) draw(c, lx, ly); else { c.save(); c.translate(-dx, -dy); draw(c, lx, ly); c.restore(); }
       c.globalCompositeOperation = 'source-over';
-      this.x.globalCompositeOperation = 'lighter'; this.x.globalAlpha = a; this.x.drawImage(R, Math.round(fx) - lx, Math.round(fy) - ly);
-      this.e.globalAlpha = a * .5; this.e.drawImage(R, Math.round(fx) - lx, Math.round(fy) - ly);
+      const X = Math.round(fx) - lx, Y = Math.round(fy) - ly;
+      if (st === 4) { this.e.globalAlpha = Math.min(1, a * 1.3); this.e.drawImage(R, X, Y); this.e.globalAlpha = 1; return; }
+      const k = st === 1 ? .4 : st === 2 ? .55 : st === 3 ? .75 : 1;
+      this.x.globalCompositeOperation = st === 2 ? 'screen' : 'lighter'; this.x.globalAlpha = a * k; this.x.drawImage(R, X, Y);
+      if (st === 0 || st === 3) { this.e.globalAlpha = a * k * .5; this.e.drawImage(R, X, Y); }
       this.x.globalCompositeOperation = 'source-over'; this.x.globalAlpha = 1; this.e.globalAlpha = 1;
     };
     for (const k of keys) if (k.a > .03) pass(k.x, k.y, k.col, k.a, k.w, k.dx, k.dy);
+    if (this.rimOverride?.noFire) return;
     // the strongest fire nearby adds a warm rim on its side, fading with distance
     let best: { x: number; y: number; r: number; w: number } | null = null, bw = 0;
     for (const L of this.locals) { const d = Math.hypot(fx - L.x, (fy - L.y) * 1.3); if (d < L.r) { const w = L.w * (1 - d / L.r); if (w > bw) { bw = w; best = L; } } }
