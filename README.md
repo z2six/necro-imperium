@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.16.1
+# Necro Imperium: Idle Defense · private Android alpha 0.16.2
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,10 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.16.2 (Frostgrave fixes)
+- The gatehouse arch holds a closed double door (no more gap), and the stray lantern in front of the left gate torch is gone.
+- The innkeeper's startle is longer and clearer: a "!" over his head, the chamberstick lands on the step and sputters out while he stares at it, then he backs in and shuts the door.
 
 ## What changed in 0.16.1 (Frostgrave comes alive)
 - **Living fire light:** Frostgrave's braziers, torches, lanterns and lamp posts are animated from the 3D scene: flames are hand-animated pixel fire and each light pool on the walls and snow grows and shrinks with it, out of sync with its neighbours. The live glow follows each flame's power.

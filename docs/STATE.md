@@ -10,6 +10,7 @@
 
 ## In progress
 - Audience 13+ (owner decision): 0.10.5 built; operator trip 4 `docs/OPERATOR_REQUEST_4.md` (target audience, AdMob T rating, privacy Children section).
+- 0.16.2 (vc 29): Frostgrave v2 art (gate double door, lantern removed, 12 fire patches, 20-frame startle).
 - 0.16.1 (vc 28): Frostgrave live layers (render/stagefx.ts): 14 fire/lamp patches with per-frame light levels, 12 particle emitters, Glimpse peek every 40-90 s (click/zoom/keepsake collection not built).
 - 0.16.0 (vc 27): 39 animated undead forms (A base, B/C dev preview; content/forms.ts), per-unit projectile sprites, rim lighting from key.json (dir/point array) + nearest fire.
 - 0.15.4 (vc 26): animated necromancer (per-state sheet: idle, cast, hurt, death, spawn); necro bolt released on the cast hit frame (0.25 s in). Spec: docs/ANIMATION_SPEC.md.

@@ -1,5 +1,5 @@
 {
- "note": "The Glimpse at the inn door, visuals only. x, y: top-left of the patch in backdrop pixels (1040x480). Strips hold the frames side by side, col over the backdrop and em over the emissive map, normal alpha. Play peek now and then (every 40-90 s, say). A click on a clickable frame of peek jumps to startle frame 0. startle ends with the door shut and the chamberstick lying in the snow: hold its last frame (or draw keepsake at its x, y) until the keepsake is collected, then clear it.",
+ "note": "The Glimpse at the inn door, visuals only. x, y: top-left of the patch in backdrop pixels (1040x480). Strips hold the frames side by side, col over the backdrop and em over the emissive map, normal alpha. Play peek now and then (every 40-90 s, say). A click on a clickable frame of peek jumps to startle frame 0. startle (2 s): he jolts and a small \"!\" shows above him for about a second; the chamberstick slips from his hand, drops onto the doorstep (lands on frame 5) and sputters out while he stares down at it; then he backs in and shuts the door (frame 13), shaking a little snow off the lintel. startle ends with the door shut and the chamberstick lying in the snow: hold its last frame (or draw keepsake at its x, y) until the keepsake is collected, then clear it.",
  "peek": {
   "x": 418,
   "y": 275,
@@ -44,10 +44,10 @@
  },
  "startle": {
   "x": 418,
-  "y": 271,
-  "w": 21,
-  "h": 38,
-  "frames": 17,
+  "y": 270,
+  "w": 12,
+  "h": 33,
+  "frames": 20,
   "fps": 10,
   "col": "glimpse_startle_col.png",
   "em": "glimpse_startle_em.png"
@@ -60,7 +60,7 @@
  ],
  "keepsake": {
   "png": "glimpse_keepsake.png",
-  "x": 434,
-  "y": 307
+  "x": 423,
+  "y": 301
  }
 }

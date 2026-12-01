@@ -30,7 +30,7 @@
     292.7,
     347.9
    ],
-   "opaque_px": 7865
+   "opaque_px": 8056
   },
   {
    "id": "torch_gate_l",
@@ -61,45 +61,14 @@
     445.3,
     333.1
    ],
-   "opaque_px": 6244
-  },
-  {
-   "id": "gate_passage",
-   "kind": "fire",
-   "x": 653,
-   "y": 266,
-   "w": 152,
-   "h": 91,
-   "frames": 12,
-   "fps": 10,
-   "col": "gate_passage_col.png",
-   "em": "gate_passage_em.png",
-   "levels": [
-    0.959,
-    0.885,
-    0.78,
-    0.837,
-    1.05,
-    1.206,
-    1.202,
-    1.136,
-    1.081,
-    1.003,
-    0.928,
-    0.933
-   ],
-   "light": [
-    460.5,
-    326.5
-   ],
-   "opaque_px": 205
+   "opaque_px": 8139
   },
   {
    "id": "torch_gate_r",
    "kind": "fire",
-   "x": 736,
+   "x": 735,
    "y": 230,
-   "w": 121,
+   "w": 122,
    "h": 196,
    "frames": 12,
    "fps": 10,
@@ -123,7 +92,7 @@
     512.2,
     333.1
    ],
-   "opaque_px": 5841
+   "opaque_px": 5871
   },
   {
    "id": "brazier_gate",
@@ -154,7 +123,7 @@
     587.4,
     352.0
    ],
-   "opaque_px": 7518
+   "opaque_px": 7640
   },
   {
    "id": "torch_wall_1",
@@ -185,15 +154,15 @@
     634.6,
     326.6
    ],
-   "opaque_px": 4842
+   "opaque_px": 4889
   },
   {
    "id": "torch_wall_2",
    "kind": "fire",
-   "x": 841,
-   "y": 275,
-   "w": 184,
-   "h": 205,
+   "x": 840,
+   "y": 274,
+   "w": 185,
+   "h": 206,
    "frames": 12,
    "fps": 10,
    "col": "torch_wall_2_col.png",
@@ -216,7 +185,7 @@
     728.3,
     373.2
    ],
-   "opaque_px": 8576
+   "opaque_px": 8796
   },
   {
    "id": "lamp_post_l",
@@ -243,7 +212,7 @@
     103.7,
     340.6
    ],
-   "opaque_px": 923
+   "opaque_px": 926
   },
   {
    "id": "lamp_post_r",
@@ -251,7 +220,7 @@
    "x": 602,
    "y": 304,
    "w": 89,
-   "h": 81,
+   "h": 82,
    "frames": 8,
    "fps": 8,
    "col": "lamp_post_r_col.png",
@@ -270,34 +239,7 @@
     371.4,
     340.6
    ],
-   "opaque_px": 633
-  },
-  {
-   "id": "lantern_gate",
-   "kind": "lamp",
-   "x": 691,
-   "y": 340,
-   "w": 27,
-   "h": 34,
-   "frames": 8,
-   "fps": 8,
-   "col": "lantern_gate_col.png",
-   "em": "lantern_gate_em.png",
-   "levels": [
-    1.067,
-    0.914,
-    0.88,
-    0.968,
-    1.016,
-    1.057,
-    1.037,
-    1.061
-   ],
-   "light": [
-    448.1,
-    346.9
-   ],
-   "opaque_px": 161
+   "opaque_px": 679
   },
   {
    "id": "lamp_post_far",
@@ -324,7 +266,7 @@
     -114.4,
     362.2
    ],
-   "opaque_px": 918
+   "opaque_px": 924
   },
   {
    "id": "lantern_inn",
@@ -351,7 +293,7 @@
     151.9,
     276.9
    ],
-   "opaque_px": 510
+   "opaque_px": 512
   },
   {
    "id": "lantern_tower",
@@ -378,7 +320,7 @@
     305.5,
     269.9
    ],
-   "opaque_px": 419
+   "opaque_px": 426
   },
   {
    "id": "lamp_chapel",
@@ -405,7 +347,7 @@
     352.0,
     257.2
    ],
-   "opaque_px": 280
+   "opaque_px": 289
   }
  ]
 }

@@ -183,7 +183,7 @@ export function install(c: Ctx) {
       case 'skip': await skip(Number(v)); return;
       case 'off': offline(Number(v)); return;
       case 'bot': autoBot = !autoBot; log('bot ' + autoBot); break;
-      case 'glimpse': for (const r of ui.scene.fxRun.values()) { r.g.mode = v as any; r.g.t = 0; r.g.next = 40 + Math.random() * 50; } if (v === 'startle') setTimeout(() => { for (const r of ui.scene.fxRun.values()) if (r.g.mode === 'startle') r.g.mode = 'done'; }, 1800); close(); return;
+      case 'glimpse': for (const r of ui.scene.fxRun.values()) { r.g.mode = v as any; r.g.t = 0; r.g.next = 40 + Math.random() * 50; } if (v === 'startle') setTimeout(() => { for (const r of ui.scene.fxRun.values()) if (r.g.mode === 'startle') r.g.mode = 'done'; }, 2400); close(); return;
       case 'form': ui.scene.formIdx = Number(v); log('unit looks ' + 'ABC'[Number(v)]); break;
       case 'fresh': { const s = newGame(); loadState(s, 'fresh'); const s2 = g.st; s2.tut.done = false; s2.tut.step = 0; break; }
       case 'prof': { const p = (PROFILES as any[]).find(x => x.id === v); if (p) loadState(p.state, p.name); break; }
