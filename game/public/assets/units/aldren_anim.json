@@ -1,0 +1,35 @@
+{
+ "w": 142,
+ "h": 110,
+ "cx": 83,
+ "foot": 103,
+ "facing": "left",
+ "states": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 6,
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 8,
+   "fps": 8,
+   "loop": true
+  },
+  "attack": {
+   "row": 2,
+   "frames": 12,
+   "fps": 12,
+   "loop": false,
+   "hit": 5
+  },
+  "death": {
+   "row": 3,
+   "frames": 12,
+   "fps": 10,
+   "loop": false,
+   "hold": true
+  }
+ }
+}
