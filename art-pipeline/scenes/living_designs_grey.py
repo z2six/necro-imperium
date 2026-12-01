@@ -7,6 +7,7 @@ usage: python scenes/living_designs_grey.py <out dir> [unit ...]"""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
+from PIL import Image
 from scenes.living import *
 from scenes.living import _dir, LPAL
 from scenes.living_designs import J_
@@ -18,6 +19,36 @@ LPAL.update(
     wallgrey=('#22242a', '#3a3c44', '#565a62', '#767a82', '#9a9ea6', '#c4c6cc'),    # the wall's stone, the tower emblem
     plume=('#2a0408', '#520a12', '#7e1420', '#a8222e', '#cc3a44', '#e8646a'),
 )
+
+
+
+def px_line(S, pts, r, tone):
+    """a clean 1-px line (Bresenham between the corner pixels): never broken, never doubled at a step (bowstrings)"""
+    k = S.k; P = [(int(math.floor(x * k)), int(math.floor(y * k))) for x, y in S._w(pts)]; out = []
+    for (x0, y0), (x1, y1) in zip(P, P[1:]):
+        dx, dy = abs(x1 - x0), -abs(y1 - y0); sx, sy = (1 if x1 > x0 else -1), (1 if y1 > y0 else -1); e = dx + dy
+        while True:
+            out.append(((x0 + 0.5) / k, (y0 + 0.5) / k))
+            if (x0, y0) == (x1, y1): break
+            e2 = 2 * e
+            if e2 >= dy: e += dy; x0 += sx
+            if e2 <= dx: e += dx; y0 += sy
+    wp, S.warp = S.warp, None; S.pix(out, r, tone); S.warp = wp
+
+
+def fill_notches(img, em=None):
+    """fill single transparent pixels that the sprite closes round on three sides with the same colour opposite each
+    other (a pixel missing from a neck, a strap or an edge); returns the filled pixels"""
+    a = np.array(img); al = a[..., 3] > 0; h, w = al.shape; done = []
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            if al[y, x]: continue
+            nb = [al[y - 1, x], al[y + 1, x], al[y, x - 1], al[y, x + 1]]
+            if sum(nb) < 3: continue
+            for (ya, xa), (yb, xb) in (((y - 1, x), (y + 1, x)), ((y, x - 1), (y, x + 1))):
+                if al[ya, xa] and al[yb, xb] and (a[ya, xa] == a[yb, xb]).all():
+                    a[y, x] = a[ya, xa]; done.append((x, y)); break
+    img.paste(Image.fromarray(a)); return done
 
 
 # ------------------------------------------------------------ Greywall's gear
@@ -93,8 +124,8 @@ def arbalest(S, hand, ang=0.0, L=14.0, prod=11.0, loaded=True, crank=None):
              [1.0, 1.5, 1.0], 'steel', 4, **dict(MT, hi=0.3))
     S.stroke([(nose[0] + nx * 1.2, nose[1] + ny * 1.2), (nose[0] + dx * 2.2, nose[1] + dy * 2.2), (nose[0] - nx * 1.2, nose[1] - ny * 1.2)], 0.6, 'metal', 3, **FL)  # stirrup
     s = (hx + dx * 2, hy + dy * 2)
-    S.stroke([(p0[0] + nx * prod / 2 - dx * 1.6, p0[1] + ny * prod / 2 - dy * 1.6), s, (p0[0] - nx * prod / 2 - dx * 1.6, p0[1] - ny * prod / 2 - dy * 1.6)],
-             0.4, 'linen', 4, **FL)
+    px_line(S, [(p0[0] + nx * prod / 2 - dx * 1.6, p0[1] + ny * prod / 2 - dy * 1.6), s, (p0[0] - nx * prod / 2 - dx * 1.6, p0[1] - ny * prod / 2 - dy * 1.6)],
+            'linen', 4)                                                                                     # the string, unbroken
     if loaded: S.stroke([s, (p0[0] + dx * 0.6, p0[1] + dy * 0.6)], 0.7, 'iron', 4, **FL); S.pix([(p0[0] + dx * 1.2, p0[1] + dy * 1.2)], 'steel', 5)
     if crank:
         g = (hx - dx * 2.6, hy - dy * 2.6)
@@ -190,6 +221,15 @@ def flamberge(S, hand, ang, L=18.0, w=2.6, seed=0):
     S.poly(edge_a + [tip] + edge_b[::-1], 'steel', 3, seed=seed, **MT)
     S.stroke([edge_a[1], edge_a[-2]], 0.5, 'steel', 5, **FL)
 
+
+
+def cross_sword(S, hand, ang, L=13.0, w=2.4, seed=0):
+    """a templar's arming sword: a steel blade, a wide gold cross-guard and a gold pommel, so it reads as a cross"""
+    hx, hy = hand; dx, dy = _dir(ang, 1); nx, ny = -dy, dx
+    sword(S, hand, ang, L=L, w=w, r='steel', tone=3, guard=False, seed=seed)
+    g = (hx + dx * 2.0, hy + dy * 2.0)
+    S.stroke([(g[0] + nx * 3.2, g[1] + ny * 3.2), (g[0] - nx * 3.2, g[1] - ny * 3.2)], 1.3, 'gold', 3, **FL)
+    S.pix([(hx - dx * 2.6, hy - dy * 2.6)], 'gold', 4)
 
 # ================================================================ Greywall Arbalester: heavy crossbows behind stakes
 def xbow_a():
@@ -341,8 +381,9 @@ def templar_a():
 
 
 def templar_b():
-    """a templar novice in a mail coif and white tabard, a round shield with the gold sun on his far arm, an
-    aspergillum in his hand flinging blessed water at the dead"""
+    """a templar novice in a mail coif and white tabard, a round shield with the gold sun on his far arm, an arming
+    sword with a gold cross-guard levelled over the shield's rim (rev1: the sword replaces the holy-water sprinkler,
+    which read as fire, and the arm is a full mailed arm to the fist)"""
     S = new(52, 50); J = J_(19, 48, lean=0.08, wide=1.15, el_n=(23, 22.5), ha_n=(28.5, 19.5), el_f=(25, 29), ha_f=(29, 29), head=(21.5, 12.5))
     def far_arm(S):
         UD.carry(S, 'hand_f'); shield_round(S, (J['ha_f'][0] + 1.4, J['ha_f'][1] - 0.6), 5.2, 'white', 4, rim='gold', boss='gold', seed=391)
@@ -353,8 +394,9 @@ def templar_b():
         tabard(S, J, 'white', 4, w=6.6, hem=9, trim='gold', seed=393, emblem=lambda S, c: sun_emblem(S, c, 'gold', 3, rays=False))
         px, py = J['pelvis']; S.stroke([(px - 4.4, py - 0.4), (px + 6.2, py - 0.8)], 1.1, 'leather', 2, **FL)
     def head(c): face(S, c, 'skin', 3, seed=394, mouth=True); mail_coif(S, c, 'steel', 2, seed=395)
-    def near_arm(S): UD.carry(S, 'hand_n'); aspergillum(S, J['ha_n'], -0.55, L=7)
-    human(S, J, dict(far_arm=far_arm, torso=torso, near_arm=near_arm), head=head, legs='steel', boots='leather', arms='steel', couters='steel')
+    def near_hand_under(S): UD.carry(S, 'hand_n'); cross_sword(S, J['ha_n'], -0.42, L=13, w=2.4, seed=396)
+    human(S, J, dict(far_arm=far_arm, torso=torso, near_hand_under=near_hand_under), head=head, legs='steel', boots='leather', arms='steel',
+          arm_w=1.25, couters='steel')
     return S
 
 
@@ -377,18 +419,22 @@ def captain_a():
 
 
 def captain_b():
-    """a grizzled captain who has planted the banner beside him and leans on its pole, his other arm flung out to send
-    his men forward; bareheaded, a long crimson cloak, a breastplate"""
-    S = new(56, 62); J = J_(19, 60, lean=0.02, wide=1.15, el_n=(25.5, 38.5), ha_n=(31.5, 36), el_f=(25, 40), ha_f=(28, 44.5), head=(21.5, 24.5))
+    """a grizzled captain with Greywall's banner on a pole strapped to his back, so it goes wherever he goes, his sword
+    raised forward to send his men on; bareheaded, a long crimson cloak, a breastplate (rev1: the banner was planted
+    beside him, with no weapon)"""
+    S = new(56, 62); J = J_(19, 60, lean=0.02, wide=1.15, el_n=(24, 33.5), ha_n=(29.5, 30), el_f=(24.5, 38.5), ha_f=(26, 43.5), head=(21.5, 24.5))
     def back(S):
         cloak(S, (J['chest'][0] - 5, J['chest'][1] - 2), (J['chest'][0] + 2.4, J['chest'][1] - 2.4), (J['pelvis'][0] - 9, 59.6), (J['pelvis'][0] + 1, 59.8),
               'crimson', 2, seed=411, folds=5)
-        banner(S, (11.0, 60.0), (11.4, 3.0), w=10, h=11, r='crimson', tone=3, wave=0.3, seed=412)
+        banner(S, (14.0, 43.0), (13.4, 9.0), w=11, h=10, r='crimson', tone=3, wave=0.8, seed=412)            # the pole rides in a socket at his belt
+        S.poly([(12.4, 41.0), (15.0, 41.0), (14.8, 44.0), (12.6, 44.0)], 'leather', 2, **FL)                 # the socket
+        S.stroke([(12.6, 31.0), (15.2, 31.4)], 1.0, 'leather', 2, **FL)                                      # the strap at his shoulders
     def torso(S): tunic(S, J, 'wool_grey', 3, hem=6.5, belt='leather', w=9, seed=413); cuirass(S, J, 'iron', 3, w=9.4, seed=414, faulds=2)
     def head(c): face(S, c, 'skin', 3, beard='hair_grey', beard_tone=4, age=0.7, seed=415, mouth='open'); hair_cap(S, c, 'hair_grey', 3, seed=416)
-    def far_arm(S): UD.carry(S, 'hand_f'); baton(S, J['ha_f'], 1.2, L=5)
+    def near_hand_under(S): UD.carry(S, 'hand_n'); sword(S, J['ha_n'], -0.5, L=13, w=2.4, r='steel', tone=3, seed=418)
     def near_arm(S): pauldron(S, J['sh_n'], 'iron', 3, s=1.05, seed=417)
-    human(S, J, dict(back=back, torso=torso, far_arm=far_arm, near_arm=near_arm), head=head, legs='iron', boots='iron', arms='iron', couters='iron', greaves='iron')
+    human(S, J, dict(back=back, torso=torso, near_hand_under=near_hand_under, near_arm=near_arm), head=head, legs='iron', boots='iron',
+          arms='iron', arm_w=1.2, couters='iron', greaves='iron')
     return S
 
 
@@ -519,4 +565,6 @@ if __name__ == '__main__':
     for u in sys.argv[2:] or list(DESIGNS):
         for i, fn in enumerate(DESIGNS[u]):
             img, em = render(fn()); n = f'{u}_{"AB"[i]}'
+            f = fill_notches(img)
+            if f: print(n, 'filled', f)
             img.save(f'{out}/{n}.png'); em.save(f'{out}/{n}_e.png')
