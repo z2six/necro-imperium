@@ -124,7 +124,7 @@ export class UI {
     this.hud.innerHTML = `
       <div class="tl t"><div class="region"></div><div class="wave"><span class="big" id="wv">1</span><span class="mute">wave</span></div><div class="wbar"><i id="wp"></i></div>
         <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button><button class="chip on" id="ordb" data-a="orders" style="display:none"></button><button class="chip on" id="talbtn" data-a="talents" style="display:none"></button><button class="chip warn" id="chalb" data-a="chalquit" style="display:none">leave challenge</button><button class="chip warn" id="reclb" data-a="reclaimquit" style="display:none">back to the front</button></div></div>
-      <div class="tr t"><div class="res" id="r-souls"></div><div class="rest"><div class="res mute" id="r-gold"></div><div class="res mute" id="r-corpses"></div><div class="res mute" id="r-bones"></div><div class="res mute" id="r-essence"></div></div>
+      <div class="tr t"><div class="res" id="r-souls"></div><div class="rest"><div class="res mute" id="r-gold"></div><div class="res mute" id="r-corpses"></div><div class="res mute" id="r-bones"></div><div class="res mute" id="r-essence"></div><div class="res mute" id="r-vials"></div><div class="res mute" id="r-lore"></div></div>
         <div class="rate jade" id="rate"></div></div>
       <div id="boss" class="t"><div class="bh"><span class="amber" id="bn"></span><span id="bl"></span></div><div class="bar"><i id="bh"></i><b style="left:25%"></b><b style="left:50%"></b><b style="left:75%"></b></div><div class="sub mute" id="bt"></div></div>
       <div id="rail"><button class="chip on" data-a="auto" id="autochip">auto</button>${SPELLS.map(s => this.skillHtml(s.id, true)).join('')}</div>
@@ -151,6 +151,8 @@ export class UI {
     set('r-gold', `<span>${fmt(st.res.gold)}</span>${this.ico('gold')}`);
     set('r-corpses', `<span>${fmt(st.res.corpses)}</span>${this.ico('corpse')}`);
     set('r-bones', `<span>${fmt(st.res.bones)}</span>${this.ico('bone')}`);
+    set('r-vials', st.res.vials > 0 ? `<span>${fmt(st.res.vials)}</span>${this.ico('blood')}` : '');
+    set('r-lore', st.res.lore > 0 ? `<span>${fmt(st.res.lore)}</span>${this.ico('scroll')}` : '');
     set('r-essence', st.res.essence > 0 || st.structs.well ? `<span>${fmt(st.res.essence)}</span>${this.ico('essence')}` : '');
     set('rate', st.rates.souls > 0 ? `+${fmt(st.rates.souls)}/s` : '');
     const farm = $('#farm'); farm.style.display = st.farming ? '' : 'none';

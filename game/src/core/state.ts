@@ -68,7 +68,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
   structs.heart = 1;
   const st: GameState = {
     v: SAVE_VERSION, created: now, lastSeen: now, clock: 0,
-    res: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, shards: 0, sigils: 0 },
+    res: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, shards: 0, sigils: 0, vials: 0, lore: 0 },
     region: 0, wave: 1, farming: false, maxGw: 0, regionUnlocked: 0,
     units, structs,
     research: { done: {}, active: [] },

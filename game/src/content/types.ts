@@ -1,5 +1,5 @@
 // Shared content types.
-export type Res = 'gold' | 'souls' | 'corpses' | 'bones' | 'essence' | 'shards' | 'sigils';
+export type Res = 'gold' | 'souls' | 'corpses' | 'bones' | 'essence' | 'shards' | 'sigils' | 'vials' | 'lore';
 export type Cost = Partial<Record<Res, number>>;
 export type Family = 'skeleton' | 'flesh' | 'spirit' | 'specialist' | 'elite';
 export type Role = 'melee' | 'ranged' | 'caster' | 'support';

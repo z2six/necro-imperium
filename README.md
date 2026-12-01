@@ -10,6 +10,10 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
 
+## Next (0.17.1, in progress): Blood Vials and Dark Knowledge
+- Blood Vials: beasts (6%) and armored foes (5%) drop one; every boss drops 2 + 2 per region. Fleshcraft research now costs vials (flesh binding 3, miasma 15, master stitching 60). Shown in the resource bar once earned; reset on succession.
+- Dark Knowledge: +1 per finished research, +3 every 5 necromancer levels, and 3 + √sigils at each new reign. Kept forever. Paid for the permanent nodes (the dreaming dead 5, cartography 8, relic studies 12) and two new Ancient Dominion nodes: the old tongue (research +15%) and sovereign memory (tithes +25%).
+
 ## What changed in 0.17.0 (relief armies)
 - Relief armies: the crown retakes conquered regions 5 waves at a time (Ashen Hamlet every 40 h, Greywall every 25 h; Frostgrave never). Each arrival shrinks the region's tithe; the banner falls when all 30 waves are retaken. The region your legion stands in is defended.
 - Reclaim siege: on the world map, "reclaim N waves" marches you back to re-clear the lost waves for a bounty, then returns you to the exact wave you left.

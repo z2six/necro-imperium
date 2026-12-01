@@ -8,6 +8,8 @@ import { XP } from '../content/talents';
 import { CHALLENGE, CONTRACT, challengeReward, MutId } from '../content/challenges';
 /** bounty per re-cleared wave, in units of the wave reward (gold and souls each) */
 export const RECLAIM_BOUNTY = 25;
+/** blood vial drop chance per kill (CONCEPT §06): beasts, and foes with armor .25 or more */
+export const VIAL_BEAST = .06, VIAL_ARMOR = .05;
 /** objective counters (content/objectives.ts) */
 export const tally = (st: GameState, k: string, n = 1) => { st.tally[k] = (st.tally[k] ?? 0) + n; };
 
@@ -220,6 +222,9 @@ export class Battle {
     this.emit({ t: 'fdeath', x: e.x, y: e.y, s: e.sprite, v: soulsKept, big: e.boss });
     const chance = e.corpse * m.corpseChance * (e.kind === 'beast' && m.vsBeast > 0 ? 9 : 1);
     if (this.rng.next() < chance && !this.mut('famine')) this.corpses.push({ x: e.x, y: e.y, t: 0, sprite: e.sprite, flip: true });
+    // blood vials: from beasts and armored foes (bosses always, see bossKilled)
+    const vc = e.kind === 'beast' ? VIAL_BEAST : e.armor >= .25 ? VIAL_ARMOR : 0;
+    if (vc && !e.boss && this.rng.next() < vc) { st.res.vials += 1; this.emit({ t: 'vial', x: e.x, y: e.y }); }
     if (e.boss) this.bossKilled(e);
   }
   bossKilled(e: Ent) {
@@ -229,6 +234,7 @@ export class Battle {
     const ess = 3 + st.region * 5 + (first ? 5 : 0);
     const shards = Math.round((2 + st.region * 2) * this.m.shards);
     st.res.essence += ess; st.res.shards += shards; this.acc.essence += ess;
+    st.res.vials += 2 + st.region * 2;
     let relic = '';
     const sig = Object.values(RELIC_SOURCES).find(r => r.source === e.key);
     if (sig && !st.relics.owned[sig.id]) { st.relics.owned[sig.id] = 1; relic = sig.id; }

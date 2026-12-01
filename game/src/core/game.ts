@@ -13,6 +13,8 @@ import { CHALLENGE, CONTRACT, CHALLENGES_FROM_GW, challengeGw, weekChallenges } 
 import { DOMINION_GATE, DOCTRINE, DOCTRINE_MAX, EDICT, dominionShardsFor, doctrineRankCost } from '../content/dominion';
 
 export const DT = 1 / 20;
+/** dark knowledge (CONCEPT §06): kept forever; per finished research, per 5 necromancer levels, and at each new reign */
+export const LORE = { research: 1, milestone: 3, reign: (sigils: number) => 3 + Math.floor(Math.sqrt(Math.max(0, sigils))) };
 /** the rite of succession is a fixed night of real time: library and sigil speed-ups don't apply */
 const researchSpeed = (id: string, k: number) => id === 'rite' ? 1 : k;
 const RARITY_UP: Record<Rarity, number> = { common: 1, uncommon: 1.5, rare: 2, epic: 3, legendary: 4 };
@@ -55,7 +57,7 @@ export class Game {
       const done = st.research.active.filter(r => r.left <= 0);
       if (done.length) {
         st.research.active = st.research.active.filter(r => r.left > 0);
-        for (const r of done) { st.research.done[r.id] = true; gainXp(st, XP.research); this.notify('research', r.id); }
+        for (const r of done) { st.research.done[r.id] = true; st.res.lore += LORE.research; gainXp(st, XP.research); this.notify('research', r.id); }
         this.recompute();
       }
     }
@@ -281,7 +283,7 @@ export class Game {
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });
     fresh.research.done = keepResearch;
-    fresh.res.sigils = ascend ? 0 : st.res.sigils + gain; fresh.res.shards = st.res.shards;
+    fresh.res.sigils = ascend ? 0 : st.res.sigils + gain; fresh.res.shards = st.res.shards; fresh.res.lore = st.res.lore + LORE.reign(gain);
     if (hoard) { const v = 200 * Math.pow(5, hoard - 1); fresh.res.gold = v; fresh.res.souls = v; fresh.res.corpses = 20 * hoard; }
     fresh.spellAuto = st.spellAuto && !!keepResearch.rote;
     this.st = fresh; this.m = computeMods(fresh);
@@ -372,7 +374,7 @@ export class Game {
   objProgress(s: ObjState) { const k = (DAILY.find(d => d.id === s.id) ?? WEEKLY.find(d => d.id === s.id))!.key; return Math.min(s.target, (this.st.tally[k] ?? 0) - s.base); }
   /** marks finished objectives; notifies once per objective */
   /** notifies once per new necromancer level */
-  checkLevel() { const l = necroLevel(this.st.necro.xp).lvl; if (l > this.st.necro.seen) { this.st.necro.seen = l; this.notify('levelup', String(l)); } }
+  checkLevel() { const l = necroLevel(this.st.necro.xp).lvl; if (l > this.st.necro.seen) { this.st.res.lore += LORE.milestone * (Math.floor(l / 5) - Math.floor(this.st.necro.seen / 5)); this.st.necro.seen = l; this.notify('levelup', String(l)); } }
   learnTalent(id: string) { if (!canLearn(this.st, id)) return false; this.st.necro.talents[id] = rank(this.st, id) + 1; tally(this.st, 'talent'); this.recompute(); return true; }
   respecTalents() {
     const c = respecCost(spentIn(this.st)); if (this.st.res.shards < c) return false;

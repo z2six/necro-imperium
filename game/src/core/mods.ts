@@ -64,6 +64,7 @@ export function computeMods(st: GameState): Mods {
   if (R.miasma) m.poison *= 1.7;
   if (R.dreaming) { m.offlineEff = .8; m.offlineCap += 7200; }
   if (R.cartography) { m.expSpeed *= 1.2; m.expReward *= 1.25; }
+  if (R.oldtongue) m.research *= 1.15;
   if (R.relicstudy) { m.relicPow *= 1.2; m.shards *= 1.25; }
   if (R.marrow) { m.hp.skeleton *= 1.5; m.dmg.skeleton *= 1.25; }
   if (R.veil) { m.evade.spirit += .1; m.dmg.spirit *= 1.3; }
@@ -94,7 +95,7 @@ export function computeMods(st: GameState): Mods {
   applyDominion(st, m);
   // conquest: tithe from regions held this reign, plus eternal crypts
   for (const r of REGIONS) {
-    const k = (st.realm?.held[r.id] ? r.tithe.held * titheShare(st, r.id) : 0) + (st.realm?.crypts[r.id] ?? 0) * r.tithe.perCrypt;
+    const k = (st.realm?.held[r.id] ? r.tithe.held * titheShare(st, r.id) * (st.research.done.sovereign ? 1.25 : 1) : 0) + (st.realm?.crypts[r.id] ?? 0) * r.tithe.perCrypt;
     if (!k) continue;
     if (r.tithe.stat === 'souls') m.souls *= 1 + k; else if (r.tithe.stat === 'corpse') m.corpse *= 1 + k; else m.dmgAll *= 1 + k;
   }

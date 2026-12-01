@@ -267,5 +267,10 @@ await test('a broken reclaim siege goes back to the front and keeps retaken wave
 await test('offline absence counts toward relief', () => { const g = front(); g.applyOffline(g.computeOffline(41 * 3600)); assert.equal(RL.lostWaves(g.st, 'ash'), 5); });
 await test('succession clears relief but keeps bought seals', () => { const g = front(); away(g, 80); g.grantSeals(); (g as any).rebirth(0, false); assert.deepEqual(g.st.relief.regions, {}); assert.equal(g.st.relief.bought, 3); assert.equal(g.st.reclaim, null); });
 
+console.log('blood vials and dark knowledge');
+await test('bosses always drop blood vials', () => { const g = new Game(); const b = g.battle; b.advanceTo(0, 15); const boss = b.foes.find((f: any) => f.boss) ?? b.spawnFoe?.('huntmaster'); const v = g.st.res.vials; if (boss) { b.kill(boss, null); assert.ok(g.st.res.vials >= v + 2); } else { const e: any = { ...b.units[0], side: 1, boss: true, key: 'huntmaster', kind: 'human', armor: 0, gold: 1, souls: 1, corpse: 0 }; b.kill(e, null); assert.ok(g.st.res.vials >= v + 2); } });
+await test('vial research needs vials', () => { const g = new Game(); g.st.structs.library = 1; g.st.maxGw = 20; g.st.res.gold = 1e6; g.st.res.essence = 100; assert.equal(g.startResearch('flesh'), false); g.st.res.vials = 3; assert.equal(g.startResearch('flesh'), true); assert.equal(g.st.res.vials, 0); });
+await test('dark knowledge from research, kept through succession; vials reset', () => { const g = new Game(); g.st.research.active = [{ id: 'graves', left: 0, total: 1 }]; g.economy(0); assert.equal(g.st.res.lore, 1); g.st.res.vials = 9; (g as any).rebirth(16, false); assert.equal(g.st.res.lore, 1 + 3 + 4); assert.equal(g.st.res.vials, 0); });
+
 console.log(`test: ${failed ? 'FAILED' : 'OK'} — ${n} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

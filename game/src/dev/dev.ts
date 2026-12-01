@@ -138,7 +138,7 @@ export function install(c: Ctx) {
       <h4>export / import</h4>${B('export', 'copy save')}${B('import', 'import from box')}<textarea id="devio" placeholder="paste a save string"></textarea>`;
     else if (tab === 'grants') body = `
       <h4>test grants (dev save only)</h4>
-      ${B('g:souls', '+souls ×1000 wave')}${B('g:gold', '+gold ×1000 wave')}${B('g:corpses', '+500 corpses')}${B('g:bones', '+5k bones')}${B('g:essence', '+500 essence')}${B('g:shards', '+200 shards')}${B('g:sigils', '+25 sigils')}
+      ${B('g:souls', '+souls ×1000 wave')}${B('g:gold', '+gold ×1000 wave')}${B('g:corpses', '+500 corpses')}${B('g:bones', '+5k bones')}${B('g:essence', '+500 essence')}${B('g:shards', '+200 shards')}${B('g:sigils', '+25 sigils')}${B('g:vials', '+50 blood vials')}${B('g:lore', '+30 dark knowledge')}
       <h4>progress</h4>${B('relics', 'all relics')}${B('regions', 'unlock all regions')}${B('wave:5', 'wave +5')}${B('boss', 'jump to next boss')}${B('research', 'finish research')}${B('exps', 'finish expeditions')}${B('throne', 'unlock throne')}
       <h4>battle</h4>${B('killall', 'kill all foes')}${B('heal', 'heal crypt')}${B('crypt0', 'crypt to 1 hp')}${B('cd', 'reset spell cooldowns')}
       <h4>sound test</h4>${['hit', 'bone', 'soul', 'crypt', 'explode', 'burst', 'raise', 'wall', 'plague', 'summon', 'level', 'relic', 'boss', 'victory', 'retreat'].map(k => B('sfx:' + k, k)).join('')}
@@ -210,7 +210,7 @@ export function install(c: Ctx) {
       case 'export': { const s = exportSave(st); (panel.querySelector('#devio') as HTMLTextAreaElement).value = s; copy(s); break; }
       case 'import': { const s = importSave((panel.querySelector('#devio') as HTMLTextAreaElement).value); if (s) loadState(s, 'imported'); else ui.toast('DEV invalid save string'); return; }
       case 'g': { const rw = Math.pow(1.09, Math.max(1, st.maxGw)) * 1000;
-        const map: Record<string, Partial<Record<Res, number>>> = { souls: { souls: rw }, gold: { gold: rw }, corpses: { corpses: 500 }, bones: { bones: 5000 }, essence: { essence: 500 }, shards: { shards: 200 }, sigils: { sigils: 25 } };
+        const map: Record<string, Partial<Record<Res, number>>> = { souls: { souls: rw }, gold: { gold: rw }, corpses: { corpses: 500 }, bones: { bones: 5000 }, essence: { essence: 500 }, shards: { shards: 200 }, sigils: { sigils: 25 }, vials: { vials: 50 }, lore: { lore: 30 } };
         grant(map[v]); break; }
       case 'relics': for (const r of RELICS) st.relics.owned[r.id] = Math.max(1, st.relics.owned[r.id] ?? 0); g.recompute(); log('all relics'); break;
       case 'regions': st.regionUnlocked = REGIONS.length - 1; st.maxGw = Math.max(st.maxGw, WAVES_PER_REGION * (REGIONS.length - 1)); g.recompute(); log('regions unlocked'); break;
