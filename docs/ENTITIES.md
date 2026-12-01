@@ -2,9 +2,14 @@
 
 Every character the game needs: the player, the summons (the legion), the enemies of each region and their bosses, and the few others. Sources: `docs/CONCEPT.md` (unit families §07, regions §11, factions §12, bosses §13), `docs/WORLD.md` (the 8 regions up to Aurelgard) and the content already in the game (`game/src/content/units.ts`, `enemies.ts`).
 
-**Status:** **In game** means it is in 0.15.0, with a sprite and stats. **Planned** means it is in the design but not built yet.
+**Status:** **In game** means it is in 0.17.0, with a sprite and stats. **Planned** means it is in the design but not built yet.
+
+**Looks are not described here (owner, 2026-12-01).** Earlier versions gave every entity a written appearance. The art pipeline (`art-pipeline-3d/`) did not follow those descriptions, and its designs are now the reference for how things look. This list keeps what each entity *is* and *does*; for the look, see the pipeline's sheets (`art-pipeline-3d/undead-units/`, `unit-anim/`, `stages/`). New entities get their look in the art pipeline, not here.
+
+**Related systems:** unit forms A/B/C and the Catacombs (CONCEPT §07b), enemy traits (§12 and section 3 below), Glimpses (§18b and section 4 below).
 
 ## Art rules for every entity
+Where the pipeline's renders differ from these rules (for example the legion's soul-cyan eyes and plum accents instead of jade), the renders win.
 - **Camera.** A side view seen from a little above, the same as the built stages. Feet stand on the lane, y 366–460, and sprites scale from 90% at the back of the lane to 108% at the front.
 - **Facing.** The undead face right (they march toward the foe), and the living face left.
 - **Colour language.** The undead are bone, ash and bruised flesh, with **jade/teal** glow for necromancy (eyes, runes, soul fire). The living wear warm cloth, steel and leather, with **amber/gold** for holy power. Every region gives its enemies one accent: frost blue, ember orange, crimson, marsh green, dawn gold, iron grey, stained-glass white and gold, royal blue and gold.
@@ -26,85 +31,116 @@ Every character the game needs: the player, the summons (the legion), the enemie
 
 ## 1. The player
 
-| Name | Status | What it is | How it looks |
-|---|---|---|---|
-| **The Necromancer** | In game | You. Stands on the summoning circle in front of the crypt, raises the dead and casts the spells: raise, soul burst, bone wall, plague. | Tall, gaunt figure in a long dark hooded robe (charcoal and deep teal). A tall staff topped with a glowing jade skull or crystal. A bone-plate mantle and a ragged hem. Jade eyes under the hood. The robe gains bone ornaments, a crown of spikes and more glow as the necromancer levels (level 10/20/40/60 variants). Casting makes the staff and eyes flare and lifts loose robe edges. |
-| Necromancer, moonlit (cosmetic) | In game, as a colour filter | A paid cosmetic recolour. | Same figure with silver-blue robes and cold violet glow instead of jade. It should be drawn properly instead of using a hue filter. |
-| Necromancer, spectral (cosmetic) | In game, as a VFX colour | Spell effects in spectral colour. | Pale cyan and white ghost-fire spell effects. |
+| Name | Status | What it is |
+|---|---|---|
+| **The Necromancer** | In game (pipeline sprite, animated, 0.15.4) | You. Stands on the summoning circle in front of the crypt, raises the dead and casts the spells: raise, soul burst, bone wall, plague. |
+| Necromancer, moonlit (cosmetic) | In game, as a colour filter | A paid cosmetic recolour. It should get its own drawn version instead of a hue filter. |
+| Necromancer, spectral (cosmetic) | In game, as a VFX colour | Spell effects in spectral colour. |
 
 ---
 
 ## 2. Summons (the legion)
 
+### Unit forms: A, B and C (owner decisions, 2026-11-30)
+Every undead unit has three designs from the art pipeline. **A is the base unit**; **B and C are variants** the player unlocks and picks once per unit in the Catacombs (CONCEPT §07b). Variants differ in role, not only in stats, and each counters different enemy traits (section 3). An Exhumation Writ resets a unit's pick.
+
+All 39 forms below are designed and animated in the pipeline (idle, walk, attack with hit frame, death, spawn; casters also heal) in `art-pipeline-3d/unit-anim/`, in the format of `docs/ANIMATION_SPEC.md`. **All 39 are in the game since 0.16.0** (`content/forms.ts`), with per-unit projectile sprites: the A forms play as the base units, and B and C are a dev preview until the Catacombs let players pick them.
+
+| Unit (sprite key) | A: base | B: variant | C: variant | Ranged projectiles |
+|---|---|---|---|---|
+| Skeleton Thrall (`thrall`) | Scrapper | Shrouded | Gravedigger | |
+| Skeleton Warrior (`warrior`) | Legionnaire | Fallen knight | Reaver | |
+| Bone Archer (`archer`) | Longbowman | Crossbowman | Spine bow | soul arrow, bone bolt, burning bone shard |
+| Bone Spearman (`spearman`) | Pikeman | Halberdier | Bone lancer | |
+| Bone Guard (`boneguard`) | Shield wall | Coffin bearer | Ossuary guard | |
+| Rotting Corpse (`rotting`) | Shambler | Hanged man | Fallen soldier | |
+| Ghoul (`ghoul`) | Grave hound | Crawler | Leashed hunter | |
+| Bile Ghoul (`bileghoul`) | Bloated | Spitter | Bile bearer | |
+| Corpse Hulk (`hulk`) | Butcher | Abomination | Tombstone brute | |
+| Grave Wisp (`wisp`) | Soul flame | Skull lantern | Lost soul | soul flame, burning skull, soul spark |
+| Wraith (`wraith`) | Reaper | Banshee | Lantern bearer | |
+| Acolyte (`acolyte`) | Novice | Censer bearer | Masked cultist | soul flame, soul smoke, blood |
+| Grave Priest (`gravepriest`) | High priest | Bone bishop | Bell keeper | soul orb, burning page, bell toll |
+
+Still open for every unit: what role each B and C plays and which enemy traits it counters.
+
+**Names (owner rule, 2026-12-01):** names already given to existing units and forms, in the art pipeline or anywhere else, win over names of planned entities; the planned entity is renamed or rethought. Renamed so far: Skeleton Legionnaire → **Bone Cohort**, Lost Soul → **Weeping Shade**, Banshee → **Dread Shade**, Soul Reaper → **Soul Harvester**, the elite Abomination → **the Amalgam**, and the Iron March enemy Shield Wall → **Iron Phalanx**.
+
+The Greywall enemy Crossbowman (in game) is renamed **Greywall Arbalester**, since Crossbowman is the Bone Archer's B form; renamed in the game too (sprite key `xbow` stays).
+
+**Roles of the B and C forms** are decided by the owner in the art pipeline thread, where each design is reviewed.
+
+The tables below list the base units and the planned ones.
+
 ### Skeleton line: cheap, numerous, the frontline
 
-| Name | Status | What it is | How it looks |
-|---|---|---|---|
-| **Skeleton Thrall** | In game | The first and cheapest summon: weak bones that hold the line. | Bare, slightly hunched skeleton. Rusty broken sword or club, no armour. Dim jade eye sockets. Small and scrappy. |
-| **Skeleton Warrior** | In game | The backbone of the legion. | Upright skeleton in a dented open helm with a round wooden shield and a notched short sword. Scraps of a soldier's tabard. |
-| **Bone Archer** | In game | Ranged. Shoots from behind the shield wall. | Lean skeleton with a tattered hood, a recurve bow of bone and sinew, and a quiver of black-fletched arrows. Arrows trail faint jade. |
-| **Bone Spearman** | In game | Long reach. Strikes two foes in a line. | Skeleton with a long spear and a ragged pennant, and a half-helm. Taller stance, the spear angled forward. |
-| **Bone Guard** | In game | The tank: the living strike it first. | Broad skeleton (thickened bones) behind a tall tower shield painted with a skull sigil, in heavy rusted pauldrons. |
-| Skeleton Legionnaire | Planned | Disciplined line infantry for the late skeleton line. | Matching lorica-style rusted armour, rectangular scutum, short gladius and a crested helm. Several look identical: a drilled army. |
-| Royal Skeleton | Planned | Elite skeleton raised from the king's own guard (late game, after Aurelgard). | Skeleton in gilded, tarnished royal plate with a blue-and-gold tattered surcoat and a longsword. A crown motif on the helm. |
+| Name | Status | What it is |
+|---|---|---|
+| **Skeleton Thrall** | In game | The first and cheapest summon: weak bones that hold the line. |
+| **Skeleton Warrior** | In game | The backbone of the legion. |
+| **Bone Archer** | In game | Ranged. Shoots from behind the shield wall. |
+| **Bone Spearman** | In game | Long reach. Strikes two foes in a line. |
+| **Bone Guard** | In game | The tank: the living strike it first. |
+| Bone Cohort | Planned | Disciplined line infantry for the late skeleton line. |
+| Royal Skeleton | Planned | Elite skeleton raised from the king's own guard (late game, after Aurelgard). |
 
 ### Flesh line: durable, sustained, plague
 
-| Name | Status | What it is | How it looks |
-|---|---|---|---|
-| **Rotting Corpse** | In game | Slow and soft. Its touch festers (poison). | Shambling grey-green zombie in burial rags, jaw hanging, one arm dragging. Green flies around it. |
-| **Ghoul** | In game | Fast and starving. Heals by biting. | Lean, crouched, long-limbed, grey skin over ribs. Claws and an open fanged maw. Moves on all fours when running. |
-| **Bile Ghoul** | In game | Bursts with caustic bile on every strike (splash). | Bloated ghoul with a swollen sickly-yellow belly and pustules, dripping bile. Bile splashes are acid green-yellow. |
-| **Corpse Hulk** | In game | Elite: stitched from a dozen soldiers, cleaves whole ranks. | Huge hunched brute of mismatched limbs held by crude stitches and iron staples, with a meat-cleaver or anchor blade. Jade light shows through the seams. |
-| Stitched Horror | Planned | A mid-tier flesh bruiser between the ghoul and the hulk. | Man-sized patchwork body, extra arm sewn on, a sack over the head. Hooks and chains. |
-| Carrion Brute | Planned | Top flesh frontliner that eats corpses to heal. | Massive bloated beast-man with a crow-picked hide, crows perched on its back, a gaping belly-mouth. |
+| Name | Status | What it is |
+|---|---|---|
+| **Rotting Corpse** | In game | Slow and soft. Its touch festers (poison). |
+| **Ghoul** | In game | Fast and starving. Heals by biting. |
+| **Bile Ghoul** | In game | Bursts with caustic bile on every strike (splash). |
+| **Corpse Hulk** | In game | Elite: stitched from a dozen soldiers, cleaves whole ranks. |
+| Stitched Horror | Planned | A mid-tier flesh bruiser between the ghoul and the hulk. |
+| Carrion Brute | Planned | Top flesh frontliner that eats corpses to heal. |
 
 ### Spirit line: fast, evasive, magical (ignores armour)
 
-| Name | Status | What it is | How it looks |
-|---|---|---|---|
-| **Grave Wisp** | In game | A stray soul. Its fire ignores armour (ranged magic). | A small floating flame-skull of jade fire with a trailing wisp tail. Semi-transparent. |
-| **Wraith** | In game | A scything shade that swords pass through (evasion). | Hooded floating shade with no legs, a scythe of pale light and a tattered cloak dissolving into smoke. Hollow jade eyes. |
-| Lost Soul | Planned | The cheapest spirit: a weak, numerous harasser. | Faint translucent human outline, curled and weeping, barely visible. |
-| Banshee | Planned | A screaming spirit that frightens foes (fear and slow). | Gaunt floating woman with long white hair streaming upward, mouth stretched wide in a scream, ragged grave dress. |
-| Soul Reaper | Planned | A heavy spirit that harvests extra souls on kills. | Tall cowled reaper with a huge crescent scythe and chains of captured souls (small glowing orbs) around it. |
-| Shade Knight | Planned | An armoured spirit cavalier, the elite of the spirit line. | Ghostly knight on a ghostly horse, plate and lance made of dark smoke edged in jade light. |
+| Name | Status | What it is |
+|---|---|---|
+| **Grave Wisp** | In game | A stray soul. Its fire ignores armour (ranged magic). |
+| **Wraith** | In game | A scything shade that swords pass through (evasion). |
+| Weeping Shade | Planned | The cheapest spirit: a weak, numerous harasser. |
+| Dread Shade | Planned | A spirit that frightens foes (fear and slow). |
+| Soul Harvester | Planned | A heavy spirit that harvests extra souls on kills. |
+| Shade Knight | Planned | An armoured spirit cavalier, the elite of the spirit line. |
 
 ### Specialists: support and casters
 
-| Name | Status | What it is | How it looks |
-|---|---|---|---|
-| **Acolyte** | In game | Heals cracked bone and rotten flesh alike. | Young cultist in a plain dark robe and hood, holding a bone censer or tome, hands glowing jade. Mostly human, pale. |
-| **Grave Priest** | In game | Censer smoke makes the dead fight harder (aura, +legion damage). | Old skeletal priest in a high-collared black-and-jade vestment and a tall mitre with a skull. Swings a chained censer trailing green smoke. |
-| Bone Scribe | Planned | Records the fallen: bonus corpses and reanimation chance. | Hunched skeleton monk with a quill and a book made of bone, with scrolls hanging from its belt. |
-| Plague Alchemist | Planned | Throws plague flasks (poison clouds). Fits the planned plague lab. | Plague-doctor mask, a leather coat with bandoliers of bubbling green vials, a flask held ready. |
-| Hex Weaver | Planned | Curses: armour shred and weakness on foes. | Veiled witch-like figure with long fingers trailing purple-jade threads and a cat skull at the belt. |
-| Death Channeler | Planned | Boosts spells and charges the necromancer's power. | Floating robed figure with its arms in a channeling pose, a beam of soul light linking it to the necromancer. |
+| Name | Status | What it is |
+|---|---|---|
+| **Acolyte** | In game | Heals cracked bone and rotten flesh alike. |
+| **Grave Priest** | In game | Censer smoke makes the dead fight harder (aura, +legion damage). |
+| Bone Scribe | Planned | Records the fallen: bonus corpses and reanimation chance. |
+| Plague Alchemist | Planned | Throws plague flasks (poison clouds). Fits the planned plague lab. |
+| Hex Weaver | Planned | Curses: armour shred and weakness on foes. |
+| Death Channeler | Planned | Boosts spells and charges the necromancer's power. |
 
 ### Elite monstrosities: big impact, high capacity
 
-| Name | Status | What it is | How it looks |
-|---|---|---|---|
-| Abomination | Planned | A many-armed flesh giant (capacity 8). | Towering mass of fused bodies with several arms and faces, a chain-flail and a stitched maw. |
-| Grave Colossus | Planned | A walking tomb: a giant made of grave stones and earth. | Hulking humanoid of tombstones, coffin lids and packed earth, with roots and jade light in the cracks. |
-| Bone Ballista Beast | Planned | Living siege engine: long-range bolts. | Spider-like frame of ribs and spines carrying a bone ballista, crewed by two small skeletons. |
-| Crypt Behemoth | Planned | Late tank that shields the whole legion. | Massive armoured beast like a stone tortoise, with a mausoleum built on its back. |
-| Bone Dragon | Planned | The ultimate summon (capacity 20). | Skeletal dragon with tattered wing membranes, jade fire in the ribcage and breath. Too big for the lane, so it perches or hovers behind the line. |
-| Lich Marshal | Planned | Undead commander: buffs all units, casts on its own. | Crowned skeletal mage-general in black plate and a robe with a staff and phylactery. Jade crown-fire. |
+| Name | Status | What it is |
+|---|---|---|
+| The Amalgam | Planned | A many-armed flesh giant (capacity 8). |
+| Grave Colossus | Planned | A walking tomb: a giant made of grave stones and earth. |
+| Bone Ballista Beast | Planned | Living siege engine: long-range bolts. |
+| Crypt Behemoth | Planned | Late tank that shields the whole legion. |
+| Bone Dragon | Planned | The ultimate summon (capacity 20). |
+| Lich Marshal | Planned | Undead commander: buffs all units, casts on its own. |
 
 ### Swarm and utility summons (temporary, spawned by spells, relics or doctrines)
 
-| Name | Status | What it is | How it looks |
-|---|---|---|---|
-| Bats | Planned | Swarm that harasses ranged foes. | Small black bats with jade eyes, in flocks. |
-| Scarab swarm | Planned | Ground swarm that eats armour. | A carpet of black-green beetles. |
-| Crawling hands | Planned | Grab and slow foes from the ground. | Severed skeletal hands crawling out of the soil. |
-| Tomb imps | Planned | Small fast skirmishers. | Little grey gargoyle-like imps with bat ears and torn wings. |
-| Plague rats | Planned | Spread poison on death (fits the rot doctrine). | Mangy rats with green-glowing sores. |
-| Bone wall (spell) | In game | Barrier spell: columns of bone that block foes. | A row of jagged rib and femur spikes bursting from the ground. |
+| Name | Status | What it is |
+|---|---|---|
+| Bats | Planned | Swarm that harasses ranged foes. |
+| Scarab swarm | Planned | Ground swarm that eats armour. |
+| Crawling hands | Planned | Grab and slow foes from the ground. |
+| Tomb imps | Planned | Small fast skirmishers. |
+| Plague rats | Planned | Spread poison on death (fits the rot doctrine). |
+| Bone wall (spell) | In game | Barrier spell: columns of bone that block foes. |
 
 ### Captured champions (planned, concept "champion capture")
-Defeated elite humans can be raised as unique named undead allies. Each one is the living champion's sprite turned undead: grey skin, jade eyes, cracked and stained gear. Example: a raised **Sir Aldren** with frost-cracked armour.
+Defeated elite humans can be raised as unique named undead allies, each based on the living champion's sprite turned undead. Example: a raised **Sir Aldren**.
 
 ---
 
@@ -112,128 +148,149 @@ Defeated elite humans can be raised as unique named undead allies. Each one is t
 
 The living, in 8 regions from the frozen pass up to the capital (`docs/WORLD.md`). Each region has its regular enemies, a mid boss (wave 15) and a region boss (wave 30).
 
+**Art status:** every enemy and boss in regions 1–3 still uses the old code-drawn sprite (pose warps of one painting, see section 6). None has a pipeline design or animation yet, and regions 4–8 have no sprites at all.
+
+### Enemy traits (owner decision, 2026-11-30; chosen instead of elements)
+Enemies carry **traits** that come from the fiction, and unit variants (B/C) counter different traits. This replaces an elemental system.
+
+| Trait | Meaning | Countered by |
+|---|---|---|
+| Armored | heavy plate, shields, thick hide | crushing hits and armour shred (piercing and light blades do less) |
+| Swift | fast movers, chargers, beasts | reach and ranged units that hit before contact, and slows |
+| Warded | holy protection against necromantic magic | mundane bone-and-flesh weapons and ward-breaking curses (spirit and caster magic does less) |
+| Swarming | many weak foes at once | splash and cleave (single-target hits are wasted) |
+
+Rules (decided 2026-12-01):
+- **Every region can be beaten with any mix of variants.** The right counters make it noticeably easier and faster, never required.
+- At release an enemy has **at most one trait**; some have none (—). Bosses have one. Two-trait elites are kept for later content.
+- Each faction leans on one or two traits, so a region has a dominant answer but never only one: militia and peasants swarming; beasts, scouts and riders swift; soldiers, knights, dwarves and constructs armored; clergy, templars and holy orders warded; alchemists, plague hunters, archers and crews mostly none.
+- Region profile: Frostgrave mixed (teaches all four), Ashen Hamlet swarming and swift, Greywall armored, Blackfen mostly none with armored beasts, Sunspire warded, Iron March armored, Cathedral warded, Aurelgard armored with swift and warded elites.
+- Traits are shown on the enemy (icon) and in the bestiary, so the counter can be read.
+- Sizes of the effects come from the balance pass.
+
 ### Region 1: Frostgrave Pass (snow, frost blue). In game.
 
-| Name | What it is | How it looks |
+| Name | What it is | Traits |
 |---|---|---|
-| Militia Recruit | Pressed villager, weakest foe. | Peasant in a quilted jacket and fur cap with a pitchfork. Scared posture. |
-| Torchbearer | Burns flesh units. | Villager in a hooded cloak holding a burning torch high. Warm light on the face. |
-| Tracker Wolf | Fast beast bred to find graves. | Grey-white wolf with a leather collar and visible breath in the cold. |
-| Pass Warden | Crossbow from behind the line. | Watchman in a fur-lined gambeson and kettle helm with a heavy crossbow. |
-| Snow Ranger | White-cloaked archer of the high pass. | White hooded cloak, longbow, face scarf, light leathers. |
-| Holy Sister | Heals the living, burns the dead. | Nun in a white-and-grey habit with a gold sun pendant, holding a lantern or prayer book that glows amber. |
-| Frost Paladin | Heavy armoured holy knight. | Full plate with frost-blue enamel and a white tabard with a gold sun, a big shield and a mace. Rime on the armour. |
-| **Huntmaster Brann, of the High Pass** (mid boss) | Calls the wolf pack. | Big bearded hunter in wolf-pelt armour (a wolf head as hood) with a horn and a long spear. Wolves flank him. |
-| **Sir Aldren, the Last Guard** (region boss) | The pass's last knight. | Tall knight in old ornate plate dusted with snow and a torn blue cloak, holding a greatsword planted point-down. A grey beard shows under the raised visor. Tragic and dignified. |
+| Militia Recruit | Pressed villager, weakest foe. | Swarming |
+| Torchbearer | Burns flesh units. | Swarming |
+| Tracker Wolf | Fast beast bred to find graves. | Swift |
+| Pass Warden | Crossbow from behind the line. | — |
+| Snow Ranger | White-cloaked archer of the high pass. | Swift |
+| Holy Sister | Heals the living, burns the dead. | Warded |
+| Frost Paladin | Heavy armoured holy knight. | Armored |
+| **Huntmaster Brann, of the High Pass** (mid boss) | Calls the wolf pack. | Swift |
+| **Sir Aldren, the Last Guard** (region boss) | The pass's last knight. | Armored |
 
 ### Region 2: Ashen Hamlet (burning farms, ember orange). In game.
 
-| Name | What it is | How it looks |
+| Name | What it is | Traits |
 |---|---|---|
-| Torch Farmer | Angry villager. | Farmer in a smock and straw hat with a torch and a sickle. Soot-streaked. |
-| Village Guard | Stubborn militia. | Padded armour, open helm, mace and buckler. |
-| Archer Scout | Quick bowman. | Light hood, short bow, a quiver at the hip. Lean and agile. |
-| War Hound | Hungry beast. | Brown mastiff in a spiked collar and leather barding. |
-| Plague Hunter | Fire lance: burns corpses before you can raise them. | Leather coat, beaked plague mask with brass goggles and a fire lance (a spear with a flame nozzle). |
-| Priest Acolyte | Club and catechism. | Young priest in a brown cassock with a wooden club and a sun pendant. |
-| Shieldman | Kite shields turn arrows. | Soldier with a big painted kite shield, a nasal helm and a short spear. |
-| **Mother Mire, Queen of Carrion** (mid boss) | Bog witch who brews the plague that taints your corpses. | Hunched old crone in mud-and-moss rags with a cauldron ladle, crows on her shoulders and a necklace of bones and bottles. Sickly green light. |
-| **The Lantern Priest, Keeper of the Flame** (region boss) | His lantern purifies: stand far from it. | Tall priest in long white-and-gold robes, faceless under a deep cowl, holding up a huge ornate lantern blazing with holy amber light. |
+| Torch Farmer | Angry villager. | Swarming |
+| Village Guard | Stubborn militia. | — |
+| Archer Scout | Quick bowman. | Swift |
+| War Hound | Hungry beast. | Swift |
+| Plague Hunter | Fire lance: burns corpses before you can raise them. | — |
+| Priest Acolyte | Club and catechism. | Warded |
+| Shieldman | Kite shields turn arrows. | Armored |
+| **Mother Mire, Queen of Carrion** (mid boss) | Bog witch who brews the plague that taints your corpses. | Swarming |
+| **The Lantern Priest, Keeper of the Flame** (region boss) | His lantern purifies: stand far from it. | Warded |
 
 ### Region 3: Greywall Barricades (the kingdom's wall, crimson eclipse). In game.
 
-| Name | What it is | How it looks |
+| Name | What it is | Traits |
 |---|---|---|
-| Crossbowman | Greywall arbalest, reloads behind stakes. | Grey-and-crimson livery, brigandine, kettle helm, a big arbalest with a crank. |
-| Knight Initiate | Young armoured knight. | Half-plate, open bascinet, longsword and heater shield. Clean, new gear. |
-| Pavise Pikeman | A wall of wood and a long point. | Long pike behind a tall standing pavise shield painted with the Greywall tower. |
-| Heavy Footman | Greatsword, full plate, slow. | Full plate with a closed great helm and a two-handed greatsword over the shoulder. |
-| Templar Novice | Consecrated steel built to unmake the dead. | White surcoat with a red-gold sun cross over mail, a sword glowing faint amber. |
-| Banner Captain | Where the banner stands, the living fight harder (aura). | Officer in plumed armour carrying a tall crimson Greywall banner. |
-| Siege Sapper | Runs at your line with a lit keg. | Leather apron, goggles, a soot-black face, carrying a barrel of powder with a burning fuse. |
-| **The Sunlit Exorcist, of Greywall** (mid boss) | A beam of noon in the dark. | Ascetic priest in gold-white vestments with a sun-disc halo on a frame behind the head, a censer and a holy beam from a raised hand. |
-| **Iron Marshal Hadrik, Warden of Greywall** (region boss) | The wall answers to him. | Massive commander in black-iron full plate with crimson trim, a tower-crest helm and a war hammer. A red cape and an air of command. |
+| Greywall Arbalester | Greywall arbalest, reloads behind stakes. (Renamed from "Crossbowman", now the Bone Archer's B form; sprite key `xbow` unchanged.) | — |
+| Knight Initiate | Young armoured knight. | Armored |
+| Pavise Pikeman | A wall of wood and a long point. | Armored |
+| Heavy Footman | Greatsword, full plate, slow. | Armored |
+| Templar Novice | Consecrated steel built to unmake the dead. | Warded |
+| Banner Captain | Where the banner stands, the living fight harder (aura). | — |
+| Siege Sapper | Runs at your line with a lit keg. | Swift |
+| **The Sunlit Exorcist, of Greywall** (mid boss) | A beam of noon in the dark. | Warded |
+| **Iron Marshal Hadrik, Warden of Greywall** (region boss) | The wall answers to him. | Armored |
 
 ### Region 4: Blackfen Marsh (green fog, plague, beasts). Planned.
 
-| Name | What it is | How it looks |
+| Name | What it is | Traits |
 |---|---|---|
-| Bog Trapper | Lays nets that slow your units. | Mud-caked trapper in waders with a throwing net and hooks. |
-| Plague Doctor | Burns corpses, poisons nearby undead. | Classic long black coat, beaked mask, a censer of purifying smoke. |
-| Marsh Alchemist | Throws fire flasks (anti-flesh). | Apron covered in vials, gloves, an alchemist's bandolier. Green and orange flasks. |
-| Fen Lurker | Beast: a giant amphibian that swallows small undead. | Huge warty toad-like beast with a wide mouth, moss on its back. |
-| Leech Swarm | A crowd of small fast drainers. | Fat black leeches wriggling across the boards. |
-| Stilt Hunter | Ranged harpoon from long legs. | Marsh hunter on wooden stilts with a harpoon gun. |
-| Hospice Warden | Tough healer-guard of the plague hospice. | Heavy robes with a bronze breastplate, a hooked staff and a red cross. |
-| **The Drowned Abbess** (mid boss) | Keeper of the sunken shrine. Her rites stop corpses from rising. | Waterlogged nun with weeds in her veil, holding a stone reliquary that glows pale green-gold. Water drips off her. |
-| **Master Corvin, Plague Chancellor** (region boss) | Runs the plague hospice. His cures are poison to the dead. | Tall gaunt man in a long black-and-green coat, with a mechanical beaked mask venting smoke, a cane-sword and a cart of tanks. |
+| Bog Trapper | Lays nets that slow your units. | — |
+| Plague Doctor | Burns corpses, poisons nearby undead. | — |
+| Marsh Alchemist | Throws fire flasks (anti-flesh). | — |
+| Fen Lurker | Beast: a giant amphibian that swallows small undead. | Armored |
+| Leech Swarm | A crowd of small fast drainers. | Swarming |
+| Stilt Hunter | Ranged harpoon from long legs. | — |
+| Hospice Warden | Tough healer-guard of the plague hospice. | Armored |
+| **The Drowned Abbess** (mid boss) | Keeper of the sunken shrine. Her rites stop corpses from rising. | Warded |
+| **Master Corvin, Plague Chancellor** (region boss) | Runs the plague hospice. His cures are poison to the dead. | Warded |
 
 ### Region 5: Sunspire Watch (dawn cliffs, beacons, gold). Planned.
 
-| Name | What it is | How it looks |
+| Name | What it is | Traits |
 |---|---|---|
-| Beacon Keeper | Lights signal fires that call reinforcements. | Watchman with a long torch-pole and a horn, in a gold cloak. |
-| Dawn Templar | Holy knight. | Gleaming white plate with gold trim and a sunburst shield. Light seems to come off the armour. |
-| Purifier | Burns undead with holy fire. | Robed zealot with a censer-flamethrower and a face hidden by a gold mask. |
-| Sun Priestess | Heals and blesses the living. | Tall woman in gold-white robes with a sun-disc staff. |
-| Cliff Lancer | Fast charge. | Light cavalry on a white horse with a lance and pennant. |
-| Sunspire Archer | Holy arrows. | Archer in a gold tabard with arrows that glow like sunlight. |
-| Oathbound | Elite that cannot be slowed. | Knight with a chained book on his armour and a blindfold, carrying a greatsword. |
-| **High Beaconer Ysolde** (mid boss) | Commands the beacon chain. | Armoured woman carrying a huge flaming beacon brazier on a pole. |
-| **Seraphine, the High Spire** (region boss) | Living saint of the dawn. | Floating figure in radiant gold armour with six blade-like light wings and a spear of light. The brightest thing in the game. |
+| Beacon Keeper | Lights signal fires that call reinforcements. | — |
+| Dawn Templar | Holy knight. | Warded |
+| Purifier | Burns undead with holy fire. | Warded |
+| Sun Priestess | Heals and blesses the living. | Warded |
+| Cliff Lancer | Fast charge. | Swift |
+| Sunspire Archer | Holy arrows. | — |
+| Oathbound | Elite that cannot be slowed. | Armored |
+| **High Beaconer Ysolde** (mid boss) | Commands the beacon chain. | Warded |
+| **Seraphine, the High Spire** (region boss) | Living saint of the dawn. | Warded |
 
 ### Region 6: Iron March (war camps, forges, artillery). Planned.
 
-| Name | What it is | How it looks |
+| Name | What it is | Traits |
 |---|---|---|
-| Warband Brute | Heavy infantry with a two-handed axe. | Big man in scale armour and fur with a great axe and war paint. |
-| Shield Wall | Advances in a block. | Soldier with a huge rectangular iron shield and a short spear. |
-| Dwarven Breaker | Heavy armour, siege hammer, strong against bone. | Squat dwarf in thick riveted plate with a huge hammer and a braided beard. |
-| Dwarven Engineer | Builds small turrets. | Dwarf with goggles, a wrench and a backpack of gears. |
-| Cannon Crew | Artillery from behind the line. | Two gunners pushing a small bronze cannon. |
-| Forge Golem | Slow iron construct. | Iron-plated humanoid with a furnace glowing orange in its chest. |
-| Musketeer | Ranged volley, armour piercing. | Long coat, morion helm, matchlock musket with smoke. |
-| **Forgemaster Thrain** (mid boss) | Dwarven forge lord. | Huge dwarf in molten-glow plate with a forge hammer and an anvil on chains. |
-| **General Varka, the Iron March** (region boss) | Commands the siege park. | Armoured warlord on a war-mammoth or siege tower platform with a cannon arm and a banner of the iron fist. |
+| Warband Brute | Heavy infantry with a two-handed axe. | — |
+| Iron Phalanx | Advances in a block. (Renamed from "Shield Wall", which is now the Bone Guard's A form.) | Armored |
+| Dwarven Breaker | Heavy armour, siege hammer, strong against bone. | Armored |
+| Dwarven Engineer | Builds small turrets. | — |
+| Cannon Crew | Artillery from behind the line. | — |
+| Forge Golem | Slow iron construct. | Armored |
+| Musketeer | Ranged volley, armour piercing. | — |
+| **Forgemaster Thrain** (mid boss) | Dwarven forge lord. | Armored |
+| **General Varka, the Iron March** (region boss) | Commands the siege park. | Armored |
 
 ### Region 7: Cathedral of Dawn (stained glass, candles, inquisition). Planned.
 
-| Name | What it is | How it looks |
+| Name | What it is | Traits |
 |---|---|---|
-| Inquisitor | Silences spells (anti-necromancer). | Black-and-red robes, wide-brimmed hat, a crossbow and a book. |
-| Choir Acolyte | Hymn that weakens undead nearby. | White choir robes holding a candle, singing (music-note particles). |
-| Reliquary Bearer | Carries a holy relic that heals the living. | Two monks carrying a golden reliquary on poles. |
-| Flagellant | Fanatic who grows stronger when hurt. | Bare-chested hooded penitent with a flail and a bloody back. |
-| Censer Knight | Holy smoke damage around him. | Heavy knight swinging a giant chained censer. |
-| Stained-Glass Sentinel | Animated holy construct. | Statue-like knight made of leaded stained glass, light shining through it in colours. |
-| Exorcist Cardinal | Elite caster. | Red cardinal robes with a tall mitre and a staff topped with a sunburst. |
-| **The Grand Inquisitor** (mid boss) | Hunts necromancers by name. | Tall figure in black-and-crimson armour-robes, an iron mask, a burning brand and a chain of manacles. |
-| **The Rose Saint** (region boss) | The cathedral's living relic. | Serene figure in a gown of light seated before the rose window, rising and wielding a sword of coloured glass light. |
+| Inquisitor | Silences spells (anti-necromancer). | Warded |
+| Choir Acolyte | Hymn that weakens undead nearby. | Warded |
+| Reliquary Bearer | Carries a holy relic that heals the living. | Warded |
+| Flagellant | Fanatic who grows stronger when hurt. | Swarming |
+| Censer Knight | Holy smoke damage around him. | Armored |
+| Stained-Glass Sentinel | Animated holy construct. | Warded |
+| Exorcist Cardinal | Elite caster. | Warded |
+| **The Grand Inquisitor** (mid boss) | Hunts necromancers by name. | Warded |
+| **The Rose Saint** (region boss) | The cathedral's living relic. | Warded |
 
 ### Region 8: Aurelgard, the crown city (3 stages; royal blue and gold). Planned.
 
-| Name | What it is | How it looks |
+| Name | What it is | Traits |
 |---|---|---|
-| City Watchman | Common city defender. | Blue-and-gold livery, halberd, morion helm, a lantern on the belt. |
-| Royal Guard | Elite halberdier. | Polished plate with blue enamel, a tall plumed helm and a halberd. Identical in ranks. |
-| Royal Knight | Heavy cavalry. | Knight on an armoured horse in blue-and-gold barding with a lance. |
-| Court Mage | Arcane caster (anti-spirit). | Rich blue robes with gold stars, a crystal staff and a floating tome. |
-| Champion | Named elite adventurer in a squad (the champion invasions). | Unique heroes, each with distinct gear: a duelist with a rapier, a giant with a war maul, a monk with a staff. |
-| Siege Ballista Crew | City-wall artillery. | Crew with a large crossbow ballista on wheels. |
-| **Captain of the Gate** (stage 1 boss, outer walls) | Holds the outer walls. | Armoured giant in gate-guard plate with a portcullis-shaped shield. |
-| **Lady Marchesse, Spymistress** (stage 2 boss, lower city) | Fights from the shadows of the lower city. | Elegant cloaked noblewoman with twin daggers and a masked retinue. |
-| **King Aurel the Unbowed** (final boss, palace) | The king. The end of act I. | Old but mighty king in gold-and-blue royal plate with a tall crown and a sword of state. Ermine mantle. A second phase with the crown blazing. |
+| City Watchman | Common city defender. | Swarming |
+| Royal Guard | Elite halberdier. | Armored |
+| Royal Knight | Heavy cavalry. | Swift |
+| Court Mage | Arcane caster (anti-spirit). | Warded |
+| Champion | Named elite adventurer in a squad (the champion invasions). | one per hero (e.g. duelist Swift, giant Armored, monk Warded) |
+| Siege Ballista Crew | City-wall artillery. | — |
+| **Captain of the Gate** (stage 1 boss, outer walls) | Holds the outer walls. | Armored |
+| **Lady Marchesse, Spymistress** (stage 2 boss, lower city) | Fights from the shadows of the lower city. | Swift |
+| **King Aurel the Unbowed** (final boss, palace) | The king. The end of act I. | Armored |
 
 ---
 
 ## 4. Other entities
 
-| Name | Status | What it is | How it looks |
-|---|---|---|---|
-| Relief army (map marker) | Planned | The capital's reinforcements marching on the world map to retake regions. | A small column of tiny soldiers with a blue-and-gold banner and a countdown. Map-scale only, about 12 px. |
-| Elite adventurer squad | Planned | Concept §12 "elite adventurers": a rare invasion of 3–4 heroes with high stats. | A mixed party: a knight, a ranger, a cleric and a mage, each in a unique colour accent. |
-| Rival necromancer | Planned (late) | Concept §12: an enemy necromancer who uses undead and curses against you. | A mirror of the player in crimson and violet instead of jade, with an enemy skeleton entourage in red-eyed variants. |
-| The Crypt | In game (being redrawn) | Your base. Enemies attack it. It grows with the Crypt Heart level. | A gothic stone mausoleum with a jade-lit doorway, skull carvings and buttresses. It gains braziers, a banner, bone piles and a skull crown at higher levels. It should pop from the stage: built with the same pipeline, but not under the scene's shadows. |
+| Name | Status | What it is |
+|---|---|---|
+| Relief army (map marker) | Planned | The capital's reinforcements marching on the world map to retake regions. |
+| Elite adventurer squad | Planned | Concept §12 "elite adventurers": a rare invasion of 3–4 heroes with high stats. |
+| Rival necromancer | Planned (late) | Concept §12: an enemy necromancer who uses undead and curses against you. |
+| The Crypt | In game (pipeline render with shadow, glow and portal, 0.15.1) | Your base. Enemies attack it. It grows with the Crypt Heart level. Its level-up props (braziers, banner, bone piles, skull crown) are still the old sprites. |
+| Glimpse actors | Partial: Frostgrave's peek plays in game (0.16.1–0.16.2, visuals only); tap, zoom gate and Keepsakes not built | Tiny one-off scenes hidden in the battle backdrops. Each region draws one Glimpse from a pool; tapping it while zoomed in makes the actor drop a permanent **Keepsake**. First one, Frostgrave: a villager peeks out of a door, says "eep!" and drops a brass candle holder. Every region needs a pool of these actors, each with a short animation and a Keepsake item and icon. Pools and actors are not designed yet. |
 
 ---
 
@@ -247,11 +304,27 @@ The living, in 8 regions from the frozen pass up to the capital (`docs/WORLD.md`
 | Enemies, regions 4–8 | 0 | 34 + 11 bosses | 45 |
 | Others | crypt | 3 | 4 |
 
-The names and looks of planned enemies (regions 4–8) and bosses are proposals that follow the region table in `docs/WORLD.md`. Change any of them freely before art starts.
+Each of the 13 summons also has two variant forms (B and C), so 39 summon designs exist in the art pipeline (section 2).
+
+The names of planned enemies (regions 4–8) and bosses are proposals that follow the region table in `docs/WORLD.md`. Change any of them freely before art starts. Their looks will come from the art pipeline.
 
 ---
 
-## 6. Current assets (0.15.0)
+## 6. Current assets (0.17.0)
+
+### What the art pipeline has replaced so far (2026-12-01)
+| Asset | Pipeline state | In the game |
+|---|---|---|
+| The necromancer | designed and animated (idle, cast, hurt, death, spawn) | yes, 0.15.4 (`necromancer_anim`) |
+| The crypt (with shadow, glow and portal) | rendered | yes, 0.15.1 |
+| Frostgrave gate village (`bg_frost`, wide, moonlit) | rendered | yes, 0.15.1; v2 with live fire and lamp layers and particles in 0.16.1–0.16.2 |
+| Frostgrave gorge bridge (`bg_frost_1`) | rendered (`art-pipeline-3d/stages/`) | no, the game still has the older version |
+| The other 7 alpha backdrops (`frost_2`, `ash`, `ash_1`, `ash_2`, `eclipse`, `eclipse_1`, `eclipse_2`) | not rendered yet (30 stage concepts exist) | old built stages |
+| 13 summons × 3 forms | designed and animated (`unit-anim/`) | yes, 0.16.0 (A live, B/C dev preview) |
+| Enemies and bosses, regions 1–3 | nothing yet | old sprites |
+| Crypt props, icons, swarms, spell VFX | nothing yet | old sprites |
+
+The tables below describe the old code-drawn atlas, which is still what the game uses for everything not listed as "yes" above (the summon rows are kept for reference; the pipeline forms replaced them in 0.16.0).
 
 Everything in the game is drawn by code: Python scripts in `art/` paint the sprites at their final pixel size, and `python3 art/game_assets.py game/public/assets` rebuilds the lot. There are no hand-drawn source files. The pipeline thread's new renders can replace these entries one by one: keep the sprite key, the size and the frame layout, and the game picks them up.
 
