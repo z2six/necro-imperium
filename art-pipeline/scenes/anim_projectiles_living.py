@@ -5,6 +5,8 @@ cx/foot) on the hit frame.
   warden_bolt   the Pass warden's crossbow bolt: short and heavy, a steel point, grey vanes
   ranger_arrow  the Snow ranger's arrow: a long ash shaft, white goose fletching, a narrow steel head
   holy_light    the Holy sister's bolt: a ball of holy light with a white heart, its light streaming back, sparkles
+  scout_arrow   the Ashen Hamlet's Archer scout's arrow: a shorter shaft, ochre fletching, a steel head
+  lantern_flame the Lantern Priest's purifying flame: a bigger ball of holy light, a long streaming tail, sparkles
 
 Each has two rows: fly (4 frames, 12 fps, loop) and impact (6 frames, 14 fps, once). Frames are 32x24 and are stored
 facing left: the pivot (the projectile's point, and the centre of the impact) is at (7, 12).
@@ -20,9 +22,9 @@ from scenes.anim_projectiles import flame_tail
 PW, PH = 32, 24
 PX, PY = 24, 12                              # drawn facing right ...
 PIVOT = (PW - 1 - PX, PY)                    # ... stored facing left
-NAMES = ('warden_bolt', 'ranger_arrow', 'holy_light')
-SPEED = dict(warden_bolt=300.0, ranger_arrow=260.0, holy_light=220.0)
-ARC = dict(warden_bolt=0.3, ranger_arrow=1.0, holy_light=0.0)
+NAMES = ('warden_bolt', 'ranger_arrow', 'holy_light', 'scout_arrow', 'lantern_flame')
+SPEED = dict(warden_bolt=300.0, ranger_arrow=260.0, holy_light=220.0, scout_arrow=270.0, lantern_flame=200.0)
+ARC = dict(warden_bolt=0.3, ranger_arrow=1.0, holy_light=0.0, scout_arrow=0.9, lantern_flame=0.0)
 
 
 def new():
@@ -66,11 +68,35 @@ def holy_light(k):
     return flip(S.render(**STYLE))
 
 
+
+def scout_arrow(k):
+    S = new(); x, y = PX, PY
+    S.stroke([(x - 17, y), (x - 3, y)], 0.9, 'wood', 4, **FL)
+    for dy in (-1, 1):                                                   # ochre fletching, flickering a little in flight
+        S.stroke([(x - 17, y + dy * 0.6), (x - 14.5, y + dy * (0.6 + 0.4 * ((k + (dy > 0)) % 2))), (x - 13, y + dy * 0.2)], [1.0, 0.8, 0.4], 'ochre', 4 if dy < 0 else 3, **FL)
+    S.pix([(x - 17.5, y)], 'wood', 2)                                    # the nock
+    S.poly([(x + 0.5, y), (x - 3, y - 1.3), (x - 2.4, y), (x - 3, y + 1.3)], 'steel', 3, **MT); S.pix([(x, y)], 'steel', 5)
+    return flip(S.render(**STYLE))
+
+
+def lantern_flame(k):
+    S = new(); x, y = PX - 2, PY
+    flame_tail(S, (x - 1.5, y), 14 + (k % 2) * 2, 3.4, k, 61, ramp='glow_holy')
+    S.ellipse((x, y), 3.5, 3.2, 'glow_holy', 4, shade='grad', gdir=(-0.6, -1), grange=(3, 5), jag=0.1, seed=62 + k, line=False)
+    S.ellipse((x + 0.4, y - 0.4), 1.6, 1.4, 'glow_holy', 5, shade='flat', jag=0.0, line=False)
+    for j in range(6):                                                   # sparkles turning about it
+        a = k * math.pi / 10 + j * math.pi / 3; r = 5.6 if j % 2 else 4.6
+        S.pix([(x + math.cos(a) * r, y + math.sin(a) * r)], 'glow_holy', 4 if j % 2 else 3)
+    rng = np.random.default_rng(63 + k)
+    for _ in range(4): S.pix([(x - rng.uniform(9, 20), y + rng.uniform(-3.5, 3.5))], 'glow_holy', int(rng.choice((2, 3))))
+    return flip(S.render(**STYLE))
+
+
 def impact(kind):
     """where it strikes the dead. Bolt and arrow: no white flash (review 20261201-1706), only splinters and bone chips
     flying and falling and a puff of bone dust. Holy light (approved as it is): a flash, a ring, its motes rising"""
-    out = []; x, y = PX, PY; holy = kind == 'holy_light'; fl = 'glow_holy' if holy else 'white'
-    rng = np.random.default_rng({'warden_bolt': 5, 'ranger_arrow': 3, 'holy_light': 7}[kind])
+    out = []; x, y = PX, PY; holy = kind in ('holy_light', 'lantern_flame'); fl = 'glow_holy' if holy else 'white'
+    rng = np.random.default_rng({'warden_bolt': 5, 'ranger_arrow': 3, 'holy_light': 7, 'scout_arrow': 4, 'lantern_flame': 8}[kind])
     bits = [(rng.uniform(-2.9, -0.5) if rng.random() < 0.75 else rng.uniform(-0.5, 0.6), rng.uniform(2.5, 5.0)) for _ in range(8 if holy else 7)]
     for f in range(6):
         S = new()
@@ -99,7 +125,7 @@ def impact(kind):
     return out
 
 
-FLY = dict(warden_bolt=warden_bolt, ranger_arrow=ranger_arrow, holy_light=holy_light)
+FLY = dict(warden_bolt=warden_bolt, ranger_arrow=ranger_arrow, holy_light=holy_light, scout_arrow=scout_arrow, lantern_flame=lantern_flame)
 
 
 def frames(kind):

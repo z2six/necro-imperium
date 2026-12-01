@@ -24,6 +24,47 @@ LPAL.update(
 )
 
 
+# ------------------------------------------------------------ the scout's short bow (option A), animated
+SCOUT_GRIP, SCOUT_DRAW = (33.0, 17.0), (15.5, 18.0)
+SCOUT_TIPS = ((SCOUT_GRIP[0] + 6.0, SCOUT_GRIP[1] - 9.6), (SCOUT_GRIP[0] - 2.6, SCOUT_GRIP[1] + 9.4))
+
+
+def scout_string(k):
+    """the string's nocking point: k 0 at rest (just behind the stave), 1 drawn to the near hand (the still)"""
+    (tx, ty), (bx, by) = SCOUT_TIPS; rest = ((tx + bx) / 2 - 1.4, (ty + by) / 2)
+    return (rest[0] + (SCOUT_DRAW[0] - rest[0]) * k, rest[1] + (SCOUT_DRAW[1] - rest[1]) * k)
+
+
+def px_line(S, pts, r, tone):
+    """a clean 1-px line (Bresenham between the corner pixels): never broken, never doubled at a step (bowstrings)"""
+    k = S.k; P = [(int(math.floor(x * k)), int(math.floor(y * k))) for x, y in S._w(pts)]; out = []
+    for (x0, y0), (x1, y1) in zip(P, P[1:]):
+        dx, dy = abs(x1 - x0), -abs(y1 - y0); sx, sy = (1 if x1 > x0 else -1), (1 if y1 > y0 else -1); e = dx + dy
+        while True:
+            out.append(((x0 + 0.5) / k, (y0 + 0.5) / k))
+            if (x0, y0) == (x1, y1): break
+            e2 = 2 * e
+            if e2 >= dy: e += dy; x0 += sx
+            if e2 <= dx: e += dx; y0 += sy
+    wp, S.warp = S.warp, None; S.pix(out, r, tone); S.warp = wp
+
+
+def bow_px(S, grip, top, bot, sp, r='wood', tone=3):
+    """a short bow (the stave as scenes/undead.py bow) with its string as an unbroken 1-px line"""
+    gx, gy = grip
+    S.stroke([top, (gx + 1.5, (top[1] + gy) / 2), (gx + 2, gy), (gx + 1.5, (bot[1] + gy) / 2), bot], [0.8, 1.4, 1.8, 1.4, 0.8], r, tone, **dict(CL, jag=0.05))
+    px_line(S, [top, sp, bot], 'bone', 4)
+
+
+def bow_arrow(S, nock, point):
+    """an arrow from its nock to its point: an ash shaft, ochre fletching, a steel head"""
+    dx, dy = point[0] - nock[0], point[1] - nock[1]; L = math.hypot(dx, dy); ux, uy = dx / L, dy / L
+    S.stroke([nock, point], 0.6, 'wood', 4, **FL)
+    S.pix([(nock[0] + ux * 0.8, nock[1] + uy * 0.8 - 0.8), (nock[0] + ux * 1.8, nock[1] + uy * 1.8 - 0.8)], 'ochre', 4)
+    S.pix([(point[0] + ux * 0.6, point[1] + uy * 0.6)], 'steel', 5)
+
+
+
 # ------------------------------------------------------------ the hamlet's gear
 def straw_hat(S, c, r='straw', tone=3, seed=0, brim=6.6):
     """a farmer's wide straw hat, the brim a little ragged"""
@@ -194,7 +235,11 @@ def cresset_pike(S, hand, ang, L=26.0, back=5.0, seed=0, flame_h=9.0):
         S.stroke([(c[0] + nx * k * 2.4 - dx * 3, c[1] + ny * k * 2.4 - dy * 3), (c[0] + nx * k * 2.8 + dx * 2.6, c[1] + ny * k * 2.8 + dy * 2.6)], 0.6, 'metal', 2, **FL)
     S.ellipse(c, 2.2, 2.2, 'glow_fire', 3, **GLOW((0, -1), (2, 4)))                                        # the coals
     S.pix([(c[0] + 0.6, c[1] - 0.4)], 'glow_fire', 5)
-    fire_still(S, (c[0], c[1] - 1.4), 2.4, flame_h, seed=seed)
+    base = (c[0], c[1] - 1.4)
+    if not UD.live_fire(S, base, 2.4 * 1.1, flame_h, seed=seed, ramp='glow_fire'):                         # animated: a live flame,
+        if UD.CTX is not None and S.warp is not None:                                                       # rising straight up
+            wp = S.warp; bx, by = wp(*base); S.warp = None; fire_still(S, (bx, by), 2.4, flame_h, seed=seed); S.warp = wp
+        else: fire_still(S, base, 2.4, flame_h, seed=seed)
 
 
 def lantern(S, top, r='brass', tone=3, size=1.0, light=1.0, seed=0, chain=0.0):
@@ -374,13 +419,18 @@ def scout_a():
         cloak(S, (J['chest'][0] - 2.5, J['chest'][1] - 2), (J['chest'][0] + 3, J['chest'][1] - 2.4), (J['pelvis'][0] - 12, J['pelvis'][1] + 1),
               (J['pelvis'][0] - 2, J['pelvis'][1] + 3), 'russet', 2, seed=141, fly=4.0, ragged_hem=True)
     def far_arm(S):
-        gx, gy = J['ha_f']; t = (gx + 6.0, gy - 9.6); b = (gx - 2.6, gy + 9.4)                     # canted forward at the top
-        bow(S, J['ha_f'], t, b, string_pull=J['ha_n'], r='wood', tone=3)
+        UD.carry(S, 'hand_f'); gx, gy = J['ha_f']; t, b = SCOUT_TIPS                                     # canted forward at the top
+        sp = scout_string(UD.opt('pull', 1.0))                                                              # 1: drawn to the near hand, as in the still
+        if UD.opt('arrow', False): bow_arrow(S, sp, (gx + 3.0, gy - 0.2))
+        bow_px(S, J['ha_f'], t, b, sp, r='wood', tone=3)
+    def near_arm(S):                                                                                          # animated only: a new arrow from the quiver
+        if UD.opt('hand_arrow', False):
+            UD.carry(S, 'hand_n'); x, y = J['ha_n']; bow_arrow(S, (x - 3.0, y + 2.2), (x + 9.0, y - 4.0))
     def torso(S):
         tunic(S, J, 'leather', 3, hem=4.5, belt='wool', seed=142, flare=0.4)
         quiver(S, (J['pelvis'][0] - 4.5, J['pelvis'][1] - 1), (J['pelvis'][0] - 7.5, J['pelvis'][1] + 6), 'leather', n=3, fletch='ochre')
     def head(c): face(S, c, 'skin', 3, seed=143); feather_cap(S, c, 'russet', 3, plume='ochre', seed=144)
-    human(S, J, dict(back=back, far_arm=far_arm, torso=torso), head=head, legs='wool_grey', boots='leather', arms='leather')
+    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_arm=near_arm), head=head, legs='wool_grey', boots='leather', arms='leather')
     return S
 
 
@@ -605,7 +655,7 @@ def lantern_b():
     def head(c): face(S, c, 'skin_pale', 3, beard='hair_grey', beard_tone=5, age=0.9, seed=253); hood_up(S, c, 'white', 4, seed=254)
     def near_arm(S):
         UD.carry(S, 'hand_n'); hx, hy = J['ha_n']
-        lantern(S, (hx + 0.4, hy - 0.4), 'brass', 3, size=1.25, light=1.3, seed=255)
+        lantern(S, (hx + 0.4, hy - 0.4), 'brass', 3, size=1.25, light=1.3 * UD.opt('lit', 1.0), seed=255)          # lit: animated only (dies with him)
     human(S, J, dict(back=back, torso=torso, near_arm=near_arm), head=head, legs='white', boots='leather', arms='white', skin='skin_pale')
     return S
 

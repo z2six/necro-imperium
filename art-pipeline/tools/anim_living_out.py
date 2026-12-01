@@ -8,7 +8,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import scenes.anim_living as AL
-from scenes.anim_living_cfg import UNITS
+from scenes.anim_living_cfg import UNITS as FROST_UNITS
+from scenes import anim_living_cfg_ash as ASH
 from scenes import anim_projectiles_living as PJ
 from tools.unit_sheet import depth_scale, FONT, FONTB
 
@@ -34,9 +35,22 @@ NOTES = dict(
     huntmaster_a=dict(idle='running in low, the boar spear levelled, the wolf hide stirring', attack='coils back and drives the spear in with a long step',
                       death='drops the spear and falls on his face, the hide draped over him'))
 
+UNITS = dict(FROST_UNITS, **ASH.UNITS)                 # Frostgrave's and the Ashen Hamlet's living
+SPRITE.update(ASH.SPRITE); NAME.update(ASH.NAME); NOTES.update(ASH.NOTES)
+
 
 def preview(img, k, bg=BG):
     c = Image.new('RGBA', img.size, bg + (255,)); c.alpha_composite(img); return c.resize((img.width * k, img.height * k), Image.NEAREST)
+
+
+def drop_strays(img, em):
+    """no stray single pixels (review 20261201-1706): a pixel with no neighbour at all that is not light (a spark or
+    a mote is light, on the emissive sheet) is cleared, such as the thin tip of a blade breaking off for a frame"""
+    a = np.array(img); al = a[..., 3] > 0; lit = np.array(em.convert('RGB')).sum(-1) > 0
+    p = np.pad(al, 1); n = sum(np.roll(np.roll(p, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy, dx) != (0, 0))[1:-1, 1:-1]
+    bad = al & (n == 0) & ~lit
+    if not bad.any(): return img
+    a[bad] = 0; return Image.fromarray(a)
 
 
 def crop_box(R):
@@ -56,7 +70,7 @@ def col(u, x, W, box):
 def export_unit(key, out):
     with AL.living_light(): u = UNITS[key]()
     R = AL.run(u); W = R['idle'][0][0].width; box = crop_box(R)
-    R = {k: [(img.crop(box), em.crop(box)) for img, em in v] for k, v in R.items()}
+    R = {k: [(drop_strays(img.crop(box), em.crop(box)), em.crop(box)) for img, em in v] for k, v in R.items()}
     w, h = R['idle'][0][0].size; slug = SPRITE[key]
     cx = col(u, (u.J0['an_n'][0] + u.J0['an_f'][0]) / 2, W, box); foot = int(round((u.G + u.oy) * u.k)) + 1 - box[1]
     ST = [s for s in STATES if s[0] in R]; ncol = max(len(v) for v in R.values())
@@ -213,7 +227,7 @@ def main(out, keys=None):
     units = [export_unit(k, f'{out}/{SPRITE[k]}') for k in UNITS if not keys or k in keys]
     for kind in PJ.NAMES: PJ.save(f'{out}/projectiles', kind)
     family_gif(units, out)
-    stage_gif(units, out, PJ.load_all())
+    if all(u['key'] in FROST_UNITS for u in units): stage_gif(units, out, PJ.load_all())   # the Frostgrave scene
 
 
 if __name__ == '__main__':
