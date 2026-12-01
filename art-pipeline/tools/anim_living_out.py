@@ -85,7 +85,7 @@ def export_unit(key, out):
     f = ImageFont.truetype(FONTB, 16); fs = ImageFont.truetype(FONT, 13); K = 3; N = NOTES[key]; c = u.cfg
     speed = 2 * c.get('stride', 10.0) * FPS['walk'] / len(R['walk'])
     text = dict(idle=f"{len(R['idle'])} frames, {FPS['idle']} fps, loop; {N['idle']}",
-                walk=f"{len(R['walk'])} frames, {FPS['walk']} fps, loop; {speed:g} px/s on the ground; snow at each footfall",
+                walk=f"{len(R['walk'])} frames, {FPS['walk']} fps, loop; {speed:g} px/s on the ground",
                 attack=f"{len(R['attack'])} frames, {FPS['attack']} fps; hit on frame index {c['hit']}" + ('; the projectile leaves on the hit frame' if c.get('ranged') else '') + f"; {N['attack']}",
                 death=f"{len(R['death'])} frames, {FPS['death']} fps; hold the last; {N['death']}",
                 heal=f"{len(R.get('heal', []))} frames, {FPS['heal']} fps; the cast on an ally; {N.get('heal', '')}")

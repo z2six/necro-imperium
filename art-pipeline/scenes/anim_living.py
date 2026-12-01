@@ -1,10 +1,11 @@
 """Animation for the living (Frostgrave's enemies), on the undead's rig (scenes/anim_units.py): the same two-bone IK,
 the same carriers (gear rides the hand that holds it, clothes ride the body, the head's things ride the head) and
 the same rules from the reference GIFs (constant small motion in the idle, anticipation before each action, a smear
-on the swing, a flash on the hit, particles that linger).
+on the swing).
 
-What differs from the legion: no soul fire (no eye glow, eye trail or soul wisps), snow kicked up instead of grave
-dust, steel or fire sparks on a hit; the living die by falling (knees buckle, they pitch forward and lie still) and
+What differs from the legion: no soul fire (no eye glow, eye trail or soul wisps). No white effects at all: no snow
+puffs at the feet or where a body lands, no white flash or sparks on a steel hit, no speed lines on a thrust (review
+20261201-1706); only fire and holy light flash and spark. The living die by falling (knees buckle, they pitch forward and lie still) and
 never spawn (they march in from the right). Designs are drawn facing right, as in the stills, and every frame is
 flipped at the end, so the living face left as the game wants.
 
@@ -37,7 +38,19 @@ class LCtx(Ctx):
 
     def live(self, name, kw, P, A):
         """a cloak on the back (P drape: 0-1) turns only that part of the body's lean as they fall: it drapes over the
-        back instead of standing up off it like a fin"""
+        back instead of standing up off it like a fin. A skirt (a tabard hanging in front of both thighs) rides the body,
+        and below the belt it is pushed forward by the near thigh as it swings past (cfg skirt_hem: its length below the
+        pelvis; skirt_push: how much of the thigh's way it follows)"""
+        if name == 'skirt':
+            Tb = super().live('body', kw, P, A); J0 = self.u.J0; py = J0['pelvis'][1]
+            hem = self.u.cfg.get('skirt_hem', 9.0); yh = 0.8 * hem
+            def thigh_x(J):                                  # the near thigh's x at the hem's height, from the pelvis
+                h, k = J['hip_n'], J['kn_n']; v = (J['pelvis'][1] + yh - h[1]) / ((k[1] - h[1]) or 1.0)
+                return h[0] + (k[0] - h[0]) * v - J['pelvis'][0]
+            push = max(0.0, thigh_x(A) - thigh_x(J0)) * self.u.cfg.get('skirt_push', 0.6)
+            def f(x, y):
+                p = Tb(x, y); return (p[0] + push * min(1.0, max(0.0, (y - py) / hem)), p[1])
+            return f
         T = super().live(name, kw, P, A)
         d = P.get('drape')
         if d is None or name != 'chest' or self.layer != 'back': return T
@@ -72,7 +85,8 @@ class LUnit(Unit):
     shoulder): an arm drawing a bowstring has its upper arm pointing away from us, shorter than drawn in the still.
     cfg k: a boss drawn k times bigger (its still's k): the design sits on the frame in whole pixels"""
     def __init__(self, key, fn, a0, follow=None, layer_carrier=None, **cfg):
-        super().__init__(key, fn, a0, follow, layer_carrier, **cfg)
+        lc = dict(far_leg='leg_f', near_leg='leg_n', skirt='skirt'); lc.update(layer_carrier or {})     # leg armour is part of the leg: it rides the bones
+        super().__init__(key, fn, a0, follow, lc, **cfg)
         self.k = k = cfg.get('k', 1.0)
         if k != 1.0:
             foot_y = self.J0['an_n'][1] + 1.5; mx = (self.J0['an_n'][0] + self.J0['an_f'][0]) / 2
@@ -106,11 +120,6 @@ class living_light:
 def flip(layer):
     img, em = layer
     return img.transpose(Image.FLIP_LEFT_RIGHT), em.transpose(Image.FLIP_LEFT_RIGHT)
-
-
-def snow(S, x, G, k=1.0, tone=2):
-    """snow kicked up where a foot lands"""
-    S.pix([(x - 3 * k, G - 0.5), (x + 3 * k, G - 0.5), (x - 4 * k, G - 1.5), (x + 4 * k, G - 2)], 'snow', tone)
 
 
 def star(S, p, r=5, ramp='white', core='white'):
@@ -155,14 +164,16 @@ def idle(u, n=8):
 
 def walk(u, n=8):
     """the march on the dead: feet on a contact-pass cycle, the pelvis lowest at each contact, leaning in, the head
-    and arms lagging, cloth streaming back, snow kicked up at each footfall"""
+    and arms lagging, cloth streaming back"""
     out = []; c = u.cfg; a0n, a0f = u.a0.get('n', 0.0), u.a0.get('f', 0.0)
     px = u.J0['pelvis'][0] + c.get('walk_dx', 0); sep = c.get('walk_sep', 0.5); cn = px - sep; cf = px + sep    # both feet track under the hips: equal contacts
     stride = c.get('stride', 10.0); sw_n, sw_f = c.get('arm_swing', (0.6, 1.2))
     for i in range(n):
         t = i / n; tl = (i - 1) / n
         bob = c.get('bob', 1.2); lift_n, lift_f = c.get('foot_lift', (3.0, 3.0))
-        dy = bob * (0.5 + 0.5 * math.cos(4 * math.pi * t)); dyl = bob * (0.5 + 0.5 * math.cos(4 * math.pi * tl))
+        rise = c.get('walk_rise', 0.0)                                       # the pelvis carried higher than in a wide stance:
+        dy = bob * (0.5 + 0.5 * math.cos(4 * math.pi * t)) - rise           # the leg it stands on is straight, not crouched
+        dyl = bob * (0.5 + 0.5 * math.cos(4 * math.pi * tl)) - rise
         P = dict(root=(0.4 * s(2 * t), dy), lean=c.get('walk_lean', 0.06) + c.get('walk_lean_wob', 0.0) * s(2 * t - 0.1),
                  head=(0, (dyl - dy) * 0.8), sway=-0.8 + 0.5 * s(2 * t),
                  wave=2 * math.pi * t * 2, flap=0.8, lift=0.22 + 0.06 * s(2 * t), dangle=-0.25 + 0.15 * s(2 * t), swing=-0.2 + 0.2 * s(2 * t),
@@ -175,9 +186,6 @@ def walk(u, n=8):
         P.update(c.get('walk_extra', {})); P['ft'] = 2 * t; P['flame_lean'] = c.get('walk_flame_lean', -0.3)
         P, A = u.solve(P)
         B = u.layer(); F = u.layer()
-        for ph, cx in ((t, cn), ((t + 0.5) % 1, cf)):                       # snow where a foot has just landed
-            if 0.0 <= ph < 0.13:
-                x = cx + stride / 2 - stride * ph / 0.5; snow(F, x, u.G, 0.9, 2)
         S, ctx = u.draw(P, A, tick=i)
         AU.drift_motes(F, u, t, k=0.6)
         out.append(render(u, [B.render(**STYLE), S.render(**STYLE), F.render(**STYLE)]))
@@ -227,8 +235,8 @@ def reach(u, key='attack'):
 
 
 def attack(u):
-    """anticipation, the swing as a smear (or speed lines on a thrust), the hit flash at the striking point,
-    follow-through, lingering sparks, back on guard. Ranged attackers aim, loose (the projectile is its own sprite)
+    """anticipation, the swing as a smear, follow-through, back on guard. A flash and lingering sparks at the striking
+    point only for fire and holy light: no white particles on a steel hit and no speed lines on a thrust. Ranged attackers aim, loose (the projectile is its own sprite)
     and reload."""
     c = u.cfg; PS = poses(u); out = []; HIT = c['hit']; fr = c.get('flash_ramp', 'white'); sm = c.get('smear_ramp', 'white')
     for i, ((P, A), f) in enumerate(zip(PS, c['attack'])):
@@ -240,15 +248,12 @@ def attack(u):
                 if f['smear'] == 'arc':
                     R = dist(sh, tip) + 0.5; L_ = c.get('smear_w', 8); a1 = a2 - wrap(a2 - a1) * f.get('smear_k', 1.0)
                     crescent(F if f.get('smear_front', False) else M, sh, R - L_, R, a1, a2, lead=f.get('lead', 1.0), ramp=sm, core=sm)
-                elif f['smear'] == 'thrust':
-                    AU.streaks(F if f.get('smear_front', False) else M, tp, tip, n=3, w=4, seed=i, ramp=sm)
             if f.get('fade'):
                 Pp, Ap = PS[i - 1]; tp = u.tip(Pp, Ap); a1, a2 = tip_angle(sh, tp), tip_angle(sh, tip)
                 T_ = u.layer(); R = dist(sh, tip) + 0.5; L_ = c.get('smear_w', 8)
-                if f['fade'] == 'arc': crescent(T_, sh, R - L_, R, a2 - wrap(a2 - a1) * 1.3, a2, lead=0.7, ramp=sm, core=sm)
-                else: AU.streaks(T_, tp, tip, n=3, w=3, seed=i, ramp=sm)
-            if i == HIT and c.get('flash', True): star(F, add(tip, c.get('flash_off', (0, 0))), r=c.get('flash_r', 5), ramp=fr)
-            if HIT < i <= HIT + 3 and c.get('flash', True):
+                crescent(T_, sh, R - L_, R, a2 - wrap(a2 - a1) * 1.3, a2, lead=0.7, ramp=sm, core=sm)
+            if i == HIT and c.get('flash', fr != 'white'): star(F, add(tip, c.get('flash_off', (0, 0))), r=c.get('flash_r', 5), ramp=fr)
+            if HIT < i <= HIT + 3 and c.get('flash', fr != 'white'):
                 Ph, Ah = PS[HIT]; hp = add(u.tip(Ph, Ah), c.get('flash_off', (0, 0)))
                 sparks(F, hp, i - HIT - 1, (6, 4, 2)[i - HIT - 1], 40 + i, ramp=fr, spread=c.get('spark_spread', (-1.2, 1.0)))
         if 'fx' in f: f['fx'](u, P, A, B, F, i)
@@ -264,17 +269,12 @@ def attack(u):
 
 def death(u):
     """struck: the head snaps back; the knees buckle, they drop and pitch forward onto their face, bounce once and lie
-    still (hold the last frame). Snow puffs up along the body where it lands."""
+    still (hold the last frame)."""
     out = []; c = u.cfg; G = u.G - 0.5; Gf = (u.G + u.oy) * u.k
     for i, f in enumerate(c.get('fall', FALL)):
         P, A = fall_pose(u, f, i); B = u.layer(); F = u.layer(); P['ft'] = i / 8
         if 'drape' in c: P['drape'] = c['drape']
         S, ctx = u.draw(P, A, opts=dict(c.get('death_opts', {}), **(dict(fire=False) if i >= 3 else {})), tick=20 + i)
-        if f.get('impact'):
-            for x in (A['pelvis'][0] - 6, A['chest'][0], A['head'][0] + 3): snow(F, x, G + 0.5, k=1.3, tone=3)
-        if (i == 5 and 'fall' not in c) or f.get('settle'):                  # the dust of the bounce settling
-            for x in (A['pelvis'][0] - 8, A['head'][0] + 6): snow(F, x, G + 0.5, k=1.8, tone=2)
-        if f.get('kneel'): snow(F, A['kn_n'][0], G + 0.5, k=1.2, tone=3)        # a knee hitting the snow
         if 'death_fx' in c: c['death_fx'](u, P, A, B, F, i)
         body = clip_below(S.render(**STYLE), Gf)
         out.append(render(u, [B.render(**STYLE), body, F.render(**STYLE)]))

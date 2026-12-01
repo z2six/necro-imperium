@@ -10,7 +10,7 @@ import math
 import numpy as np
 from scenes import living_designs as D
 from scenes.living import lever_at
-from scenes.anim_units import Ctx, add, sub, rot, dist, FALL, streaks
+from scenes.anim_units import Ctx, add, sub, rot, dist, FALL
 from scenes.anim_living import LUnit as Unit, poses, emit_at, star, sparks
 
 PI = math.pi
@@ -34,18 +34,6 @@ def let_go(lie, at=2, fire=None, **more):
     return out
 
 
-def loose_fx(carrier, point, ramp='white'):
-    """the loose: a snap where the bolt or arrow leaves and speed lines ahead of it (on the hit frame and the next);
-    point: the projectile's point (design coordinates) on the frame before"""
-    def fx(u, P, A, B, F, i):
-        H = u.cfg['hit']
-        if i not in (H, H + 1): return
-        Pp, Ap = poses(u)[H - 1]; p = Ctx(u).live(carrier, {}, Pp, Ap)(*point)
-        if i == H: star(F, p, r=3, ramp=ramp); streaks(F, add(p, (2, 0)), add(p, (14, -0.5)), n=3, w=3, seed=7, ramp=ramp)
-        else: streaks(F, add(p, (9, -0.5)), add(p, (20, -1)), n=2, w=3, seed=8, ramp=ramp)
-    return fx
-
-
 def ring(S, c, r, tone, n=14, ramp='glow_holy', sq=0.9, skip=1):
     pts = [(c[0] + math.cos(t) * r, c[1] + math.sin(t) * r * sq) for t in np.linspace(0, 2 * PI, n + 1)[:-1]]
     S.pix(pts[::skip], ramp, tone)
@@ -65,14 +53,14 @@ def recruit_a():
     and backs off onto his heels again"""
     ha = (25, 26); a0 = -0.32; tip = add(ha, _dir(a0, 23.2))
     return Unit('recruit_a', D.recruit_a, dict(n=a0), follow=('ha_f', 'hand_n', (29, 23.5)), slide=True, tip=tip, hit=3,
-                flash_r=4, spark_spread=(-0.8, 0.8), stride=8.0,
+                stride=8.0,
                 fall_set=let_go(dict(n=[((30, 41.2), 0.2), ((32, 42.6), 0.32)])),
                 attack=[
                     dict(root=(-2, 0.8), lean=-0.12, head=(-0.5, 0), hn=(5.5, 12.5), wa=-0.26),
                     dict(root=(-3, 1.4), lean=-0.16, head=(-0.7, 0.3), hn=(4, 12.5), wa=-0.24),
-                    dict(root=(3, 1), lean=0.12, head=(0.4, 0), hn=(11, 11), wa=-0.3, foot=(5, -1.5), smear='thrust'),
-                    dict(root=(6, 1.5), lean=0.22, head=(0.6, 0.3), hn=(13.5, 9.5), wa=-0.3, foot=(8, 0), smear='thrust'),
-                    dict(root=(6, 1.6), lean=0.22, head=(0.4, 0.5), hn=(13, 10), wa=-0.29, foot=(8, 0), fade='thrust'),
+                    dict(root=(3, 1), lean=0.12, head=(0.4, 0), hn=(11, 11), wa=-0.3, foot=(5, -1.5)),
+                    dict(root=(6, 1.5), lean=0.22, head=(0.6, 0.3), hn=(13.5, 9.5), wa=-0.3, foot=(8, 0)),
+                    dict(root=(6, 1.6), lean=0.22, head=(0.4, 0.5), hn=(13, 10), wa=-0.29, foot=(8, 0)),
                     dict(root=(3.5, 1.2), lean=0.1, head=(0.2, 0.3), hn=(10.5, 11.5), wa=-0.3, foot=(8, 0)),
                     dict(root=(1, 0.5), lean=-0.02, hn=(8.5, 12), wa=-0.31, foot=(3, -1)),
                     dict(root=(0, 0), wa=a0)])
@@ -114,8 +102,8 @@ def warden_a():
                     dict(root=(0.3, 0.3), lean=0.03, head=(0.3, 0.3), wa=-0.04),
                     dict(root=(0.5, 0.5), lean=0.05, head=(0.5, 0.6), wa=-0.05),
                     dict(root=(0.5, 0.6), lean=0.05, head=(0.5, 0.7), wa=-0.05),
-                    dict(root=(-1, 0.3), lean=-0.05, head=(-0.4, 0.1), wa=-0.24, fx=loose_fx('hand_n', BOLT), opts=dict(lo, spanned=0.0)),
-                    dict(root=(-0.6, 0.4), lean=-0.02, head=(-0.2, 0.2), wa=-0.12, fx=loose_fx('hand_n', BOLT), opts=dict(lo, spanned=0.0)),
+                    dict(root=(-1, 0.3), lean=-0.05, head=(-0.4, 0.1), wa=-0.24, opts=dict(lo, spanned=0.0)),
+                    dict(root=(-0.6, 0.4), lean=-0.02, head=(-0.2, 0.2), wa=-0.12, opts=dict(lo, spanned=0.0)),
                     dict(root=(0, 1.2), lean=0.16, head=(0.4, 0.8), hn=(3.5, 8), wa=0.62, follow_pt=H(0.15), opts=dict(lv, spanned=0.15)),
                     dict(root=(0, 1.3), lean=0.16, head=(0.4, 0.9), hn=(4, 8), wa=0.6, follow_pt=H(0.4), opts=dict(lv, spanned=0.4)),
                     dict(root=(0, 1.3), lean=0.14, head=(0.4, 0.9), hn=(5, 7.5), wa=0.55, follow_pt=H(0.8), opts=dict(lv, spanned=0.8)),
@@ -151,9 +139,9 @@ def ranger_b():
                     dict(root=(-0.8, 0.4), lean=-0.04, head=(-0.3, 0.1), hn=(15.4, 1.6), wa=-0.06, opts=dict(pull=6.0), el_f_rel=(-6, 0.5)),
                     dict(root=(-0.8, 0.5), lean=-0.04, head=(-0.3, 0.2), hn=(15.4, 1.6), wa=-0.06, opts=dict(pull=6.4), el_f_rel=(-6, 0.5)),
                     dict(root=(-1.2, 0.4), lean=-0.07, head=(-0.4, 0), hn=(15.6, 1.2), wa=-0.12, free=True, hf=(-3.5, 0), el_f_rel=(-7, 2),
-                         opts=dict(pull=-0.6, arrow=False), fx=loose_fx('hand_n', TIP)),
+                         opts=dict(pull=-0.6, arrow=False)),
                     dict(root=(-1, 0.5), lean=-0.05, head=(-0.3, 0.1), hn=(15.4, 1.6), wa=-0.08, free=True, hf=(-4.5, 0.5), el_f_rel=(-7, 2.5),
-                         opts=dict(arrow=False), fx=loose_fx('hand_n', TIP)),
+                         opts=dict(arrow=False)),
                     dict(root=(-0.5, 0.4), lean=0.0, head=(-0.4, -0.2), hn=(14, 4), wa=0.0, free=True, hf=(-8.5, -3.5), opts=dict(arrow=False)),
                     dict(root=(-0.3, 0.3), lean=0.03, head=(-0.1, 0), hn=(13, 5.5), wa=0.05, free=True, hf=(-6, -8), opts=dict(arrow=False, hand_arrow=True)),
                     dict(root=(-0.2, 0.2), lean=0.06, hn=(11.5, 8), wa=0.1, opts=dict(nocking=True)),
@@ -222,8 +210,8 @@ def paladin_a():
     """the shield shoved forward as the flanged mace, already raised behind, comes over the top and down; the heavy
     plate makes every move short and solid"""
     a0 = -2.45; tip = add((15.5, 10.5), _dir(a0, 9.0))
-    return Unit('paladin_a', D.paladin_a, dict(n=0.0, f=a0), weapon='hand_f', pivot='sh_f', tip=tip, hit=3, smear_w=7, flash_r=5,
-                stride=7.0, bob=1.0, foot_lift=(2.4, 2.4), walk_lean=0.04, arm_swing=(0.3, 0.3), idle_wob_f=0.03, walk_wob_f=0.05,
+    return Unit('paladin_a', D.paladin_a, dict(n=0.0, f=a0), weapon='hand_f', pivot='sh_f', tip=tip, hit=3, smear_w=7,
+                stride=7.0, bob=0.5, walk_rise=0.9, foot_lift=(2.4, 2.4), walk_sep=0.8, skirt_hem=9.5, walk_lean=0.04, arm_swing=(0.3, 0.3), idle_wob_f=0.03, walk_wob_f=0.05,
                 fall_set=let_go(dict(f=[((15, 43.0), -1.0), ((16, 46.4), -0.59)]), opts=[{}, {}, {}, {}, dict(shield_flat=True)]),
                 attack=[
                     dict(root=(-1, 1.2), lean=-0.12, head=(-0.4, 0), hf=(-9, -5), wa_f=-2.8),
@@ -245,15 +233,6 @@ def _topple(a, lift=0.0):
     c = add(SWORD_TIP, rot(sub(GRIP_N, SWORD_TIP), (0, 0), a)); return ((c[0], c[1] - lift), a)
 
 
-def _snow_at(frames, pt, k=1.4, carrier='hand_n'):
-    """snow kicked up at a point of the held sword (fx), e.g. where its point leaves or bites the ground"""
-    def fx(u, P, A, B, F, i):
-        if i in frames:
-            from scenes.anim_living import snow
-            p = Ctx(u).live(carrier, {}, P, A)(*pt); snow(F, p[0], u.G, k=k, tone=3 if frames.index(i) == 0 else 2)
-    return fx
-
-
 ALDREN_FALL = [
     dict(root=(-1.2, 0.4), lean=-0.14, head=(-0.8, -0.6), hrot=-0.2, ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
     dict(root=(-0.5, 2.5), lean=0.04, head=(0.3, 0.6), hrot=0.1, ha_n_abs=GRIP_N, ha_f_abs=GRIP_F),
@@ -273,10 +252,9 @@ def aldren_a():
     """heaves the greatsword out of the snow, swings it back over his shoulder and brings it down in one great cleave,
     the fuller blazing; plants it again. Walks with it on his shoulder. Dies kneeling on it, head bowed, the light going
     out of the blade, then topples, the sword falling beside him"""
-    a0 = PI / 2; fx_out = _snow_at([0], SWORD_TIP); fx_in = _snow_at([9], SWORD_TIP, k=1.0)
-    def fx(u, P, A, B, F, i): fx_out(u, P, A, B, F, i); fx_in(u, P, A, B, F, i)
+    a0 = PI / 2
     return Unit('aldren_a', D.aldren_a, dict(n=a0), follow=('ha_f', 'hand_n', GRIP_F), k=1.45, tip=SWORD_TIP, hit=5, smear_w=17, drape=0.45,
-                flash_r=7, flash_ramp='glow_holy', smear_ramp='white', spark_spread=(-2.4, 0.6), stride=5.0, bob=1.0, foot_lift=(2.2, 2.2),
+                flash_r=7, flash_ramp='glow_holy', smear_ramp='white', spark_spread=(-2.4, 0.6), stride=5.0, bob=0.6, walk_rise=1.2, foot_lift=(2.4, 2.4),
                 walk_lean=0.05, arm_swing=(0.2, 0.2), idle_hold=True, idle_wob=0.0, walk_wob=0.02,
                 walk_wa_n=-2.45, walk_hand_n=(-4, -3), fall=ALDREN_FALL,
                 fall_set=[dict(drop_n=(GRIP_N, 0.0))] * 6 + [dict(drop_n=(GRIP_N, 0.0), opts=dict(lit=0.3)),
@@ -284,16 +262,16 @@ def aldren_a():
                           dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] +
                          [dict(drop_n=_topple(PI / 2, 1.2), free=True, opts=dict(lit=0, sword_flat=True))] * 2,
                 attack=[
-                    dict(root=(0, 0.6), lean=0.04, hn=(11.6, 5), wa=a0, fx=fx),
-                    dict(root=(-1, 1), lean=-0.08, head=(-0.3, 0), hn=(8, -4), wa=-2.2, fx=fx),
-                    dict(root=(-1.8, 1.8), lean=-0.2, head=(-0.6, 0.3), hn=(2, -9), wa=-2.75, fx=fx),
-                    dict(root=(1, 1.2), lean=0.05, head=(0.2, 0), hn=(6, -12), wa=-1.5, smear='arc', fx=fx),
-                    dict(root=(4, 2.5), lean=0.28, head=(0.5, 0.3), hn=(13, -5), wa=-0.3, foot=(5, -2), smear='arc', fx=fx),
-                    dict(root=(6, 3.5), lean=0.4, head=(0.7, 0.5), hn=(14, 3), wa=0.75, foot=(7, 0), smear='arc', fx=fx),
-                    dict(root=(6, 3.8), lean=0.42, head=(0.5, 0.8), hn=(13.5, 4.5), wa=1.0, foot=(7, 0), fade='arc', fx=fx),
-                    dict(root=(4, 2.6), lean=0.28, head=(0.3, 0.5), hn=(12.5, 5), wa=1.25, foot=(7, 0), fx=fx),
-                    dict(root=(2, 1.2), lean=0.12, head=(0.1, 0.2), hn=(12, 5.5), wa=1.45, foot=(3, -1), fx=fx),
-                    dict(root=(0, 0.4), lean=0.02, hn=(11.6, 7.4), wa=a0, fx=fx),
+                    dict(root=(0, 0.6), lean=0.04, hn=(11.6, 5), wa=a0),
+                    dict(root=(-1, 1), lean=-0.08, head=(-0.3, 0), hn=(8, -4), wa=-2.2),
+                    dict(root=(-1.8, 1.8), lean=-0.2, head=(-0.6, 0.3), hn=(2, -9), wa=-2.75),
+                    dict(root=(1, 1.2), lean=0.05, head=(0.2, 0), hn=(6, -12), wa=-1.5, smear='arc'),
+                    dict(root=(4, 2.5), lean=0.28, head=(0.5, 0.3), hn=(13, -5), wa=-0.3, foot=(5, -2), smear='arc'),
+                    dict(root=(6, 3.5), lean=0.4, head=(0.7, 0.5), hn=(14, 3), wa=0.75, foot=(7, 0), smear='arc'),
+                    dict(root=(6, 3.8), lean=0.42, head=(0.5, 0.8), hn=(13.5, 4.5), wa=1.0, foot=(7, 0), fade='arc'),
+                    dict(root=(4, 2.6), lean=0.28, head=(0.3, 0.5), hn=(12.5, 5), wa=1.25, foot=(7, 0)),
+                    dict(root=(2, 1.2), lean=0.12, head=(0.1, 0.2), hn=(12, 5.5), wa=1.45, foot=(3, -1)),
+                    dict(root=(0, 0.4), lean=0.02, hn=(11.6, 7.4), wa=a0),
                     dict(root=(0, 0), wa=a0)])
 
 
@@ -303,14 +281,14 @@ def huntmaster_a():
     flies. Drops the spear and falls on his face"""
     a0 = -0.12; tip = add((27, 26.5), _dir(a0, 21))
     return Unit('huntmaster_a', D.huntmaster_a, dict(n=a0), follow=('ha_f', 'hand_n', (31.5, 26.1)), slide=True, k=1.3, tip=tip, hit=3, drape=0.45,
-                flash_r=5, spark_spread=(-0.8, 0.8), stride=6.0, walk_lean=0.04, idle_wob=0.02, walk_wob=0.03,
+                stride=6.0, walk_lean=0.04, idle_wob=0.02, walk_wob=0.03,
                 fall_set=let_go(dict(n=[((32, 40.5), 0.08), ((34, 44.4), 0.12)])),
                 attack=[
                     dict(root=(-3, 1.5), lean=0.1, head=(-0.4, 0), hn=(4, 11), wa=-0.15),
                     dict(root=(-4, 2.2), lean=0.02, head=(-0.7, 0.3), hn=(2.5, 10.5), wa=-0.17),
-                    dict(root=(3, 1.2), lean=0.35, head=(0.4, 0), hn=(11, 9), wa=-0.12, foot=(6, -2), smear='thrust'),
-                    dict(root=(7, 1.8), lean=0.42, head=(0.7, 0.3), hn=(13, 7.5), wa=-0.1, foot=(9, 0), smear='thrust'),
-                    dict(root=(7, 2), lean=0.42, head=(0.5, 0.5), hn=(12.5, 8), wa=-0.1, foot=(9, 0), fade='thrust'),
+                    dict(root=(3, 1.2), lean=0.35, head=(0.4, 0), hn=(11, 9), wa=-0.12, foot=(6, -2)),
+                    dict(root=(7, 1.8), lean=0.42, head=(0.7, 0.3), hn=(13, 7.5), wa=-0.1, foot=(9, 0)),
+                    dict(root=(7, 2), lean=0.42, head=(0.5, 0.5), hn=(12.5, 8), wa=-0.1, foot=(9, 0)),
                     dict(root=(5, 1.5), lean=0.35, head=(0.2, 0.3), hn=(11, 9), wa=-0.11, foot=(9, 0)),
                     dict(root=(2, 0.6), lean=0.26, hn=(9, 10), wa=-0.12, foot=(4, -1)),
                     dict(root=(0, 0), wa=a0)])

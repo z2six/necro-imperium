@@ -142,12 +142,14 @@ def wimple(S, c, r='white', tone=4, veil='frost', seed=0):
 
 
 # ------------------------------------------------------------ bodies and clothes
-def human(S, J, layers=None, tone=3, skin='skin', head=None, legs='wool', boots='leather', arms=None, torso=None, arm_w=1.0, couters=None):
+def human(S, J, layers=None, tone=3, skin='skin', head=None, legs='wool', boots='leather', arms=None, torso=None, arm_w=1.0, couters=None,
+          greaves=None, greave_w=3.2):
     """a living human from the skeleton's joints. Draw order (back to front) with layer hooks as in UD.skeleton/corpse:
-    back, far arm, far leg, torso, near leg, head, near arm, front.
+    back, far arm, far leg, torso, near leg, skirt, head, near arm, front.
     head(c): draws the whole head (face, hair, hat; S from the closure); legs/boots: ramps for the default trousers and
     boots; arms: ramp of default sleeves (None: bare skin); torso(S, J): the body's clothing (else a plain tunic).
     arm_w: scales the arms' widths (plate arms are thicker); couters: a ramp for round elbow plates, or None.
+    greaves: a ramp for plate on the shins (with a knee cop), drawn as part of each leg (greave_w wide).
     When animated (UD.CTX set; scenes/anim_living.py) the limbs are drawn at the animated joints, and what the hooks
     draw (in the design's coordinates) rides on its part: clothes on the body, the head's things on the head, gear on
     the hand that calls UD.carry(S, 'hand_n' / 'hand_f')."""
@@ -174,6 +176,7 @@ def human(S, J, layers=None, tone=3, skin='skin', head=None, legs='wool', boots=
     flat()
     S.stroke([A['hip_f'], A['kn_f'], A['an_f']], [3.6, 3.0, 2.6], legs, tone - 2, **CLH)
     boot(S, A['an_f'], boots, tone - 2)
+    if greaves: greave(S, A['kn_f'], A['an_f'], greaves, tone - 1, w=greave_w)
     run('far_leg')
     # torso
     if C is not None: C.layer = 'torso'; S.warp = C.warp(None)
@@ -185,7 +188,9 @@ def human(S, J, layers=None, tone=3, skin='skin', head=None, legs='wool', boots=
     flat()
     S.stroke([A['hip_n'], A['kn_n'], A['an_n']], [3.8, 3.2, 2.8], legs, tone - 1, **CLH)
     boot(S, A['an_n'], boots, tone - 1)
+    if greaves: greave(S, A['kn_n'], A['an_n'], greaves, tone, w=greave_w)
     run('near_leg')
+    run('skirt')                                           # what hangs in front of both thighs (a tabard): over the near leg
     flat()
     S.stroke([A['chest'], A['neck']], 2.6, skin, tone - 1, **FL)
     if C is not None: S.warp = C.warp('head')

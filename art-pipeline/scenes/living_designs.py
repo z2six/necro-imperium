@@ -196,11 +196,8 @@ def paladin_a():
     the near (left) arm, the arm showing between pauldron and shield; a flanged mace raised behind in the far hand"""
     S = new(50, 50); J = J_(20, 48, lean=0.04, wide=1.1, el_n=(19.5, 30), ha_n=(26, 28.5), el_f=(20, 13.5), ha_f=(15.5, 10.5), head=(21, 12))
     def far_arm(S): UD.carry(S, 'hand_f'); mace(S, J['ha_f'], -2.45, L=9, r='steel', tone=4)
-    def far_leg(S): greave(S, J['kn_f'], J['an_f'], 'steel', 2)
-    def torso(S):
-        cuirass(S, J, 'steel', 3, w=9.4, seed=34)
-        tabard(S, J, 'white', 3, w=6.4, hem=9.5, trim='gold', seed=35, emblem=lambda S, c: sun_emblem(S, c, 'gold', 3))
-    def near_leg(S): greave(S, J['kn_n'], J['an_n'], 'steel', 3)
+    def torso(S): cuirass(S, J, 'steel', 3, w=9.4, seed=34)
+    def skirt(S): tabard(S, J, 'white', 3, w=6.4, hem=9.5, trim='gold', seed=35, emblem=lambda S, c: sun_emblem(S, c, 'gold', 3))
     def head(c):
         def crest(S, b): S.poly([(b[0] - 1, b[1] + 0.5), (b[0] - 4.5, b[1] - 3.5), (b[0] - 2, b[1] - 5.5), (b[0] + 1.5, b[1] - 1)], 'gold', 3, **MT)
         great_helm(S, c, 'steel', 3, crest=crest, seed=37)
@@ -212,8 +209,8 @@ def paladin_a():
             S.poly([(x - 6.5, y - 1.0), (x + 4.5, y - 1.2), (x + 7, y), (x + 4.5, y + 1.2), (x - 6.5, y + 1.0)], 'frost', 2, **MT)
             S.stroke([(x - 6.5, y - 1.1), (x + 4.5, y - 1.3), (x + 7, y - 0.1)], 0.7, 'gold', 3, **FL)
         else: heater(S, (31.5, 28.5), w=10, h=13, r='frost', tone=3, rim='gold', emblem=lambda S, c: sun_emblem(S, c, 'gold', 3), seed=39)
-    human(S, J, dict(far_arm=far_arm, far_leg=far_leg, torso=torso, near_leg=near_leg, near_arm=near_arm, front=front), head=head,
-          legs='steel', boots='steel', arms='steel', arm_w=1.3, couters='steel')
+    human(S, J, dict(far_arm=far_arm, torso=torso, skirt=skirt, near_arm=near_arm, front=front), head=head,
+          legs='steel', boots='steel', arms='steel', arm_w=1.3, couters='steel', greaves='steel')
     return S
 
 
@@ -297,11 +294,8 @@ def aldren_a():
         cloak(S, (J['chest'][0] - 5, J['chest'][1] - 2), (J['chest'][0] + 2, J['chest'][1] - 2.5), (J['pelvis'][0] - 9, 50),
               (J['pelvis'][0] - 1, 50.5), 'frost', 2, seed=60, ragged_hem=True, fly=1.5)
     def far_arm(S): pauldron(S, J['sh_f'], 'steel', 2, s=0.85, seed=63)           # tucked behind the cuirass
-    def far_leg(S): greave(S, J['kn_f'], J['an_f'], 'steel', 2, w=3.6)
-    def torso(S):
-        cuirass(S, J, 'steel', 3, w=10, seed=61)
-        tabard(S, J, 'frost', 3, w=7, hem=9, trim='gold', seed=62, emblem=lambda S, c: sun_emblem(S, c, 'gold', 3))
-    def near_leg(S): greave(S, J['kn_n'], J['an_n'], 'steel', 3, w=3.6)
+    def torso(S): cuirass(S, J, 'steel', 3, w=10, seed=61)
+    def skirt(S): tabard(S, J, 'frost', 3, w=7, hem=9, trim='gold', seed=62, emblem=lambda S, c: sun_emblem(S, c, 'gold', 3))
     def head(c):
         def crown(S, b):
             x, y = b; S.poly([(x - 3.4, y + 2.4), (x + 4.4, y + 2.0), (x + 4.4, y + 1.0), (x + 3.6, y - 0.2), (x + 2.8, y + 0.9), (x + 0.6, y - 0.6),
@@ -312,8 +306,8 @@ def aldren_a():
         greatsword_planted(S, (30, 25.4), 50.2, 'steel', 3, w=1.6 if flat else 3.8, guard=1.0 if flat else 5.0, seed=65,
                            glow='glow_holy' if UD.opt('lit', 1.0) > 0.5 else None)
     def near_arm(S): pauldron(S, J['sh_n'], 'steel', 3, s=1.2, seed=66)
-    human(S, J, dict(back=back, far_arm=far_arm, far_leg=far_leg, torso=torso, near_leg=near_leg, near_hand_under=near_hand_under, near_arm=near_arm),
-          head=head, legs='steel', boots='steel', arms='steel', arm_w=1.35, couters='steel')
+    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, skirt=skirt, near_hand_under=near_hand_under, near_arm=near_arm),
+          head=head, legs='steel', boots='steel', arms='steel', arm_w=1.35, couters='steel', greaves='steel', greave_w=3.6)
     return S
 
 

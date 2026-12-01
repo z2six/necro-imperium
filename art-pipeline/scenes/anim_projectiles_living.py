@@ -2,7 +2,7 @@
 flying left, at the dead. The attack JSON of the unit names its projectile and the point it leaves from (`emit`, from
 cx/foot) on the hit frame.
 
-  warden_bolt   the Pass warden's crossbow bolt: short and heavy, a steel point, grey vanes, a faint speed streak
+  warden_bolt   the Pass warden's crossbow bolt: short and heavy, a steel point, grey vanes
   ranger_arrow  the Snow ranger's arrow: a long ash shaft, white goose fletching, a narrow steel head
   holy_light    the Holy sister's bolt: a ball of holy light with a white heart, its light streaming back, sparkles
 
@@ -36,8 +36,6 @@ def flip(layer):
 
 def warden_bolt(k):
     S = new(); x, y = PX, PY
-    for j in range(3):                                                   # the speed streak
-        S.stroke([(x - 22 + 2 * ((k + j) % 2), y - 1.5 + 1.5 * j), (x - 15, y - 1.5 + 1.5 * j)], 0.5, 'white', 1 + (j == 1), **FL)
     S.stroke([(x - 14, y), (x - 3, y)], 1.3, 'wood', 4, **FL)
     S.poly([(x - 14.5, y - 0.6), (x - 12, y - 2.2), (x - 11, y - 0.6)], 'white', 2, **FL)
     S.poly([(x - 14.5, y + 0.6), (x - 12, y + 2.2), (x - 11, y + 0.6)], 'white', 1, **FL)
@@ -52,7 +50,6 @@ def ranger_arrow(k):
         S.stroke([(x - 20, y + dy * 0.6), (x - 17, y + dy * (0.6 + 0.4 * ((k + (dy > 0)) % 2))), (x - 15, y + dy * 0.2)], [1.0, 0.8, 0.4], 'white', 4 if dy < 0 else 3, **FL)
     S.pix([(x - 20.5, y)], 'wood', 2)                                    # the nock
     S.poly([(x + 0.5, y), (x - 3, y - 1.3), (x - 2.4, y), (x - 3, y + 1.3)], 'steel', 3, **MT); S.pix([(x, y)], 'steel', 5)
-    if k % 2: S.pix([(x - 24, y - 0.5), (x - 27, y + 0.5)], 'white', 1)   # air shimmer behind
     return flip(S.render(**STYLE))
 
 
@@ -70,32 +67,32 @@ def holy_light(k):
 
 
 def impact(kind):
-    """where it strikes the dead: a flash, splinters and bone chips flying and falling, a puff of bone dust; holy light
-    bursts in a ring and its motes rise, burning"""
+    """where it strikes the dead. Bolt and arrow: no white flash (review 20261201-1706), only splinters and bone chips
+    flying and falling and a puff of bone dust. Holy light (approved as it is): a flash, a ring, its motes rising"""
     out = []; x, y = PX, PY; holy = kind == 'holy_light'; fl = 'glow_holy' if holy else 'white'
     rng = np.random.default_rng({'warden_bolt': 5, 'ranger_arrow': 3, 'holy_light': 7}[kind])
     bits = [(rng.uniform(-2.9, -0.5) if rng.random() < 0.75 else rng.uniform(-0.5, 0.6), rng.uniform(2.5, 5.0)) for _ in range(8 if holy else 7)]
     for f in range(6):
         S = new()
-        if f == 0:
+        if holy and f == 0:
             for a in (0, math.pi / 2, math.pi, -math.pi / 2):
                 S.stroke([(x, y), (x + math.cos(a + 0.3) * 6, y + math.sin(a + 0.3) * 6)], [1.8, 0.4], fl, 5, **FL)
             S.ellipse((x, y), 2.3, 2.3, fl, 5, **FL)
-        if f in (1, 2):
+        if holy and f in (1, 2):
             r = 3 + 2.5 * f
             pts = [(x + math.cos(t) * r, y + math.sin(t) * r * 0.9) for t in np.linspace(0, 2 * math.pi, 15)[:-1]]
             S.pix(pts[::1 if f == 1 else 2], fl, 4 if f == 1 else 2)
-            if holy: S.ellipse((x, y), 2.0 - 0.6 * f, 1.8 - 0.5 * f, 'glow_holy', 4, shade='grad', gdir=(0, -1), grange=(3, 5), jag=0.2, line=False)
+            S.ellipse((x, y), 2.0 - 0.6 * f, 1.8 - 0.5 * f, 'glow_holy', 4, shade='grad', gdir=(0, -1), grange=(3, 5), jag=0.2, line=False)
         for a, sp in bits:                                               # what flies apart, then falls
             d = sp * (0.5 + f * 1.1); px_, py_ = x + math.cos(a) * d, y + math.sin(a) * d + 0.35 * f * f
-            if f >= 1 and py_ < PH - 1:
+            if f >= (1 if holy else 0) and py_ < PH - 1:
                 r = 'glow_holy' if holy else ('wood' if rng.random() < 0.4 else 'bone')
                 S.pix([(px_, py_)], r, 4 if f < 3 else 3)
                 if f < 3: S.pix([(px_ - math.cos(a), py_ - math.sin(a))], r, 2)
         if holy and f >= 2:                                              # holy motes rising off the burn
             for j in range(6 - f):
                 S.pix([(x + rng.uniform(-6, 4), y - f * 1.4 + rng.uniform(-4, 3))], 'glow_holy', int(rng.choice((2, 3, 4))) if f < 4 else 2)
-        if not holy and f >= 1:                                          # a puff of bone dust
+        if not holy:                                                     # a puff of bone dust
             for j in range(5):
                 a = j * 1.3 + f; S.pix([(x - 1 + math.cos(a) * (2 + f), y + math.sin(a) * (1.5 + f * 0.6))], 'bone', 2 if f < 4 else 1)
         out.append(flip(S.render(**STYLE)))
