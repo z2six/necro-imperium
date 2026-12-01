@@ -26,7 +26,7 @@
   },
   "death": {
    "row": 3,
-   "frames": 12,
+   "frames": 13,
    "fps": 10,
    "loop": false,
    "hold": true
