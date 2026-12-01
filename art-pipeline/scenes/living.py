@@ -48,9 +48,10 @@ SKN = dict(shade='cluster', dark=0.52, hi=0.22, lit=0, jag=0.06, line=False)    
 CLH = dict(CL, jag=0.1)
 
 
-def new(w, h):
+def new(w, h, k=1.0):
+    """a sprite w x h in design units; k > 1 draws the same design bigger at native resolution (the bosses)"""
     if UD.CTX is not None: return UD.CTX.sprite(w, h)
-    return Sprite(w, h, LPAL, light=LIGHT_L)
+    return Sprite(w, h, LPAL, light=LIGHT_L, k=k)
 
 
 def render(S):
@@ -141,19 +142,22 @@ def wimple(S, c, r='white', tone=4, veil='frost', seed=0):
 
 
 # ------------------------------------------------------------ bodies and clothes
-def human(S, J, layers=None, tone=3, skin='skin', head=None, legs='wool', boots='leather', arms=None, torso=None):
+def human(S, J, layers=None, tone=3, skin='skin', head=None, legs='wool', boots='leather', arms=None, torso=None, arm_w=1.0, couters=None):
     """a living human from the skeleton's joints. Draw order (back to front) with layer hooks as in UD.skeleton/corpse:
     back, far arm, far leg, torso, near leg, head, near arm, front.
-    head(S, c): draws the whole head (face, hair, hat); legs/boots: ramps for the default trousers and boots;
-    arms: ramp of default sleeves (None: bare skin); torso(S, J): the body's clothing (else a plain tunic)."""
+    head(c): draws the whole head (S from the closure) (face, hair, hat); legs/boots: ramps for the default trousers and boots;
+    arms: ramp of default sleeves (None: bare skin); torso(S, J): the body's clothing (else a plain tunic).
+    arm_w: scales the arms' widths (plate arms are thicker); couters: a ramp for round elbow plates, or None."""
     L = layers or {}
     run = lambda k: L.get(k, lambda S: None)(S)
     A = J
     run('back')
     # far arm
-    if arms: S.stroke([A['sh_f'], A['el_f'], A['ha_f']], [3.0, 2.6, 2.2], arms, tone - 2, **CLH)
+    aw = lambda ws: [v * arm_w for v in ws]
+    if arms: S.stroke([A['sh_f'], A['el_f'], A['ha_f']], aw([3.0, 2.6, 2.2]), arms, tone - 2, **CLH)
     else: flesh(S, [A['sh_f'], A['el_f'], A['ha_f']], [2.6, 2.2, 2], tone - 1, skin, tex=False)
-    S.ellipse(A['ha_f'], 1.4, 1.3, skin, tone - 1, **SKN)
+    if couters: S.ellipse(A['el_f'], 1.5 * arm_w, 1.4 * arm_w, couters, tone - 1, **MT)
+    S.ellipse(A['ha_f'], 1.4 * arm_w, 1.3 * arm_w, skin if not couters else couters, tone - 1, **(SKN if not couters else MT))
     run('far_arm')
     # far leg
     S.stroke([A['hip_f'], A['kn_f'], A['an_f']], [3.6, 3.0, 2.6], legs, tone - 2, **CLH)
@@ -168,13 +172,14 @@ def human(S, J, layers=None, tone=3, skin='skin', head=None, legs='wool', boots=
     boot(S, A['an_n'], boots, tone - 1)
     run('near_leg')
     S.stroke([A['chest'], A['neck']], 2.6, skin, tone - 1, **FL)
-    if head: head(S, A['head'])
+    if head: head(A["head"])
     else: face(S, A['head'], skin, tone); hair_cap(S, A['head'])
     run('head')
-    if arms: S.stroke([A['sh_n'], A['el_n'], A['ha_n']], [3.2, 2.8, 2.4], arms, tone - 1, **CLH)
+    if arms: S.stroke([A['sh_n'], A['el_n'], A['ha_n']], aw([3.2, 2.8, 2.4]), arms, tone - 1, **CLH)
     else: flesh(S, [A['sh_n'], A['el_n'], A['ha_n']], [2.8, 2.3, 2.1], tone, skin, tex=False)
+    if couters: S.ellipse(A['el_n'], 1.6 * arm_w, 1.5 * arm_w, couters, tone, **MT)
     run('near_hand_under')
-    S.ellipse(A['ha_n'], 1.5, 1.4, skin, tone, **SKN)
+    S.ellipse(A['ha_n'], 1.5 * arm_w, 1.4 * arm_w, skin if not couters else couters, tone, **(SKN if not couters else MT))
     run('near_arm')
     run('front')
 
@@ -263,15 +268,31 @@ def sun_emblem(S, c, r='gold', tone=3, rays=True):
 
 
 # ------------------------------------------------------------ gear
-def torch(S, hand, ang=-1.4, L=9.0, seed=0, flame_h=7.0):
+def torch(S, hand, ang=-1.4, L=9.0, seed=0, flame_h=9.0, flame_w=3.0):
     """a wooden torch with a pitch-soaked head and a live flame (glow_fire, emissive)"""
     hx, hy = hand; dx, dy = _dir(ang, 1)
     top = (hx + dx * L * 0.6, hy + dy * L * 0.6); bot = (hx - dx * L * 0.4, hy - dy * L * 0.4)
     S.stroke([bot, top], 1.4, 'wood', 3, **CL)
     S.stroke([top, (top[0] + dx * 2.0, top[1] + dy * 2.0)], 2.4, 'cloth', 2, **FL)
     tip = (top[0] + dx * 2.0, top[1] + dy * 2.0)
-    if not UD.live_fire(S, tip, 3.4, flame_h, seed=seed, ramp='glow_fire'): UD.soul_fire(S, tip, h=flame_h, w=2.2, seed=seed, ramp='glow_fire')
+    if not UD.live_fire(S, tip, flame_w * 1.5, flame_h, seed=seed, ramp='glow_fire'):
+        fire_still(S, (tip[0], tip[1] + 1.0), flame_w, flame_h, seed=seed)
     return tip
+
+
+def fire_still(S, base, w=2.6, h=10.0, seed=0, ramp='glow_fire'):
+    """a still flame standing straight up from base (w: half width): a rounded body, a tall main tongue with two
+    shorter side tongues, a hotter inner flame and a white-hot core at the root, one spark above"""
+    x, y = base; r = np.random.default_rng(seed); j = lambda a: a * (0.85 + 0.3 * r.random())
+    outer = [(x - w, y - 0.6), (x - w * 1.05, y - j(h * 0.32)), (x - w * 0.62, y - j(h * 0.55)), (x - w * 0.78, y - j(h * 0.8)),
+             (x - w * 0.15, y - h * 0.62), (x + 0.3, y - h), (x + w * 0.45, y - h * 0.58), (x + w * 0.9, y - j(h * 0.72)),
+             (x + w * 0.85, y - j(h * 0.3)), (x + w, y - 0.6), (x + w * 0.5, y + w * 0.35), (x - w * 0.5, y + w * 0.35)]
+    S.poly(outer, ramp, 3, shade='grad', gdir=(0, -1), grange=(2, 3), jag=0.0, seed=seed, line=False)
+    inner = [(x - w * 0.6, y - 0.4), (x - w * 0.55, y - h * 0.38), (x + 0.2, y - h * 0.7), (x + w * 0.5, y - h * 0.36), (x + w * 0.6, y - 0.4),
+             (x, y + w * 0.25)]
+    S.poly(inner, ramp, 4, shade='grad', gdir=(0, -1), grange=(4, 4), jag=0.0, seed=seed + 1, line=False)
+    S.ellipse((x, y - h * 0.12), w * 0.35, h * 0.14, ramp, 5, **FL)
+    S.pix([(x + r.uniform(-1, 1), y - h - 1.6 - r.random())], ramp, 4)
 
 
 def crossbow(S, hand, ang=0.0, L=12.0, prod=9.0, loaded=True, r='wood'):
@@ -354,6 +375,61 @@ def heater(S, c, w=9.0, h=11.0, r='frost', tone=3, rim='steel', emblem=None, see
            (x, y + h / 2 - k * 1.2), (x - w * 0.3 + k * 0.6, y + h * 0.3 - k * 0.4), (x - w / 2 + k, y)]
     S.poly(inn, r, tone, seed=seed, **dict(MT, hi=0.18))
     if emblem: emblem(S, (x, y - h * 0.08))
+
+
+def greatsword_planted(S, grip, ground_y, r='steel', tone=3, w=3.6, guard=4.6, glow='glow_holy', seed=0):
+    """a greatsword standing point-down with its tip in the ground: the grip (where the hands rest) above a long,
+    wide crossguard, a ricasso, a blade with a burning fuller, a heavy pommel on top"""
+    x, y = grip
+    gy = y + 2.4                                                     # the crossguard
+    o = dict(MT)
+    S.poly([(x - w / 2, gy + 1.0), (x + w / 2, gy + 1.0), (x + w / 2 - 0.2, ground_y - 2.6), (x + 0.2, ground_y + 0.6),
+            (x - w / 2 + 0.2, ground_y - 2.6)], r, tone, seed=seed, **o)
+    S.stroke([(x - w / 2 + 0.6, gy + 1.4), (x - w / 2 + 0.7, ground_y - 3.0)], 0.7, r, min(5, tone + 2), **FL)    # the lit edge
+    if glow: S.stroke([(x + 0.1, gy + 4.0), (x + 0.2, ground_y - 4.0)], 0.7, glow, 4, **FL)                     # the fuller
+    S.stroke([(x - guard, gy + 0.4), (x + guard, gy)], 1.5, 'gold', 3, **FL)                                       # the crossguard
+    S.pix([(x - guard - 0.4, gy + 0.9), (x + guard + 0.2, gy + 0.5)], 'gold', 2)                                   # its curled ends
+    S.stroke([(x, gy - 0.4), (x, y - 2.6)], 1.4, 'leather', 2, **FL)                                              # the grip
+    S.ellipse((x, y - 3.6), 1.4, 1.3, 'gold', 3, **MT)                                                            # the pommel
+    return (x, ground_y)
+
+
+def hammer_planted(S, top, ground, r='steel', tone=3, w=10.5, h=5.6):
+    """a two-handed war hammer standing on its head, the hands resting on the haft's end: the head on the ground, a
+    flat face one side and a beak the other, a spike at the top of the haft"""
+    tx, ty = top; gx, gy = ground
+    S.stroke([(tx, ty - 1.6), (gx, gy - h)], 1.8, 'wood', 4, **CL)
+    S.poly([(tx - 0.7, ty - 1.4), (tx + 0.1, ty - 4.2), (tx + 0.8, ty - 1.4)], r, tone + 1, **MT)                  # the top spike
+    x0 = gx - w * 0.42; x1 = gx + w * 0.3
+    plate(S, [(x0, gy - h), (x1, gy - h - 0.2), (x1, gy), (x0, gy)], r, tone, seed=3)                         # the head
+    S.poly([(x1, gy - h + 0.8), (x1 + w * 0.42, gy - h * 0.45), (x1 + w * 0.42, gy - h * 0.3), (x1, gy - 1.0)], r, tone - 1, **MT)   # the beak
+    S.stroke([(x0 - 0.4, gy - h), (x0 - 0.4, gy)], 1.0, r, tone + 1, **FL)                                   # the striking face
+
+
+def bascinet(S, c, r='steel', tone=3, aventail=True, seed=0):
+    """an open bascinet: a pointed cap over the brow and the back of the head, cheeks open; a mail aventail on the
+    neck. Call before face() for the aventail (aventail_only=True), and after it for the cap"""
+    x, y = c
+    plate(S, [(x - 4.6, y + 2.4), (x - 4.4, y - 3.2), (x - 2.0, y - 6.4), (x - 0.6, y - 7.8), (x + 2.2, y - 5.6), (x + 4.2, y - 3.6),
+              (x + 4.6, y - 2.2), (x + 1.4, y - 2.3), (x - 0.6, y - 1.0), (x - 1.4, y + 2.2)], r, tone, seed=seed)
+    S.stroke([(x - 0.2, y - 2.4), (x + 4.4, y - 2.6)], 0.8, r, min(5, tone + 1), **FL)                     # the brow's edge
+
+
+def aventail(S, c, r='steel', tone=2):
+    x, y = c
+    S.poly([(x - 4.8, y + 1.4), (x - 1.2, y + 2.4), (x + 0.8, y + 4.6), (x + 3.4, y + 4.4), (x + 3.8, y + 6.8), (x - 5.0, y + 7.2)], r, tone,
+           **dict(MT, hi=0.12), tex=[dict(kind='folds', sx=2, sy=1, thr=0.7, seed=2)])
+
+
+def war_horn(S, mouth, bell, r='bone', bands='gold', bend=2.0):
+    """a big curved hunting horn from the mouthpiece to the bell, gold-banded"""
+    (x0, y0), (x1, y1) = mouth, bell; mx, my = (x0 + x1) / 2, (y0 + y1) / 2; dx, dy = x1 - x0, y1 - y0; L = math.hypot(dx, dy)
+    mid = (mx - dy / L * bend, my + dx / L * bend)
+    S.stroke([mouth, mid, bell], [1.0, 2.4, 4.2], r, 4, **BNS)
+    S.ellipse(bell, 1.7, 2.0, r, 1, **FL)
+    for t in (0.45, 0.8):
+        x = x0 + (x1 - x0) * t + (mid[0] - mx) * 0.9; y = y0 + (y1 - y0) * t + (mid[1] - my) * 0.9
+        S.pix([(x, y), (x + 0.6, y + 0.6)], bands, 3)
 
 
 def horn(S, c, r='bone'):

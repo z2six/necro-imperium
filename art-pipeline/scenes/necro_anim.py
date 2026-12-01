@@ -6,7 +6,7 @@ its joint, plus the transforms of the parts it hangs from. A frame is the same d
 redrawn at pixel size, so lines stay clean (nothing is rotated as pixels). Hand-pixelled skulls only move, never
 rotate. Flames, eyes and particles are placed at their part's moved position but stay upright.
 
-States, after the developer's spec (necro-alpha/docs/ANIMATION_SPEC.md): idle, walk, cast (with a hit frame and an
+States, after the developer's spec (docs/notes/ANIMATION_SPEC.md in the NecroImperium folder on the owner's PC): idle, walk, cast (with a hit frame and an
 emit point), hurt, death (hold the last frame) and spawn (rising out of a soul portal).
 
 usage: python scenes/necro_anim.py <out dir>"""
