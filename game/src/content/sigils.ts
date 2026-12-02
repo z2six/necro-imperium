@@ -3,7 +3,7 @@ import type { Res, Cost, Family, Role, SpellId, Slot, Rarity, AdPlacement } from
 
 export interface SigilDef { id: string; name: string; max: number; cost: (l: number) => number; desc: string }
 export const SIGILS: SigilDef[] = [
-  { id: 'majesty', name: 'dread majesty', max: 25, cost: l => 1 + l, desc: 'legion damage +15% per level.' },
+  { id: 'majesty', name: 'dread majesty', max: 25, cost: l => 1 + l, desc: 'legion damage ×1.2 per level.' },
   { id: 'hoard', name: 'hoarded souls', max: 10, cost: l => 2 + l * 2, desc: 'begin each reign with gold, souls and corpses (x5 per level).' },
   { id: 'legion', name: 'legion without end', max: 10, cost: l => 3 + l * 2, desc: 'legion capacity +2 per level.' },
   { id: 'graves', name: 'deep graves', max: 10, cost: l => 2 + l, desc: 'corpses +15% per level.' },

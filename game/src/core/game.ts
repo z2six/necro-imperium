@@ -3,6 +3,9 @@ import { REGIONS, UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIG
 import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats, eternalUnlocked } from './mods';
 import { Battle, grantRandomRelic, tally } from './battle';
 import { checkUnlocks, isOpen } from './unlocks';
+import { GATES } from '../content/gates';
+import { syncKeys, resetCata, openDoor, pickForm, exhume, setDual } from './catacombs';
+import { WRITS } from '../content/catacombs';
 import { reliefTick, useSeal, SEAL_PACK, lostWaves, newRelief } from './relief';
 import { DAILY, WEEKLY, DAILY_COUNT, WEEKLY_COUNT, pickObjectives, objReward } from '../content/objectives';
 import type { ObjState } from './state';
@@ -34,6 +37,11 @@ export class Game {
   }
   on(l: Listener) { this.listeners.push(l); }
   notify(kind: string, data?: any) { for (const l of this.listeners) l(kind, data); }
+  // ---------------------------------------------------------------- catacombs (MGDD §07b)
+  openDoor(id: string) { if (!openDoor(this.st, id)) return false; tally(this.st, 'door'); this.recompute(); return true; }
+  pickForm(unit: string, f: number) { if (!pickForm(this.st, unit, f)) return false; this.battle.reform(unit); this.recompute(); this.notify('form', unit); return true; }
+  exhume(unit: string) { if (!exhume(this.st, unit)) return false; this.battle.reform(unit); this.recompute(); return true; }
+  setDual(unit: string, splitB: number | null) { if (!setDual(this.st, unit, splitB)) return false; this.battle.reform(unit); this.recompute(); return true; }
   recompute() {
     this.m = computeMods(this.st); this.battle.m = this.m; this.battle.refreshStats(); this.battle.syncArmy(); this.dirty = true;
     this.notify('change');
@@ -62,7 +70,7 @@ export class Game {
         this.recompute();
       }
     }
-    this.objT += dt; if (this.objT >= 1) { this.objT = 0; this.checkObjectives(); this.checkLevel(); this.checkUnlocks(); this.relief(); }
+    this.objT += dt; if (this.objT >= 1) { this.objT = 0; this.checkObjectives(); this.checkLevel(); this.checkUnlocks(); syncKeys(this.st); this.relief(); }
     for (const e of st.exps) if (e.end <= st.clock && !(e as any).ready) { (e as any).ready = true; this.notify('expready', e.id); }
     if (st.surgeUntil > 0 && st.surgeUntil <= st.clock && st.surgeUntil > st.clock - dt) this.recompute();
   }
@@ -146,6 +154,7 @@ export class Game {
     if (st.research.done[id] || st.research.active.some(a => a.id === id)) return false;
     if ((st.structs.library ?? 0) < 1) return false;
     if (d.gw && st.maxGw < d.gw) return false;
+    if (id === 'rite' && (st.tally.conquer ?? 0) < GATES.riteAfterConquests) return false;
     if (d.cost.lore && !isOpen(st, 'darkknow')) return false;
     return (d.req ?? []).every(r => st.research.done[r]);
   }
@@ -283,7 +292,7 @@ export class Game {
       prestige: { count: st.prestige.count + 1, nodes: ascend ? {} : st.prestige.nodes, earned: ascend ? 0 : st.prestige.earned + gain, best: st.prestige.best },
       relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts,
       realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, relief: { ...newRelief(), free: st.relief.free, freeAt: st.relief.freeAt, bought: st.relief.bought }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, necro: st.necro, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
-      dominion: st.dominion, eternal: st.eternal, chal: st.chal,
+      dominion: st.dominion, eternal: st.eternal, chal: st.chal, cata: ascend ? resetCata(st.cata) : st.cata,
       settings: st.settings, tut: st.tut, unl: st.unl,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });
@@ -420,7 +429,7 @@ export class Game {
   }
   claimBonus(weekly: boolean) {
     if (!this.bonusReady(weekly)) return null;
-    if (weekly) this.st.obj.weeklyBonus = true; else this.st.obj.dailyBonus = true;
+    if (weekly) { this.st.obj.weeklyBonus = true; this.st.cata.writs += WRITS.weeklyBonus; } else this.st.obj.dailyBonus = true;
     const total: Partial<Record<Res, number>> = {};
     for (let i = 0; i < (weekly ? 3 : 1); i++) for (const [k, v] of Object.entries(this.chestReward())) total[k as Res] = (total[k as Res] ?? 0) + v!;
     this.grant(total); return total;

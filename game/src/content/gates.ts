@@ -20,6 +20,12 @@ export const GATES = {
   blood: { reign: 2, region: 2 },
   /** dark contracts and Dark Knowledge: the first boss (Brann, global wave index 20) in this reign number */
   darkKnowledge: { reign: 3, gw: 20 },
+  /** lifetime conquests before the rite of succession can be researched (3 = Greywall; the 16 h rite itself is the owner's) */
+  riteAfterConquests: 3,
+  /** multiplier on the sigils a succession pays (Balance: reign 2 needs more power) */
+  sigilGainMult: 1,
+  /** the Catacombs open with the first conquest of this region index ever (3 = Blackfen Marsh, UNLOCK_PLAN §D); keys bank up before */
+  catacombs: { region: 3 },
   /** Eternal Coronation after this many Dominions (recommendation, not decided by the owner; not used yet) */
   coronationDominions: 3,
 };

@@ -151,13 +151,13 @@ await test('succession frees the land but keeps banners and eternal crypts', asy
   g.succession();
   assert.deepEqual(g.st.realm.held, {}); assert.deepEqual(g.st.realm.record, rec); assert.equal(g.st.realm.crypts.frost, 2);
 });
-await test('region rules start in the third reign and eternal crypts after the fourth succession', async () => {
+await test('region rules and eternal crypts start in the third reign (after the second succession)', async () => {
   const { activeRule, eternalUnlocked } = await import('../src/core/mods');
   const g = new Game(); assert.equal(activeRule(g.st), null); assert.equal(eternalUnlocked(g.st), false);
   g.st.prestige.count = 1; assert.equal(activeRule(g.st), null);
+  g.st.realm.record.frost = 1; g.st.res.shards = 1e4; assert.equal(g.upgradeCrypt('frost'), false, 'locked before the second succession');
   g.st.prestige.count = 2; assert.equal(activeRule(g.st)?.name, 'deep snow');
-  g.st.realm.record.frost = 1; g.st.res.shards = 1e4; assert.equal(g.upgradeCrypt('frost'), false, 'locked before the fourth succession');
-  g.st.prestige.count = 4; assert.equal(g.upgradeCrypt('frost'), true); assert.equal(g.st.realm.crypts.frost, 1);
+  assert.equal(g.upgradeCrypt('frost'), true); assert.equal(g.st.realm.crypts.frost, 1);
   assert.equal(g.upgradeCrypt('ash'), false, 'only regions you once ruled');
 });
 const OBJS = await import('../src/content/objectives');
@@ -337,6 +337,50 @@ await test('frostgrave waves are bigger (waveSize) and level 2 needs GATES.level
   assert.equal(xpNeed(1), GATES.level2Xp);
   const g: any = new Game(); g.st.wave = 5; g.battle.startWave(); const n0 = g.battle.queue.length; g.st.region = 1; g.battle.startWave();
   assert.ok(n0 > g.battle.queue.length);
+});
+
+console.log('catacombs and unit forms');
+await test('tomb keys bank up from conquests, bosses and dominions, once each', async () => {
+  const { syncKeys } = await import('../src/core/catacombs'); const { KEYS } = await import('../src/content/catacombs');
+  const g: any = new BaseGame(); const st = g.st; st.realm.record.frost = 1; st.codex.bosses.aldren = 1; st.dominion.count = 1;
+  syncKeys(st); assert.equal(st.cata.keys, KEYS.conquest + KEYS.boss + KEYS.dominion); syncKeys(st); assert.equal(st.cata.keys, KEYS.conquest + KEYS.boss + KEYS.dominion);
+  assert.equal(st.cata.writs, 1, 'frostgrave\'s region boss pays a writ');
+});
+await test('doors open only next to an open one, inside an open wing, for keys', async () => {
+  const g: any = new Game(); const st = g.st; st.cata.keys = 20; st.realm.record.frost = 1;
+  assert.equal(g.openDoor('s0'), false, 'not next to an open door'); assert.ok(g.openDoor('c0')); assert.ok(g.openDoor('s0'));
+  assert.equal(st.cata.keys, 17); assert.equal(g.openDoor('c1'), false, 'ashen wing still closed');
+  const d0 = g.m.dmgAll; st.cata.open.s7 = 1; g.recompute(); assert.ok(g.m.dmgAll > d0);
+  const b: any = new BaseGame(); b.st.cata.keys = 9; b.st.realm.record.frost = 1; assert.equal(b.openDoor('c0'), false, 'sealed before the gate');
+});
+await test('a unit tomb lets you pick B or C; the legion fields it; a writ resets it (first one free)', async () => {
+  const { formDef } = await import('../src/content/forms');
+  const g: any = new Game(); const st = g.st; st.cata.keys = 20; st.realm.record.frost = 1;
+  assert.equal(g.pickForm('archer', 1), false, 'tomb closed'); st.cata.open.t_archer = 1;
+  assert.ok(g.pickForm('archer', 1)); assert.equal(g.pickForm('archer', 2), false, 'one pick per unit');
+  const base = UNITS.find((x: any) => x.id === 'archer'); const e = g.battle.spawnUnit(base);
+  assert.equal(e.form, 1); assert.equal(e.shred, formDef(base, 1).shred); assert.ok(e.shred > 0);
+  assert.ok(g.exhume('archer')); assert.equal(st.cata.forms.archer, undefined); assert.equal(st.cata.writs, 0);
+  assert.ok(g.pickForm('archer', 2)); assert.equal(g.exhume('archer'), false, 'no writ left'); st.cata.writs = 1; assert.ok(g.exhume('archer'));
+});
+await test('dual forms split summons between B and C, up to the edict level', async () => {
+  const g: any = new Game(); const st = g.st; st.cata.open.t_thrall = 1; st.cata.open.t_warrior = 1;
+  assert.equal(g.setDual('thrall', 50), false, 'needs the twin edict'); st.dominion.edicts.twin = 1;
+  assert.ok(g.setDual('thrall', 50)); assert.equal(g.setDual('warrior', 50), false, 'one slot');
+  const seen = new Set<number>(); for (let i = 0; i < 40; i++) seen.add(g.battle.formFor('thrall')); assert.deepEqual([...seen].sort(), [1, 2]);
+});
+await test('succession keeps the catacombs; dominion closes them but keeps keys and writs', () => {
+  const g: any = new Game(); const st = g.st; st.cata.open.c0 = 1; st.cata.forms.archer = 1; st.cata.keys = 4; st.cata.writs = 2;
+  st.structs.throne = 1; st.maxGw = 90; g.succession(); assert.ok(g.st.cata.open.c0); assert.equal(g.st.cata.forms.archer, 1);
+  g.rebirth(0, true); assert.deepEqual(g.st.cata.open, {}); assert.deepEqual(g.st.cata.forms, {});
+  assert.ok(g.st.cata.keys >= 4); assert.equal(g.st.cata.writs >= 2, true);
+});
+await test('the drinking dark is known only with its spell crypt open', () => {
+  const g: any = new Game(); assert.equal(g.battle.spellKnown('drain'), false); g.st.cata.open.p1 = 1; assert.ok(g.battle.spellKnown('drain'));
+});
+await test('every B and C form differs from its A unit', async () => {
+  const { FORM_STATS, formDef } = await import('../src/content/forms');
+  for (const id of Object.keys(FORM_STATS)) { const u = UNITS.find((x: any) => x.id === id); for (const f of [1, 2]) assert.notDeepEqual({ ...formDef(u, f), name: '', desc: '' }, { ...u, name: '', desc: '' }, id + f); }
 });
 
 console.log(`test: ${failed ? 'FAILED' : 'OK'} — ${n} passed, ${failed} failed`);

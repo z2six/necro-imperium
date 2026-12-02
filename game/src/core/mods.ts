@@ -1,3 +1,5 @@
+import { GATES } from '../content/gates';
+import { cataMods } from './catacombs';
 import { titheShare } from './relief';
 import { GameState } from './state';
 import { applyTalents } from './necro';
@@ -39,7 +41,7 @@ export function computeMods(st: GameState): Mods {
   const R = st.research.done; const s = st.structs; const sg = (id: string) => st.prestige.nodes[id] ?? 0;
   const fam = (v: number): Record<Family, number> => ({ skeleton: v, flesh: v, spirit: v, specialist: v, elite: v });
   const m: Mods = {
-    dmg: fam(1), hp: fam(1), dmgAll: 1 + sg('majesty') * .15, hpAll: 1, haste: 1, evade: fam(0),
+    dmg: fam(1), hp: fam(1), dmgAll: Math.pow(1.2, sg('majesty')), hpAll: 1, haste: 1, evade: fam(0),
     souls: 1 + (s.well ?? 0) * .12, gold: 1, corpse: 1 + sg('graves') * .15, corpseChance: 1, bonesPerCorpse: s.yard ?? 0,
     cap: capFromHeart(s.heart ?? 1) + sg('legion') * 2, respawn: respawnTime(s.circle ?? 0), summonDiscount: Math.min(.4, (s.circle ?? 0) * .02),
     cryptHp: Math.pow(1.3, s.heart ?? 1), cryptRegen: false, spell: 1, burst: 1, burstR: 1, raiseExtra: 0, wallDur: 10, wallHp: 1, poison: 1, necro: 1,
@@ -93,6 +95,7 @@ export function computeMods(st: GameState): Mods {
   }
   applyTalents(st, m);
   applyDominion(st, m);
+  if (st.cata) cataMods(st, m);
   // conquest: tithe from regions held this reign, plus eternal crypts
   for (const r of REGIONS) {
     const k = (st.realm?.held[r.id] ? r.tithe.held * titheShare(st, r.id) * (st.research.done.sovereign ? 1.25 : 1) : 0) + (st.realm?.crypts[r.id] ?? 0) * r.tithe.perCrypt;
@@ -176,7 +179,7 @@ export function pay(st: GameState, c: Cost) {
 export function sigilsForSuccession(st: GameState, m: Mods) {
   const g = st.maxGw;
   if (g < 60) return 0;
-  return Math.floor(Math.pow((g - 40) / 5, 1.3) * m.sigilGain * (1 + (CONTRACT[st.contract]?.sigils ?? 0)));
+  return Math.floor(Math.pow((g - 40) / 5, 1.3) * m.sigilGain * (1 + (CONTRACT[st.contract]?.sigils ?? 0)) * GATES.sigilGainMult);
 }
 export const sigilNodeCost = (id: string, lvl: number) => SIGIL[id].cost(lvl);
 

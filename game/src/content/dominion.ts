@@ -19,6 +19,7 @@ export const EDICTS: EdictDef[] = [
   { id: 'throne', name: 'edict of the throne', max: 10, cost: l => 2 + l * 2, desc: 'sigils from succession +15% per level.' },
   { id: 'muster', name: 'edict of muster', max: 10, cost: l => 2 + l, desc: 'legion capacity +2 per level.' },
   { id: 'inherit', name: 'edict of inheritance', max: 5, cost: l => 3 + l * 2, desc: 'keep 10% of your sigils per level when you ascend.' },
+  { id: 'twin', name: 'edict of twin graves', max: 3, cost: l => 4 + l * 3, desc: 'one more unit per level may field both its b and c forms, with a split you set in the catacombs.' },
   { id: 'vigil', name: 'edict of the long night', max: 6, cost: l => 2 + l * 2, desc: 'offline cap +1h and offline gains +3% per level.' },
 ];
 export const EDICT = Object.fromEntries(EDICTS.map(e => [e.id, e])) as Record<string, EdictDef>;

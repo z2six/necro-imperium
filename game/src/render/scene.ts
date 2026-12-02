@@ -119,10 +119,10 @@ export class Scene {
   }
   // ---- animated unit forms (one row per state: idle, walk, attack with its hit frame, death, spawn, heal)
   fxRun = new Map<string, StageFxRunner>();
-  formIdx = 0;   // 0 = A (the base unit); B and C preview from the dev menu
-  formOf(sprite: string): Anim | null { const f = FORMS[sprite]; return f ? this.A.units[f[this.formIdx]] ?? this.A.units[f[0]] ?? null : null; }
+  formIdx = 0;   // dev preview: 0 = each unit's own form (the Catacombs pick), 1/2 = show every unit as B/C
+  formOf(sprite: string, form = 0): Anim | null { const f = FORMS[sprite]; return f ? this.A.units[f[this.formIdx || form]] ?? this.A.units[f[0]] ?? null : null; }
   /** an entity's animation sheet: the undead's chosen form, or the living's own sheet (they face left as drawn) */
-  animOf(en: Ent): Anim | null { return en.side === 0 ? this.formOf(en.sprite) : this.A.foes?.[en.sprite] ?? null; }
+  animOf(en: Ent): Anim | null { return en.side === 0 ? this.formOf(en.sprite, en.form ?? 0) : this.A.foes?.[en.sprite] ?? null; }
   private atkSeen = new WeakMap<Ent, { prev: number; at: number; heal: boolean }>();
   /** which row and frame an animated unit shows now; null while hidden */
   unitFrame(en: Ent, an: Anim): [string, number] {

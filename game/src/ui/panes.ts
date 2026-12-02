@@ -19,25 +19,35 @@ import { objReward, objText } from '../content/objectives';
 import { $, RES_ICON, TABS } from './shared';
 import type { Tab } from './shared';
 import { necroRow } from './talents';
+import { FORM_STATS, formDef } from '../content/forms';
+import { formOf, tombOpen } from '../core/catacombs';
 import { UNLOCK, isOpen } from '../core/unlocks';
 import { TRAIT_INFO } from '../content/traits';
 import { DOMINION_GATE, DOCTRINES, DOCTRINE_MAX, DOCTRINE_GROW, EDICTS, CORONATION, doctrineRankCost } from '../content/dominion';
 import { CHALLENGE, CONTRACTS, CONTRACT, MUT, TIERS, CHALLENGES_FROM_GW, challengeGw, challengeReward } from '../content/challenges';
 
+/** the Catacombs' entry in the legion tab: keys to spend and tombs waiting for a pick */
+function cataRow(ui: UI) {
+  const st = ui.g.st; if (!isOpen(st, 'catacombs')) return '';
+  const waiting = Object.keys(FORM_STATS).filter(id => tombOpen(st, id) && !formOf(st, id)).length;
+  return `<div class="row"><div class="mid"><span class="nm">the catacombs</span><span class="mute">${st.cata.keys} tomb key${st.cata.keys === 1 ? '' : 's'}${waiting ? ` · ${waiting} form${waiting > 1 ? 's' : ''} to choose` : ''}</span></div>
+    <button class="cta ${st.cata.keys > 0 || waiting ? 'amb ok' : ''}" data-a="cata"><span class="l">enter</span></button></div>`;
+}
+
 export function paneLegion(ui: UI) {
     const g = ui.g, st = g.st, m = g.m; const bm = st.settings.buyMult;
-    let h = necroRow(ui) + `<div class="ph"><span>legion ${usedCap(st, m)}/${m.cap}</span><span class="opts">${[1, 10, 0].map(v => `<button data-a="mult:${v}" class="${bm === v ? 'on' : 'mute'}">${v ? 'x' + v : 'max'}</button>`).join('')}</span></div>`;
+    let h = necroRow(ui) + cataRow(ui) + `<div class="ph"><span>legion ${usedCap(st, m)}/${m.cap}</span><span class="opts">${[1, 10, 0].map(v => `<button data-a="mult:${v}" class="${bm === v ? 'on' : 'mute'}">${v ? 'x' + v : 'max'}</button>`).join('')}</span></div>`;
     for (const u of UNITS) {
       const us = st.units[u.id]; const unl = g.unitUnlocked(u.id);
       if (!unl) {
         h += `<div class="row locked">${ui.portrait(u.sprite)}<div class="mid"><span class="nm">${u.name}</span><span class="mute">${u.unique ? UNLOCK[u.unique].tease : `reach wave ${(u.unlockGw % 30) + 1} of ${REGIONS[Math.floor(u.unlockGw / 30)].name}`}</span></div><div class="cta"><span class="l">locked</span></div></div>`;
         continue;
       }
-      const s = unitStats(st, m, u); const lu = g.levelUpCount(u.id); const sc = summonCost(st, m, u);
+      const fu = formDef(u, formOf(st, u.id)); const s = unitStats(st, m, fu); const lu = g.levelUpCount(u.id); const sc = summonCost(st, m, u);
       const capOk = g.capFree() >= unitCap(m, u); const away = awayCount(st, u.id);
       const statTxt = u.role === 'support' ? `heal ${fmt(u.heal! * s.hp / u.hp)}` : `dps ${fmt(s.dps)}`;
       const exp = ui.expanded === u.id;
-      h += `<div class="row">${ui.portrait(u.sprite)}<div class="mid" data-a="expand:${u.id}"><span class="nm">${u.name} <span class="mute">×${us.n}${away ? ` (${away} away)` : ''}</span></span>
+      h += `<div class="row">${ui.portrait(u.sprite)}<div class="mid" data-a="expand:${u.id}"><span class="nm">${fu.name} <span class="mute">×${us.n}${away ? ` (${away} away)` : ''}</span></span>
         <span class="st"><span class="jade">lv ${us.lvl}</span><span class="mute">${statTxt}</span><span class="mute">hp ${fmt(s.hp)}</span></span>
         <div class="pb"><i style="width:${(us.lvl % 25) / 25 * 100}%"></i></div>${exp ? `<span class="ds">${u.desc} cap ${unitCap(m, u)} · ${u.family} · ${u.role}. next milestone lv ${Math.ceil((us.lvl + 1) / 25) * 25} (x1.35).</span>` : ''}</div>
         <div class="side">${us.n > 0 ? `<button class="cta ${lu.ok ? 'ok' : ''}" data-a="lvl:${u.id}" data-hold="1"><span class="l">level up${lu.n > 1 ? ' x' + lu.n : ''}</span><span class="c">${ui.ico('soul')}${fmt(lu.cost)}</span></button>` : `<div class="cta"><span class="l mute">raise one first</span><span class="c mute">joins at lv ${g.joinLevel(u.id)}</span></div>`}

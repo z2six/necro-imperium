@@ -5,6 +5,7 @@
 import type { GameState } from './state';
 import { necroLevel } from './necro';
 import { GATES } from '../content/gates';
+import { REGIONS } from '../content/regions';
 
 export interface UnlockDef {
   id: string;
@@ -30,6 +31,7 @@ export const UNLOCKS: UnlockDef[] = [
   { id: 'weekly', name: 'weekly decrees and challenges', tease: 'opens on your second day', open: st => t(st, 'conquer') > 0 && st.clock >= GATES.day2Clock },
   { id: 'blood', name: 'blood vials', tease: 'reach greywall in your second reign', open: st => st.prestige.count + 1 >= GATES.blood.reign && st.regionUnlocked >= GATES.blood.region },
   { id: 'darkknow', name: 'dark knowledge and dark contracts', tease: 'defeat the first boss of your third reign', open: st => st.prestige.count + 1 >= GATES.darkKnowledge.reign && st.maxGw >= GATES.darkKnowledge.gw },
+  { id: 'catacombs', name: 'the catacombs', tease: 'conquer blackfen marsh', open: st => { const r = REGIONS[GATES.catacombs.region]; return !!r && !!st.realm.record[r.id]; } },
 ];
 export const UNLOCK: Record<string, UnlockDef> = Object.fromEntries(UNLOCKS.map(u => [u.id, u]));
 

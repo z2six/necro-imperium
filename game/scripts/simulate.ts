@@ -4,17 +4,19 @@
 // Usage: tsx scripts/simulate.ts [days=7] [--smoke]   (--smoke: 1 day, 2 profiles, no file written; used by verify)
 import { writeFileSync, existsSync } from 'node:fs';
 import { necroLevel } from '../src/core/necro';
+import { ETERNAL_AFTER } from '../src/content/regions';
 (globalThis as any).__DEV_TOOLS__ = false;
 (globalThis as any).__BUILD_FLAVOR__ = 'test';
 const { Game, DT } = await import('../src/core/game');
 const { bot } = await import('../src/dev/bot');
 const { AD_LIMITS } = await import('../src/core/content');
 const { reliefTargets, nextArrival } = await import('../src/core/relief');
+const { eternalUnlocked } = await import('../src/core/mods');
 
-interface Profile { id: string; label: string; sessions: number; minutes: number; ads: boolean; buy: string[]; seals?: boolean }
+interface Profile { id: string; label: string; sessions: number; minutes: number; ads: boolean; buy: string[]; seals?: boolean; /** minutes of the very first session (day 1, session 1) when it differs */ first?: number }
 const PROFILES: Profile[] = [
   { id: 'free-casual', label: 'free, casual', sessions: 3, minutes: 4, ads: false, buy: [] },
-  { id: 'typical', label: 'typical (benchmark median: 4 × 3.5 min, ads)', sessions: 4, minutes: 3.5, ads: true, buy: [] },
+  { id: 'typical', label: 'typical (40 min first session, then 4 × 3.5 min a day, ads)', sessions: 4, minutes: 3.5, first: 40, ads: true, buy: [] },
   { id: 'free-engaged', label: 'free, engaged', sessions: 6, minutes: 10, ads: false, buy: [] },
   { id: 'ads-casual', label: 'ad-watcher, casual', sessions: 3, minutes: 4, ads: true, buy: [] },
   { id: 'ads-engaged', label: 'ad-watcher, engaged', sessions: 6, minutes: 10, ads: true, buy: [] },
@@ -29,7 +31,7 @@ const MILESTONES: [string, (g: any) => boolean][] = [
   ['region 3', g => g.st.regionUnlocked >= 2],
   ['first succession', g => g.st.prestige.count >= 1],
   ['second succession (reign 3: region rules)', g => g.st.prestige.count >= 2],
-  ['eternal crypts (4th succession)', g => g.st.prestige.count >= 4],
+  [`eternal crypts (succession ${ETERNAL_AFTER})`, g => eternalUnlocked(g.st)],
   ['dominion (first ascension)', g => g.st.dominion.count >= 1],
   ['a challenge won', g => (g.st.tally.challenge ?? 0) >= 1],
   ['necromancer lv 10', g => necroLevel(g.st.necro.xp).lvl >= 10],
@@ -52,13 +54,14 @@ function run(p: Profile, days: number) {
   for (day = 0; day < days; day++) {
     for (let s = 0; s < p.sessions; s++) {
       // time away: overnight before the first session of a day, otherwise the spacing between sessions
-      const away = day === 0 && s === 0 ? 0 : (s === 0 ? 8 * 3600 + gap - p.minutes * 60 : gap - p.minutes * 60);
+      const mins = day === 0 && s === 0 ? p.first ?? p.minutes : p.minutes;
+      const away = day === 0 && s === 0 ? 0 : (s === 0 ? 8 * 3600 + gap - mins * 60 : gap - (day === 0 && s === 1 ? p.first ?? p.minutes : p.minutes) * 60);
       if (away > 0) buySeals(away);
       if (away > 0) { const rep = g.computeOffline(away); g.applyOffline(rep, useAd('offline2x') ? 2 : 1); }
       if (useAd('surge')) g.surge();
       if (useAd('chest')) g.grant(g.chestReward());
       if (g.st.exps.length && useAd('hasten')) g.hasten(0);
-      const steps = Math.round(p.minutes * 60 / DT);
+      const steps = Math.round(mins * 60 / DT);
       for (let i = 0; i < steps; i++) {
         g.step(DT); active += DT;
         if (i % 40 === 0) { bot(g, { succeedAt: 75 }); buySeals(40 * DT); if (g.battle.headless !== true) { g.battle.headless = true; } check(); }
@@ -88,10 +91,10 @@ const by = Object.fromEntries(res.map(r => [r.p.id, r]));
 if (res.some(r => !r.hit['wave 10'])) { console.error('FAIL: a profile never reached wave 10 on day 1'); bad++; }
 if (!smoke) {
   const t = (id: string, m: string) => by[id]?.hit[m] ? by[id].hit[m].day * 100 + by[id].hit[m].active : 1e9;
-  if (t('ads-engaged', 'region 2') > t('free-engaged', 'region 2')) { console.error('FAIL: ads made region 2 slower'); bad++; }
+  if (by['ads-engaged'] && by['free-engaged'] && t('ads-engaged', 'region 2') > t('free-engaged', 'region 2')) { console.error('FAIL: ads made region 2 slower'); bad++; }
   // no product may more than halve the time to the first succession compared with a free ad-watcher
   const act = (id: string) => by[id]?.hit['first succession']?.active ?? 1e9;
-  if (act('payer-large') < act('ads-engaged') * .5 || act('payer-small') < act('ads-engaged') * .5) { console.error('FAIL: a product more than halves the time to the first succession'); bad++; }
+  if (by['ads-engaged'] && (act('payer-large') < act('ads-engaged') * .5 || act('payer-small') < act('ads-engaged') * .5)) { console.error('FAIL: a product more than halves the time to the first succession'); bad++; }
 }
 // pacing targets (ECONOMY.md in the PC docs folder; Assumed until the owner sets them). Reported, not enforced, until Gate 3.
 const targets: string[] = [];
@@ -99,19 +102,15 @@ if (!smoke) {
   const d = (id: string, m: string) => by[id]?.hit[m]?.day ?? 99;
   const T = (ok: boolean, txt: string) => targets.push(`- ${ok ? 'MET ' : 'MISS'} ${txt}`);
   const a = (id: string, m: string) => by[id]?.hit[m]?.active ?? 99;
-  // owner's cadence (2026-11-30): a big unlock on days 1, 3 and 5 for a typical player
+  // owner's cadence (ECONOMY.md §3, 2026-12-02): pacing is tuned to the typical player only
   const tp = (m: string) => d('typical', m);
-  T(tp('wave 30 (region 1 boss)') === 1, `CADENCE typical: day 1 = first region conquered (now day ${tp('wave 30 (region 1 boss)')})`);
-  T(tp('first succession') === 3, `CADENCE typical: day 3 = first succession and the sigil tree (now day ${tp('first succession')})`);
-  T(Math.abs(tp('second succession (reign 3: region rules)') - 5) <= 1, `CADENCE typical: day 5 (±1) = third reign, region rules (now day ${tp('second succession (reign 3: region rules)')})`);
-  T(tp('eternal crypts (4th succession)') >= 7, `CADENCE typical: eternal crypts after week 1 (now day ${tp('eternal crypts (4th succession)')})`);
-  T(d('free-engaged', 'first succession') >= 2, `CADENCE free engaged: first succession not on day 1 (now day ${d('free-engaged', 'first succession')})`);
-  T(a('free-engaged', 'first succession') >= 2, `free engaged: first succession after ≥ 2 active hours (concept §26 "mid game 2–20 h"; now ${a('free-engaged', 'first succession')} h)`);
-  T(a('free-engaged', 'wave 30 (region 1 boss)') <= 2, `free engaged: first boss within the first 2 active hours (concept §26 "early game 0–2 h"; now ${a('free-engaged', 'wave 30 (region 1 boss)')} h)`);
-  T(d('free-engaged', 'first succession') >= 3 && d('free-engaged', 'first succession') <= 5, `free engaged: first succession on day 3–5 (now day ${d('free-engaged', 'first succession')})`);
-  T(d('free-casual', 'first succession') >= 5 && d('free-casual', 'first succession') <= 8, `free casual: first succession on day 5–8 (now day ${d('free-casual', 'first succession')})`);
-  T(d('free-engaged', 'region 3') >= 3, `free engaged: region 3 not before day 3 (now day ${d('free-engaged', 'region 3')})`);
-  T(d('payer-large', 'second succession (reign 3: region rules)') >= 3, `payer large: second succession not before day 3 (now day ${d('payer-large', 'second succession (reign 3: region rules)')})`);
+  const EC = MILESTONES[6][0];
+  T(tp('wave 30 (region 1 boss)') === 1 && a('typical', 'wave 30 (region 1 boss)') <= (by.typical?.p.first ?? 0) / 60, `typical: first conquest in session 1 on day 1 (now day ${tp('wave 30 (region 1 boss)')}, ${a('typical', 'wave 30 (region 1 boss)')} h played)`);
+  T(tp('first succession') === 3, `typical: day 3 = first succession and the sigil tree (now day ${tp('first succession')})`);
+  T(Math.abs(tp('second succession (reign 3: region rules)') - 5) <= 1, `typical: day 5 (±1) = third reign, region rules (now day ${tp('second succession (reign 3: region rules)')})`);
+  const ec = by.typical?.hit[EC], s2 = by.typical?.hit['second succession (reign 3: region rules)'];
+  T(!!ec && !!s2 && ec.active <= s2.active, `typical: eternal crypts at the 2nd succession (now ${ec ? `day ${ec.day}` : 'not reached in the run'})`);
+  T(d('free-engaged', 'first succession') >= 2, `engaged: first succession not on day 1 (now day ${d('free-engaged', 'first succession')})`);
   console.log('\npacing targets:\n' + targets.join('\n'));
 }
 console.log(`simulate: ${bad ? 'FAILED' : 'OK'} — ${list.length} profile(s) × ${days} day(s) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);

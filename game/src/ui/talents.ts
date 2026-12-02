@@ -10,7 +10,7 @@ export function necroRow(ui: UI) {
   const f = L.need ? L.into / L.need : 1;
   return `<div class="row nrow">${ui.portrait('necromancer')}<div class="mid"><span class="nm">necromancer <span class="jade">lv ${L.lvl}${L.lvl >= LEVEL_MAX ? ' max' : ''}</span></span>
     <div class="obar"><i style="width:${(f * 100).toFixed(1)}%"></i></div><span class="mute">${L.need ? `${fmt(L.into)} / ${fmt(L.need)} experience · from waves, bosses, conquest, research and orders` : 'the dark has nothing left to teach'}</span></div>
-    <button class="cta ${free > 0 ? 'amb ok' : ''}" data-a="talents"><span class="l">talents</span><span class="c">${free > 0 ? `${free} to spend` : `${spentIn(st)} spent`}</span></button></div>`;
+    <button class="cta ${free > 0 ? 'amb ok' : ''}" data-a="talents"><span class="l">grimoire</span><span class="c">${free > 0 ? `${free} to spend` : `${spentIn(st)} spent`}</span></button></div>`;
 }
 
 export function talentCard(ui: UI, branch?: string) {
@@ -28,7 +28,7 @@ export function talentCard(ui: UI, branch?: string) {
     }
   }
   const spent = spentIn(st), rc = respecCost(spent);
-  ui.modalCard(`<h2>talents</h2><div class="mute">level ${necroLevel(st.necro.xp).lvl} · <span class="${free > 0 ? 'amber' : ''}">${free} point${free === 1 ? '' : 's'} to spend</span> · one point per level, kept forever</div>
+  ui.modalCard(`<h2>the grimoire</h2><div class="mute">level ${necroLevel(st.necro.xp).lvl} · <span class="${free > 0 ? 'amber' : ''}">${free} point${free === 1 ? '' : 's'} to spend</span> · one point per level, kept forever</div>
     <div class="opts tal">${tabs}</div><div class="mute">${b.desc}</div><div class="tlist">${rows}</div>
     <div class="btns">${spent ? `<button class="cta sm" data-a="respec"><span class="l">unbind all</span><span class="c">${rc ? `${ui.ico('relic')}${rc}` : 'free'}</span></button>` : ''}<button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);
 }

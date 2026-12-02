@@ -1,8 +1,9 @@
 import { newRelief, type ReliefState } from './relief';
 import { checkUnlocks } from './unlocks';
+import { newCata, syncKeys, type CataState } from './catacombs';
 import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface UnitState { lvl: number; n: number }
 export interface ObjState { id: string; target: number; base: number; done: boolean; claimed: boolean }
@@ -57,6 +58,8 @@ export interface GameState {
   tut: { step: number; done: boolean; seen: Record<string, boolean> };
   /** systems opened by the unlock order (core/unlocks.ts): id -> 1; never reset */
   unl: Record<string, number>;
+  /** the Catacombs: Tomb Keys, open doors, B/C form picks, writs, dual forms (core/catacombs.ts) */
+  cata: CataState;
   daily: { day: string; claimed: boolean; streak: number };
   rates: { gold: number; souls: number; corpses: number; bones: number; essence: number; kps: number; wps: number };
   log: string[];
@@ -85,6 +88,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
     unl: {},
+    cata: newCata(),
     daily: { day: '', claimed: false, streak: 0 },
     rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     log: [],
@@ -107,6 +111,7 @@ export function migrate(raw: any): GameState {
   if ((raw?.v ?? 0) < 4) { backfillRealm(st); if (st.codex.bosses.lantern || st.prestige.count > 0) st.research.done.rite = true; } // 0.11: earlier players keep their throne path
   if ((raw?.v ?? 0) < 6) { const t = st.tally; st.necro.xp = (t.wave ?? 0) * 5 + (t.boss ?? 0) * 30 + (t.conquer ?? 0) * 150; } // 0.14: earlier play counts
   if ((raw?.v ?? 0) < 8) checkUnlocks(st); // 0.18: systems a player already reached stay open
+  if ((raw?.v ?? 0) < 9) syncKeys(st); // 0.19: keys for conquests, bosses and Dominions already behind you
   st.v = SAVE_VERSION;
   for (const k of Object.keys(st.res) as Res[]) if (!isFinite(st.res[k]) || st.res[k] < 0) st.res[k] = 0;
   return st;

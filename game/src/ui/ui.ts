@@ -17,6 +17,9 @@ import type { Tab } from './shared';
 import * as P from './panes';
 import * as M from './menus';
 import * as W from './worldmap';
+import { cataCard } from './catacombs';
+import { DOOR } from '../content/catacombs';
+import { FORM_STATS } from '../content/forms';
 import { talentCard } from './talents';
 import { TALENT } from '../content/talents';
 import { UNLOCK, isOpen } from '../core/unlocks';
@@ -159,7 +162,7 @@ export class UI {
     set('rate', st.rates.souls > 0 ? `+${fmt(st.rates.souls)}/s` : '');
     const farm = $('#farm'); farm.style.display = st.farming ? '' : 'none';
     $('#mapb').classList.toggle('locked', !isOpen(st, 'map'));
-    const tb = $('#talbtn'), tp = pointsFree(st); tb.style.display = tp > 0 ? '' : 'none'; if (tp > 0 && tb.textContent !== `talents ${tp}`) tb.textContent = `talents ${tp}`;
+    const tb = $('#talbtn'), tp = pointsFree(st); tb.style.display = tp > 0 ? '' : 'none'; if (tp > 0 && tb.textContent !== `grimoire ${tp}`) tb.textContent = `grimoire ${tp}`;
     const ordb = $('#ordb'); const oc = g.claimable(); ordb.style.display = oc > 0 ? '' : 'none'; if (oc > 0 && ordb.textContent !== `orders ${oc}`) ordb.textContent = `orders ${oc}`;
     const surge = $('#surge'); const sl = st.surgeUntil - st.clock; surge.style.display = sl > 0 ? '' : 'none'; if (sl > 0) surge.textContent = `soul surge ${fmtTime(sl)}`;
     // boss
@@ -181,7 +184,8 @@ export class UI {
       if (ac) { ac.style.display = autoOk ? '' : 'none'; ac.classList.toggle('on', st.spellAuto); ac.textContent = pre === 'd' ? (st.spellAuto ? 'auto on' : 'auto off') : 'auto'; }
       for (const s of SPELLS) {
         const btn = document.getElementById(`${pre}-${s.id}`); if (!btn) continue;
-        const locked = st.maxGw < s.unlockGw; const cd = b.cd[s.id]; const frac = locked ? 1 : cd / s.cd;
+        const locked = !b.spellKnown(s.id); const cd = b.cd[s.id];
+        const wrap = btn.parentElement as HTMLElement; const hide = !!s.crypt && locked; if (wrap.style.display !== (hide ? 'none' : '')) wrap.style.display = hide ? 'none' : ''; const frac = locked ? 1 : cd / s.cd;
         btn.classList.toggle('locked', locked); btn.classList.toggle('cd', cd > 0); btn.classList.toggle('ready', !locked && cd <= 0 && b.castable(s.id));
         (btn.querySelector('.arc') as SVGElement).setAttribute('stroke-dashoffset', String(81.7 * frac));
         const lb = document.getElementById(`${pre}l-${s.id}`); if (lb) { const t = locked ? `wave ${s.unlockGw + 1}` : cd > 0 ? `${Math.ceil(cd)}s` : s.id; if (lb.textContent !== t) lb.textContent = t; lb.className = 't lbl ' + (cd > 0 || locked ? 'mute' : ''); }
@@ -292,6 +296,12 @@ export class UI {
       case 'oclaim': { const r = g.claimObjective(v); if (r) { audio.play('relic'); this.toast('reward: ' + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_claim', { id: v }); } break; }
       case 'obonus': { const r = g.claimBonus(v === 'w'); if (r) { audio.play('victory'); this.toast(`${v === 'w' ? 'weekly' : 'daily'} set complete: ` + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_set', { kind: v === 'w' ? 'weekly' : 'daily' }); } break; }
       case 'talents': talentCard(this); break;
+      case 'cata': if (!isOpen(st, 'catacombs')) { this.toast(`the catacombs open when you ${UNLOCK.catacombs.tease}.`); break; } cataCard(this); break;
+      case 'door': cataCard(this, v); break;
+      case 'dooropen': if (g.openDoor(v)) { audio.play('level'); native.vibrate(14); this.toast(`the door groans open: ${DOOR[v].name}`); } cataCard(this, v); break;
+      case 'pick': if (g.pickForm(v, Number(w))) { audio.play('summon'); native.vibrate(20); this.toast(`the ${UNIT[v].name} rises anew as ${FORM_STATS[v][Number(w) - 1].name}`); } cataCard(this); break;
+      case 'exhume': if (g.exhume(v)) this.toast(`the ${UNIT[v].name} is exhumed. choose its form again.`); cataCard(this); break;
+      case 'dual': g.setDual(v, w === 'off' ? null : Number(w)); cataCard(this); break;
       case 'chal': { const [id, t] = v.split('.'); if (g.startChallenge(id, Number(t))) { this.setOpen(false); audio.play('summon'); track('challenge_start', { id, tier: Number(t) }); } break; }
       case 'chalquit': g.abandonChallenge(); this.toast('you left the challenge. back to the campaign.'); break;
       case 'pact': if (g.signContract(v)) { audio.play('relic'); this.toast(`${CONTRACT[v].name} signed: ${CONTRACT[v].reward}`); track('contract_sign', { id: v }); } break;
@@ -451,7 +461,7 @@ export class UI {
   onGame(k: string, d: any) {
     if (k === 'research') { this.toast(`research complete: ${RESEARCH.find(r => r.id === d)!.name}`); audio.play('relic'); }
     if (k === 'objdone') { this.toast(`order complete: ${objText(d, this.g.st.obj.daily.concat(this.g.st.obj.weekly).find(s => s.id === d)?.target ?? 0)}`); audio.play('relic'); track('objective_complete', { id: d }); }
-    if (k === 'levelup') { this.banner(`the necromancer reaches level ${d}`, 'jade'); this.toast('a talent point to spend: legion tab, talents'); audio.play('victory'); track('necro_level', { level: Number(d) }); }
+    if (k === 'levelup') { this.banner(`the necromancer reaches level ${d}`, 'jade'); this.toast('a grimoire point to spend: legion tab, grimoire'); audio.play('victory'); track('necro_level', { level: Number(d) }); }
     // seal analytics (Balance, 2026-12-02): free seal used, region sealed, relief arrival
     if (k === 'seal') { const id = REGIONS[d.i]?.id ?? String(d.i); if (d.kind === 'free') track('free_seal_used', { region: id }); track('region_sealed', { region: id, kind: d.kind, hours: d.kind === 'free' ? 6 : 12 }); }
     if (k === 'relief') track('relief_arrival', { region: REGIONS[d.i]?.id ?? String(d.i), waves: d.waves, fell: d.fell });

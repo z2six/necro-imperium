@@ -6,6 +6,8 @@ import { Rng } from './rng';
 import { traitMult, type Hitter } from '../content/traits';
 const SPELL_HITTER: Hitter = { role: 'spell', range: 999, magic: true, splash: 1, pierce: 0, shred: 0, slowHit: 0, kind: 'spirit' };
 import { GATES } from '../content/gates';
+import { formDef } from '../content/forms';
+import { cataSpell, formOf, rollForm } from './catacombs';
 import { gainXp } from './necro';
 import { XP } from '../content/talents';
 import { CHALLENGE, CONTRACT, challengeReward, MutId } from '../content/challenges';
@@ -37,6 +39,7 @@ export interface Ent {
   heal: number; aura: number; explode: number; lob: number; rangedResist: number; gold: number; souls: number; corpse: number; deadT: number; enraged: boolean;
   rise?: number; riseMax?: number; // seconds left climbing out of the grave (units only)
   healing?: boolean;               // the last action was a heal (casters play their heal row)
+  form?: number;                   // units: 0 = A, 1 = B, 2 = C (the Catacombs, MGDD §07b)
 }
 /** arc: peak height of a lobbed shot over its straight path, d0: its launch distance */
 export interface Proj { arc?: number; d0?: number; x: number; y: number; tid: number; side: 0 | 1; dmg: number; kind: string; spd: number; magic: boolean; holy: number; splash: number; src: number; life: number }
@@ -47,8 +50,8 @@ export interface Zone { kind: 'plague' | 'wall'; x: number; y: number; r: number
 export class Battle {
   units: Ent[] = []; foes: Ent[] = []; projs: Proj[] = []; corpses: Corpse[] = []; zones: Zone[] = [];
   events: Ev[] = []; respawn: { key: string; t: number }[] = [];
-  cd: Record<SpellId, number> = { raise: 2, burst: 4, wall: 6, plague: 6 };
-  queue: string[] = []; spawnT = 0; waveT = 0; waveGw = 0; bossWave = false; bossId = ''; eliteId = ''; bossT = 0; clearT = 0; waveActive = false;
+  cd: Record<SpellId, number> = { raise: 2, burst: 4, wall: 6, plague: 6, drain: 6 };
+  queue: string[] = []; spawnT = 0; waveT = 0; waveGw = 0; bossWave = false; bossId = ''; eliteId = ''; bossT = 0; clearT = 0; waveActive = false; gapMult = 1;
   crypt = { hp: 1, max: 1 }; necroT = 0; necroCast = 0; necroFire = 0; necroTid = -1; nid = 1; time = 0; burstT = 0;
   acc = { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kills: 0, waves: 0, t: 0 };
   rng: Rng; headless = false; engaged = new Map<number, number>();
@@ -77,17 +80,26 @@ export class Battle {
       }
     }
   }
+  /** a player unit's definition in the form this entity was raised in */
+  ud(e: Ent): UnitDef | undefined { const u = UNIT[e.key]; return u && e.form ? formDef(u, e.form) : u; }
+  /** the form a newly raised unit takes (dual forms roll their split) */
+  formFor(id: string) { return this.st.cata.dual[id] !== undefined ? rollForm(this.st, id, this.rng.next()) : formOf(this.st, id); }
+  /** a form pick changed: the unit's living bodies take the new form */
+  reform(id: string) { for (const e of this.units) if (e.key === id && !e.temp) e.form = this.formFor(id); this.refreshStats(); }
   refreshStats() {
     for (const e of this.units) {
-      const u = UNIT[e.key]; if (!u) continue;
+      const u = this.ud(e); if (!u) continue;
       const s = unitStats(this.st, this.m, u);
       const f = e.hp / e.maxHp; e.maxHp = s.hp; e.hp = s.hp * f; e.dmg = s.dmg; e.period = s.period;
       e.evade = (u.evade ?? 0) + this.m.evade[u.family];
-      e.speed = u.speed; e.range = u.range; this.applyRule(e);
+      e.speed = u.speed; e.range = u.range; e.armor = u.armor ?? 0; e.magic = !!u.magic; e.taunt = !!u.taunt; e.splash = u.splash ?? 0; e.pierce = u.pierce ?? 0;
+      e.shred = u.shred ?? 0; e.slowHit = u.slowHit ?? 0; e.heal = u.heal ?? 0; e.aura = u.aura ?? 0;
+      e.lifesteal = (u.lifesteal ?? 0) + (u.family === 'flesh' ? this.m.fleshSteal : 0); this.applyRule(e);
     }
     const f = this.crypt.hp / this.crypt.max; this.crypt.max = 400 * this.m.cryptHp; this.crypt.hp = this.crypt.max * f;
   }
-  spawnUnit(u: UnitDef, temp = false, x?: number, y?: number) {
+  spawnUnit(u0: UnitDef, temp = false, x?: number, y?: number) {
+    const form = u0.id in this.st.units ? this.formFor(u0.id) : 0; const u = form ? formDef(u0, form) : u0;
     const s = unitStats(this.st, this.m, u);
     const idx = this.units.length;
     const role = u.role;
@@ -104,7 +116,7 @@ export class Battle {
       magic: !!u.magic, holy: 0, t: this.rng.next() * s.period, target: -1, state: 'walk', animT: 0, atkT: 0, flash: 0, poison: 0, poisonT: 0, slow: 0,
       life: temp ? 25 : 1e9, boss: false, float: !!u.float, role, kind: u.family, temp, taunt: !!u.taunt, splash: u.splash ?? 0, pierce: u.pierce ?? 0,
       shred: u.shred ?? 0, slowHit: u.slowHit ?? 0, lifesteal: (u.lifesteal ?? 0) + (u.family === 'flesh' ? this.m.fleshSteal : 0), heal: u.heal ?? 0, aura: u.aura ?? 0, explode: 0, lob: 0, rangedResist: 0,
-      gold: 0, souls: 0, corpse: 0, deadT: 0, enraged: false,
+      gold: 0, souls: 0, corpse: 0, deadT: 0, enraged: false, form,
     };
     e.px = e.x; e.py = e.y; this.applyRule(e);
     // every undead claws its way out of the ground (spirits fade in) before it can act
@@ -149,8 +161,10 @@ export class Battle {
     let avail = reg.pool.filter((_, i) => inRegion >= i * 4 + 1 || w > 30);
     if (this.mut('zeal') || this.pact?.holyMore) avail = [...avail, ...avail.filter(id => ENEMY[id].kind === 'holy'), ...avail.filter(id => ENEMY[id].kind === 'holy')];
     let n = Math.min(22, 5 + Math.floor(inRegion * .4) + st.region * 2 + (w > 30 ? Math.floor((w - 30) / 5) : 0));
-    if (!ch && w <= WAVES_PER_REGION) n = Math.round(n * (reg.waveSize ?? 1)); // Frostgrave's longer waves (Balance)
+    const teach = !ch && w <= WAVES_PER_REGION && st.prestige.count === 0; // the first-session teaching pace: reign 1 only (Balance)
+    if (teach) n = Math.round(n * (reg.waveSize ?? 1)); // Frostgrave's longer waves
     if (this.mut('swarm')) n *= 2;
+    this.gapMult = teach ? reg.spawnGap ?? 1 : 1; // slower spawns stretch the wave
     const q: string[] = [];
     if (this.bossWave) {
       this.bossId = cd ? (ch!.wave === cd.waves ? reg.boss : reg.midBoss) : bossKey!;
@@ -272,9 +286,10 @@ export class Battle {
   }
 
   // ----------------------------------------------------------------- spells
+  /** the necromancer knows this spell: its wave is reached, or its catacomb spell crypt is open */
+  spellKnown(id: SpellId) { const sp = SPELLS.find(s => s.id === id)!; return sp.crypt ? cataSpell(this.st, id) : this.st.maxGw >= sp.unlockGw; }
   castable(id: SpellId) {
-    const sp = SPELLS.find(s => s.id === id)!;
-    if (this.st.maxGw < sp.unlockGw) return false;
+    if (!this.spellKnown(id)) return false;
     if (this.mut('silence') || this.pact?.noSpells) return false;
     if (this.cd[id] > 0) return false;
     if (id === 'raise' && this.st.res.corpses < 1) return false;
@@ -315,6 +330,13 @@ export class Battle {
       const x = Math.min(F.ADV_X, front);
       this.zones.push({ kind: 'wall', x, y: (F.Y0 + F.Y1) / 2, r: 0, t: m.wallDur, dps: 0, hp: this.crypt.max * .5 * m.wallHp, maxHp: this.crypt.max * .5 * m.wallHp });
       this.emit({ t: 'spell', s: id, x, y: (F.Y0 + F.Y1) / 2 });
+    } else if (id === 'drain') {
+      const { e } = this.densest(40);
+      if (!e) return false;
+      let drunk = 0;
+      for (const f of [...this.foes]) if (f.state !== 'dead' && this.dist(f, e) < 40) { const h0 = f.hp; this.damage(null, f, power * 4, { magic: true, spell: true }); drunk += Math.max(0, h0 - Math.max(0, f.hp)); }
+      const live = this.units.filter(u => u.state !== 'dead'); for (const u of live) u.hp = Math.min(u.maxHp, u.hp + drunk * .6 / live.length);
+      this.emit({ t: 'spell', s: id, x: e.x, y: e.y, r: 40 });
     } else if (id === 'plague') {
       const { e } = this.densest(44);
       if (!e) return false;
@@ -338,6 +360,7 @@ export class Battle {
     if (this.castable('burst') && (this.densest(40).n >= 3 || boss)) this.cast('burst');
     if (this.castable('wall') && (live.some(f => f.x < F.HOLD_X + 20) || boss)) this.cast('wall');
     if (this.castable('plague') && (this.densest(44).n >= 4 || boss)) this.cast('plague');
+    if (this.castable('drain') && (this.densest(40).n >= 3 || boss) && this.units.some(u => u.state !== 'dead' && u.hp < u.maxHp * .7)) this.cast('drain');
   }
 
   // ----------------------------------------------------------------- main step
@@ -352,7 +375,7 @@ export class Battle {
     // spawn queue
     if (this.waveActive && this.queue.length) {
       this.spawnT -= dt;
-      if (this.spawnT <= 0) { this.spawnFoe(this.queue.shift()!); this.spawnT = .7 + this.rng.next() * .8; }
+      if (this.spawnT <= 0) { this.spawnFoe(this.queue.shift()!); this.spawnT = (.7 + this.rng.next() * .8) * this.gapMult; }
     }
     if (st.spellAuto && this.m.autoCast) this.autoCast();
     const all = [this.units, this.foes];
@@ -426,7 +449,7 @@ export class Battle {
             this.damage(e, tgt, dmg, { magic: e.magic });
             if (e.splash) for (const f of this.foes) if (f !== tgt && f.state !== 'dead' && this.dist(tgt, f) < 18) this.damage(e, f, dmg * e.splash, { magic: e.magic });
             if (e.pierce) { const behind = this.foes.find(f => f !== tgt && f.state !== 'dead' && f.x > tgt!.x && f.x - tgt!.x < 20 && Math.abs(f.y - tgt!.y) < 8); if (behind) this.damage(e, behind, dmg, {}); }
-            const u = UNIT[e.key]; if (u?.poison) { tgt.poison = dmg * u.poison * this.m.poison / 3; tgt.poisonT = 3; }
+            const u = this.ud(e); if (u?.poison) { tgt.poison = dmg * u.poison * this.m.poison / 3; tgt.poisonT = 3; }
             if (e.kind === 'spirit' && this.m.spiritSplash) for (const f of this.foes) if (f !== tgt && f.state !== 'dead' && this.dist(tgt, f) < 22) this.damage(e, f, dmg * this.m.spiritSplash, { magic: true });
             this.emit({ t: 'swing', x: e.x + 10, y: e.y - 16, s: e.key });
           } else {

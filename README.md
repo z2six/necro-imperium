@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.18.0
+# Necro Imperium: Idle Defense · private Android alpha 0.19.0
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,14 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.19.0
+- **The Catacombs** (MGDD §07b, basic version): a maze behind locked doors, one wing per region (a wing opens with that region's first conquest). Doors open only next to an open one and cost **Tomb Keys** (first conquest of each region, first kill of each boss, each Dominion; keys bank up before the Catacombs open and never reset). Door types: small chambers, shrines, sealed vaults, a spell crypt (new spell **drinking dark**), and 13 unit tombs. Opens with the first Blackfen conquest (`GATES.catacombs`). Entry: the legion tab.
+- **B/C unit forms**: opening a unit's tomb lets you pick its B or C form; the pick is saved (save v9), the legion fields it (stats, counters and look), and it holds through succession. Each form leans on one trait counter. The form roles are a proposal until the owner sets them in the art pipeline thread.
+- **Exhumation Writ**: resets a unit's pick; the first reset is free, writs come from the weekly decree bonus and each region boss's first kill.
+- **Dual forms**: the Dominion edict "twin graves" lets up to 3 units field both forms with a split (50/50, then 75/25 ... 100/0).
+- Doors and form picks reset on Dominion. The talents are now called **the Grimoire** in the interface.
+- **Balance (pass 4):** Frostgrave's teaching pace (spawn gap ×2.8, waves ×2) applies in reign 1 only; the rite of succession needs 3 conquests; dread majesty compounds (×1.2 per level); eternal crypts after the 2nd succession again (0.18.0 had lost this change). Simulator: typical profile with a 40-minute first session, targets per ECONOMY.md §3; `scripts/pace.ts` measures waves 10/20/30.
 
 ## What changed in 0.18.0 (the realm opens in order)
 - Unlock order (UNLOCK_PLAN v3): systems open on in-game triggers. Frostgrave's elite at wave 10, Huntmaster Brann at wave 20 with his raisable hound, Aldren at wave 30. Save v8; every gate value lives in `content/gates.ts`.
@@ -120,7 +128,7 @@ Copy the APK to the phone and open it (allow "install unknown apps" for your fil
 - **Pacing (owner's cadence: a big unlock on days 1, 3 and 5):**
   - The throne now also needs the **rite of succession**, a research of 16 real hours. It runs while you're away, and library and sigil speed-ups don't apply. You perform it once, and it stays for later reigns. Older saves that already beat the lantern priest keep their throne path.
   - Region rules start in **reign 3**.
-  - Eternal crypts start after the **4th succession**.
+  - Eternal crypts start after the **2nd succession** (was the 4th until 0.17.7).
   - Simulator, typical player: day 1 first region conquered, day 3 first succession, day 4 reign 3 with region rules, eternal crypts after week 1. Engaged players: first succession on day 2. The simulator now checks the CADENCE targets.
 - **World map is a painted world** (`art/world_map.py` → `assets/worldmap.png`). From the bottom up:
   - your crypt

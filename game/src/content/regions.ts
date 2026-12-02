@@ -10,6 +10,8 @@ export interface RegionDef {
   eliteAt?: Record<number, string>;
   /** wave size multiplier for the campaign waves (Balance: Frostgrave about 2 so a wave lasts ~58 s) */
   waveSize?: number;
+  /** multiplier on the 0.7–1.5 s gap between spawns in campaign waves (Balance: Frostgrave 2.5) */
+  spawnGap?: number;
   grade: { lift: [number, number, number]; gain: [number, number, number]; sat: number; fog: [number, number, number]; light: [number, number, number] };
   desc: string;
   /** title the necromancer takes on conquest */
@@ -31,13 +33,13 @@ export interface RegionRule {
 /** region rules start in this reign (1 = first reign) */
 export const RULES_FROM_REIGN = 3;
 /** eternal crypts (survive succession) unlock after this many successions */
-export const ETERNAL_AFTER = 4;
+export const ETERNAL_AFTER = 2;  // MGDD change approved by the owner 2026-12-02 (was 4)
 export const CRYPT_MAX = 10;
 export const cryptCost = (lvl: number) => Math.ceil(25 * Math.pow(lvl + 1, 1.5));
 export const WAVES_PER_REGION = 30;
 export const REGIONS: RegionDef[] = [
   { id: 'frost', name: 'frostgrave pass', bg: 'frost', weather: 'snow', pool: ['recruit', 'torchbearer', 'wolf', 'warden', 'ranger', 'sister', 'paladin'],
-    midBoss: 'huntmaster', boss: 'aldren', bossAt: { 20: 'huntmaster', 30: 'aldren' }, eliteAt: { 10: 'warden' }, waveSize: 2, grade: { lift: [0.02, 0.025, 0.035], gain: [0.98, 1.0, 1.04], sat: .9, fog: [196, 204, 214], light: [120, 255, 210] },
+    midBoss: 'huntmaster', boss: 'aldren', bossAt: { 20: 'huntmaster', 30: 'aldren' }, eliteAt: { 10: 'warden' }, waveSize: 2, spawnGap: 2.8, grade: { lift: [0.02, 0.025, 0.035], gain: [0.98, 1.0, 1.04], sat: .9, fog: [196, 204, 214], light: [120, 255, 210] },
     desc: 'the high pass where the kingdom buried its dead in snow.',
     title: 'warden of the frozen dead',
     tithe: { stat: 'souls', held: .10, perCrypt: .04, label: 'souls' },

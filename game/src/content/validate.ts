@@ -1,6 +1,8 @@
 // Content checks: run by `npm run check:content` (and before every build) so a typo in a new region, unit or
 // product fails the build instead of the game. Returns a list of problems; empty = fine.
-import { UNITS, ENEMIES, BOSSES, ENEMY, REGIONS, SPELLS, STRUCTS, RESEARCH, RESEARCH_BY, RELICS, EXPEDITIONS, SIGILS, PRODUCTS, AD_LIMITS, SLOTS } from './index';
+import { DOORS, DOOR, CATA_ROOT } from './catacombs';
+import { FORM_STATS } from './forms';
+import { UNITS, UNIT, ENEMIES, BOSSES, ENEMY, REGIONS, SPELLS, STRUCTS, RESEARCH, RESEARCH_BY, RELICS, EXPEDITIONS, SIGILS, PRODUCTS, AD_LIMITS, SLOTS } from './index';
 
 export function validateContent(sprites?: Set<string>): string[] {
   const out: string[] = [];
@@ -25,6 +27,14 @@ export function validateContent(sprites?: Set<string>): string[] {
     if (!/^ni_[a-z0-9_]+$/.test(p.sku)) out.push(`product ${p.id}: sku "${p.sku}" must look like ni_lower_case`);
     if (!p.perks.length) out.push(`product ${p.id}: no perks listed`);
   }
+  // the Catacombs (MGDD §07b): doors link to real doors, every unit with B/C forms has exactly one tomb, spells exist
+  uniq('door', DOORS.map(d => d.id));
+  for (const d of DOORS) {
+    for (const l of d.links) if (l !== CATA_ROOT && !DOOR[l]) out.push(`door ${d.id}: links to unknown "${l}"`);
+    if (d.type === 'tomb' && (!d.unit || !UNIT[d.unit] || !FORM_STATS[d.unit])) out.push(`door ${d.id}: tomb of unknown or form-less unit "${d.unit}"`);
+    if (d.type === 'spell' && !SPELLS.some(s => s.id === d.spell && s.crypt)) out.push(`door ${d.id}: spell "${d.spell}" is not a crypt spell`);
+  }
+  for (const id of Object.keys(FORM_STATS)) { if (!UNIT[id]) out.push(`forms: unknown unit "${id}"`); if (DOORS.filter(d => d.unit === id).length !== 1) out.push(`forms: unit ${id} needs exactly one tomb`); }
   for (const [k, v] of Object.entries(AD_LIMITS)) if (!(v >= 0 && v <= 20)) out.push(`ad limit ${k}: ${v} out of range`);
   if (sprites) {
     for (const u of UNITS) if (!sprites.has(u.sprite)) out.push(`unit ${u.id}: sprite "${u.sprite}" missing from the atlas`);
