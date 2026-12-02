@@ -279,7 +279,7 @@ def build(quality='final', light='night'):
     gw, gd, gh = 5.5, 6.0, 9.0
     for sgn in (-1, 1):
         # the right one stands on the deck's end, out in front of the cliff bend, so it is seen (owner, 20261202-2253)
-        gx = cxm + sgn * (span / 2 + 3 + gw / 2 - 0.6) if sgn < 0 else cxm + span / 2 - 1.0
+        gx = cxm + sgn * (span / 2 + 3 + gw / 2 - 0.6) if sgn < 0 else cxm + span / 2 - 4.0
         arch.add_box(mb, (gx, yl + 2.5, zs - 8 + (zd + gh - (zs - 8)) / 2), (gw, 3.0, zd + gh - (zs - 8)), M['stone_dark'])     # the block, behind a hall
         arch.add_box(mb, (gx, yl - 0.5, zs - 8 + (zd + 0.5 - (zs - 8)) / 2), (gw, 3.0, zd + 0.5 - (zs - 8)), M['stone_dark'])  # its footing
         for sx in (-1, 1):
