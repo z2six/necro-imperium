@@ -130,42 +130,46 @@ def sapper_bomb(k):
     rng = np.random.default_rng(80 + k)
     for j in range(5):                                                   # sparks streaming behind it
         S.pix([(x - 3.5 - j * 2.2 + rng.uniform(-0.6, 0.6), y + rng.uniform(-1.6, 1.6))], 'glow_fire', (4, 4, 3, 3, 2)[j])
-    S.ellipse((x, y), 2.4, 2.4, 'iron', 2, **MT); S.pix([(x - 0.9, y - 1.0)], 'iron', 5)
-    n = (x + math.cos(a) * 2.4, y + math.sin(a) * 2.4); e = (x + math.cos(a) * 4.4, y + math.sin(a) * 4.4)
+    S.ellipse((x, y), 3.2, 3.2, 'iron', 3, **dict(MT, jag=0.0)); S.pix([(x - 1.1, y - 1.2)], 'iron', 5)          # rev2: a pixel bigger, round
+    n = (x + math.cos(a) * 3.2, y + math.sin(a) * 3.2); e = (x + math.cos(a) * 5.2, y + math.sin(a) * 5.2)
     S.stroke([n, e], 0.6, 'linen', 2, **FL)
     S.ellipse(e, 1.1, 1.1, 'glow_fire', 4, **GLOW((0, -1), (3, 5)))
     return flip(S.render(**STYLE))
 
 
-def bomb_burst():
-    """the bomb goes off: a white-hot flash, a ball of fire that swells and rises, iron and earth flung out, then black
-    smoke rolling up and embers falling"""
-    out = []; x, y = BX, BY; rng = np.random.default_rng(90)
+def draw_burst(S, x, y, f, seed=90, ground=None):
+    """the bomb going off at (x, y), frame f of 7: a white-hot flash, a ball of fire that swells and rises, iron and
+    earth flung out, then black smoke rolling up and embers falling (on any layer: the bomb's sprite, a death row)"""
+    rng = np.random.default_rng(seed); lo = ground if ground is not None else BH - 1
     bits = [(rng.uniform(-3.0, -0.15), rng.uniform(3.5, 6.0)) for _ in range(10)]
     puffs = [(rng.uniform(-5, 5), rng.uniform(-2, 1), rng.uniform(2.6, 3.8)) for _ in range(5)]
+    er = np.random.default_rng(seed + 10 + f)
+    if f >= 2:                                                           # smoke, rolling up
+        for dx, dy, r in puffs:
+            rr = r * min(1.0, 0.5 + 0.18 * f); cy = y - 2 - f * 1.6 + dy
+            S.ellipse((x + dx * (0.6 + 0.12 * f), cy), rr, rr * 0.9, 'soot', 2 if f < 5 else 1, shade='grad', gdir=(-0.6, -1), grange=(1, 3),
+                      jag=0.25, seed=seed + 1 + f, line=False)
+    if f == 0:
+        S.ellipse((x, y), 4.5, 4.0, 'glow_fire', 5, shade='flat', jag=0.1, seed=seed + 2, line=False)
+        for t in np.linspace(0, 2 * math.pi, 9)[:-1]:
+            S.stroke([(x + math.cos(t) * 3, y + math.sin(t) * 3), (x + math.cos(t) * 8, y + math.sin(t) * 7)], [1.4, 0.3], 'glow_fire', 5, **FL)
+    if 1 <= f <= 4:                                                      # the fireball, swelling, rising, cooling
+        r = (6.0, 7.5, 7.0, 5.0)[f - 1]; cy = y - (0.5, 2.0, 3.5, 5.0)[f - 1]
+        S.ellipse((x, cy), r, r * 0.85, 'glow_fire', (4, 4, 3, 3)[f - 1], shade='grad', gdir=(0, -1), grange=((3, 5), (3, 5), (2, 4), (2, 3))[f - 1],
+                  jag=0.3, seed=seed + 3 + f, line=False)
+        if f <= 2: S.ellipse((x, cy + 0.5), r * 0.45, r * 0.4, 'glow_fire', 5, shade='flat', jag=0.2, seed=seed + 7 + f, line=False)
+    for a, sp in bits:                                                   # iron and earth flung out, falling
+        d = sp * (0.6 + f * 1.2); px_, py_ = x + math.cos(a) * d, y + math.sin(a) * d + 0.45 * f * f
+        if f >= 1 and py_ < lo: S.pix([(px_, py_)], 'glow_fire' if f < 3 else 'iron', 4 if f < 3 else 3)
+    if f >= 4:                                                           # embers drifting down
+        for j in range(6 - f + 2):
+            S.pix([(x + er.uniform(-8, 8), min(lo - 1, y - 6 + er.uniform(-4, 6) + f))], 'glow_fire', int(er.choice((2, 3))))
+
+
+def bomb_burst():
+    out = []
     for f in range(7):
-        S = _bnew()
-        if f >= 2:                                                       # smoke, rolling up
-            for dx, dy, r in puffs:
-                rr = r * min(1.0, 0.5 + 0.18 * f); cy = y - 2 - f * 1.6 + dy
-                S.ellipse((x + dx * (0.6 + 0.12 * f), cy), rr, rr * 0.9, 'soot', 2 if f < 5 else 1, shade='grad', gdir=(-0.6, -1), grange=(1, 3),
-                          jag=0.25, seed=91 + f, line=False)
-        if f == 0:
-            S.ellipse((x, y), 4.5, 4.0, 'glow_fire', 5, shade='flat', jag=0.1, seed=92, line=False)
-            for t in np.linspace(0, 2 * math.pi, 9)[:-1]:
-                S.stroke([(x + math.cos(t) * 3, y + math.sin(t) * 3), (x + math.cos(t) * 8, y + math.sin(t) * 7)], [1.4, 0.3], 'glow_fire', 5, **FL)
-        if 1 <= f <= 4:                                                  # the fireball, swelling, rising, cooling
-            r = (6.0, 7.5, 7.0, 5.0)[f - 1]; cy = y - (0.5, 2.0, 3.5, 5.0)[f - 1]
-            S.ellipse((x, cy), r, r * 0.85, 'glow_fire', (4, 4, 3, 3)[f - 1], shade='grad', gdir=(0, -1), grange=((3, 5), (3, 5), (2, 4), (2, 3))[f - 1],
-                      jag=0.3, seed=93 + f, line=False)
-            if f <= 2: S.ellipse((x, cy + 0.5), r * 0.45, r * 0.4, 'glow_fire', 5, shade='flat', jag=0.2, seed=97 + f, line=False)
-        for a, sp in bits:                                               # iron and earth flung out, falling
-            d = sp * (0.6 + f * 1.2); px_, py_ = x + math.cos(a) * d, y + math.sin(a) * d + 0.45 * f * f
-            if f >= 1 and py_ < BH - 1: S.pix([(px_, py_)], 'glow_fire' if f < 3 else 'iron', 4 if f < 3 else 3)
-        if f >= 4:                                                       # embers drifting down
-            for j in range(6 - f + 2):
-                S.pix([(x + rng.uniform(-8, 8), y - 6 + rng.uniform(-4, 6) + f)], 'glow_fire', int(rng.choice((2, 3))))
-        out.append(flip(S.render(**STYLE)))
+        S = _bnew(); draw_burst(S, BX, BY, f); out.append(flip(S.render(**STYLE)))
     return out
 
 

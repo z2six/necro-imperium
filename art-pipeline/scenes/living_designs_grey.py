@@ -186,9 +186,9 @@ def fuse_spark(S, e, lit=1.0, seed=0):
 def bomb_lit(S, c, seed=0):
     """a round iron bomb, a short lit fuse out of its neck; animated: opts fuse (0 = not lit yet / gone out)"""
     x, y = c
-    S.ellipse(c, 2.3, 2.3, 'iron', 2, **MT); S.pix([(x - 0.9, y - 1.0)], 'iron', 5)
-    S.poly([(x + 0.2, y - 2.7), (x + 1.6, y - 2.3), (x + 1.4, y - 1.3), (x + 0.2, y - 1.7)], 'iron', 3, **FL)          # the neck
-    e = (x + 1.8, y - 4.4); S.stroke([(x + 0.9, y - 2.6), e], 0.5, 'linen', 2, **FL)
+    S.ellipse(c, 3.2, 3.2, 'iron', 3, **dict(MT, jag=0.0)); S.pix([(x - 1.1, y - 1.2)], 'iron', 5)   # rev2: as big and round as the thrown one
+    S.poly([(x + 0.4, y - 3.6), (x + 2.0, y - 3.2), (x + 1.8, y - 2.2), (x + 0.4, y - 2.6)], 'iron', 4, **FL)          # the neck
+    e = (x + 2.2, y - 5.3); S.stroke([(x + 1.1, y - 3.5), e], 0.5, 'linen', 2, **FL)
     lit = UD.opt('fuse', 1.0)
     if lit <= 0: S.pix([e], 'linen', 3); return
     fuse_spark(S, e, lit, seed)
@@ -319,7 +319,7 @@ def initiate_a():
     heater shield with the grey tower; eager, leaning in"""
     S = new(50, 50); J = J_(19, 48, lean=0.1, wide=1.2, el_n=(23, 31), ha_n=(28, 29.5), el_f=(21, 19), ha_f=(18.5, 12.5), head=(22, 12.5))
     soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
-    def far_arm(S): UD.carry(S, 'hand_f'); sword(S, J['ha_f'], -1.95, L=12, w=2.4, r='steel', tone=3, seed=321)
+    def far_arm(S): UD.carry(S, 'hand_f'); sword(S, J['ha_f'], -1.95, L=12 * UD.opt('blade_k', 1.0), w=2.4, r='steel', tone=3, seed=321)   # animated: foreshortened as it swings toward us
     def torso(S):
         tunic(S, J, 'crimson', 3, hem=7, belt=None, w=8.8, seed=322)
         cuirass(S, J, 'steel', 3, w=9.0, seed=323, faulds=1)

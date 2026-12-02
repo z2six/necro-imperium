@@ -8,7 +8,8 @@ from scenes.anim_units import Ctx, add, sub, rot, dist, FALL
 from scenes.anim_living import LUnit as Unit, poses, emit_at, star, sparks
 from scenes.anim_living_cfg import let_go, ring, gather, _dir, lerp_
 import scenes.anim_units as AU
-from scenes.living import LPAL
+from scenes.living import LPAL, FL
+from scenes import anim_projectiles_living as PJ
 
 for k_, v_ in LPAL.items():                    # Greywall's ramps (wallgrey, crimson, plume ...) on the frames too
     AU.APAL.setdefault(k_, v_)
@@ -49,23 +50,46 @@ def xbow_a():
 
 
 # ------------------------------------------------------------ Knight Initiate (A: sword raised high, the heater before him)
+def _band(S, c, rx, ry, tilt, a0, a1, w, n=16, lead=1.0, ramp='white'):
+    """a flat smear: the band a blade sweeps round a near-horizontal circle seen from the side (an ellipse, rx by ry,
+    its front end tipped down by tilt), from angle a0 to a1; thin at the trailing end, full at the leading end"""
+    ct, st = math.cos(tilt), math.sin(tilt)
+    def at(a, k): x, y = math.cos(a) * rx * k, math.sin(a) * ry * k; return (c[0] + x * ct - y * st, c[1] + x * st + y * ct)
+    outer, inner, mid = [], [], []
+    for q in range(n + 1):
+        t = q / n; a = a0 + (a1 - a0) * t; k = 1 - w * (0.15 + 0.85 * t ** 1.3) * lead / rx
+        outer.append(at(a, 1.0)); inner.append(at(a, k)); mid.append(at(a, 1 - (1 - k) * 0.3))
+    S.poly(outer + inner[::-1], ramp, 3, shade='grad', gdir=(0, 1), grange=(2, 4), jag=0.1, line=False)
+    S.stroke(mid[n // 3:], [0.6 + 1.2 * (q / n) for q in range(n // 3, n + 1)], ramp, 5, **FL)
+
+
+def _initiate_cut(u, P, A, B, F, i):
+    """rev2: the cut goes round flat in front of him at chest height, from behind his back to straight out at the dead"""
+    PS = poses(u); Ph, Ah = PS[3]; tip = u.tip(Ph, Ah); sh = Ah['sh_f']
+    c = (sh[0] - 1.0, tip[1] - 1.5); rx = tip[0] - c[0]; ry = 6.0; tl = 0.12
+    if i == 2: _band(F, c, rx, ry, tl, PI * 0.95, PI * 0.5, 6, lead=0.7)
+    if i == 3: _band(F, c, rx, ry, tl, PI * 0.75, 0.0, 7)
+
+
 def initiate_a():
-    """eager (rev1, from review 20261202-1055: a diagonal cut, and his head bobs as he walks): draws the sword back by his
-    head, then drives the hand forward and cuts down and across in front of him with a step, the heater shoved forward
-    with it; the blade follows through low; he raises it again. Drops sword and shield and falls"""
-    a0f = -1.95; HF = (18.5, 12.5); tip = add(HF, _dir(a0f, 13.0))
+    """eager (rev2, from review 20261202-1108: a mostly horizontal swing): draws the sword back behind him at chest
+    height, the blade level, then swings it round flat in front of him with a step, the blade coming toward us and out
+    at the dead, the heater shoved forward; it carries on round, and he raises it again. His head bobs as he walks
+    (rev1). Drops sword and shield and falls"""
+    a0f = -1.95; HF = (18.5, 12.5); tip = add(HF, _dir(a0f, 15.0)); K = lambda k: dict(blade_k=k)
     return Unit('initiate_a', D.initiate_a, dict(n=0.0, f=a0f), weapon='hand_f', pivot='sh_f', tip=tip, hit=3, smear_w=5,
                 stride=8.0, bob=1.9, walk_rise=0.4, foot_lift=(2.4, 2.4), walk_lean=0.06, arm_swing=(0.3, 0.3), idle_wob_f=0.02, walk_wob_f=0.04,
                 fall_set=let_go(dict(f=[((16, 32.0), -0.6), ((12, 46.2), -1.19)], n=[((32, 40.0), 0.3), ((33, 46.4), 0.0)]),   # the sword falls behind him
                                 opts=[{}, {}, {}, dict(shield_flat=True)]),
                 attack=[
-                    dict(root=(-0.8, 0.8), lean=-0.06, head=(-0.2, 0.1), hf=(-3.5, -7.5), wa_f=-2.25, hn=(9, 11)),                 # back by his head
-                    dict(root=(-1.4, 1.4), lean=-0.12, head=(-0.4, 0.3), hf=(-4, -7), wa_f=-2.45, hn=(9.5, 10.5), foot=(2, -1)),  # coiled
-                    dict(root=(1.5, 1.2), lean=0.1, head=(0.2, 0.1), hf=(3, -8.5), wa_f=-1.15, hn=(11, 10), foot=(4, -1.5)),      # the hand drives forward
-                    dict(root=(4.5, 2), lean=0.3, head=(0.5, 0.3), hf=(9.5, -2.3), wa_f=0.25, hn=(12, 9.5), foot=(6, 0), smear='arc'),   # down and across
-                    dict(root=(4.8, 2.4), lean=0.33, head=(0.4, 0.6), hf=(9, 2.5), wa_f=0.95, hn=(12, 9.5), foot=(6, 0), fade='arc'),   # follows through low
-                    dict(root=(3.6, 1.8), lean=0.25, head=(0.3, 0.4), hf=(8, 3.5), wa_f=1.05, hn=(11, 10), foot=(6, 0)),
-                    dict(root=(1.4, 0.6), lean=0.1, hf=(-2, -6), wa_f=-1.4, hn=(10, 11), foot=(2, -1)),
+                    dict(root=(-1, 0.8), lean=-0.08, head=(-0.3, 0.1), hf=(-6, 0), wa_f=-2.9, hn=(8.5, 10.5)),                     # back behind him,
+                    dict(root=(-1.6, 1.2), lean=-0.14, head=(-0.5, 0.2), hf=(-7, 1), wa_f=-3.05, hn=(8, 10.5), foot=(2, -1)),     # the blade level
+                    dict(root=(1.5, 1.2), lean=0.1, head=(0.2, 0.1), hf=(3, 2), wa_f=0.7, hn=(10, 10), foot=(4, -1.5), opts=K(0.35),
+                         fx=_initiate_cut),                                                                                          # round toward us
+                    dict(root=(4.5, 2), lean=0.28, head=(0.5, 0.3), hf=(9.5, 1.5), wa_f=0.05, hn=(11, 10.5), foot=(6, 0), fx=_initiate_cut),   # out at the dead
+                    dict(root=(4.6, 2.3), lean=0.3, head=(0.4, 0.5), hf=(6, 4), wa_f=0.6, hn=(11.5, 10), foot=(6, 0), opts=K(0.55)),                    # on round
+                    dict(root=(4, 2.1), lean=0.27, head=(0.3, 0.4), hf=(5.5, 4.5), wa_f=0.7, hn=(11, 10), foot=(6, 0), opts=K(0.55)),
+                    dict(root=(1.4, 0.6), lean=0.1, hf=(-2, -5), wa_f=-1.6, hn=(10, 11), foot=(2, -1)),
                     dict(root=(0, 0), wa_f=a0f)])
 
 
@@ -158,6 +182,14 @@ def captain_b():
 SAPPER_BOMB = (14.9, 8.6)                 # the bomb in his raised hand in the still
 
 
+def _sapper_death_fx(u, P, A, B, F, i):
+    """rev2 (review 20261202-1108): the bomb he drops hits the ground and goes off, leaving a scorch and smoke"""
+    if i < 4: return
+    c = Ctx(u).live('hand_n', {}, P, A)(*SAPPER_BOMB); g = u.G - 0.6
+    F.ellipse((c[0], g), 5.5, 1.0, 'soot', 1, **FL)                                                      # the scorch
+    PJ.draw_burst(F, c[0], c[1], (0, 1, 3, 6)[min(i - 4, 3)], ground=g)
+
+
 def sapper_b():
     """rev1 (review 20261202-1055: a ranged unit that throws bombs): cocks the lit bomb further back, the slow-match
     hand pointing at the dead, and hurls it overhand with a step (it leaves his hand on the hit frame and arcs over);
@@ -168,8 +200,9 @@ def sapper_b():
         Ph, Ah = poses(u)[H]; return Ctx(u).live('hand_n', {}, Ph, Ah)(*SAPPER_BOMB)
     return Unit('sapper_b', D.sapper_b, dict(n=0.0), hit=H, ranged=True, projectile='sapper_bomb', emit=emit,
                 stride=8.0, bob=1.2, walk_rise=0.4, foot_lift=(2.6, 2.6), walk_lean=0.08, arm_swing=(0.1, 0.6), idle_wob=0.02, walk_wob=0.03,
-                fall_set=let_go(dict(n=[((24, 26.0), 0.0), ((30, 38.0), 0.0), ((34, 46.4), 0.0)]),            # it drops ahead of him and rolls
-                                opts=[{}, {}, dict(fuse=0.8), dict(fuse=0.5), dict(fuse=0.25), dict(fuse=0.0)]),
+                fall_set=let_go(dict(n=[((15, 28.0), 0.0), ((11, 46.4), 0.0)]),                          # it drops from his raised hand behind him ...
+                                opts=[{}, {}, {}, {}, dict(bomb=False)]),                                     # ... and goes off
+                death_fx=_sapper_death_fx,
                 attack=[
                     dict(root=(-0.6, 0.4), lean=0.06, head=(-0.2, 0), hn=(-5.5, -6.5), hf=(8, 3)),                    # cocks it back,
                     dict(root=(-1.4, 0.8), lean=-0.06, head=(-0.4, 0.1), hn=(-6.5, -4.5), hf=(8.5, 0.5), foot=(2, -1)),   # the match hand
@@ -178,8 +211,8 @@ def sapper_b():
                     dict(root=(3.4, 1.8), lean=0.33, head=(0.5, 0.4), hn=(9, 4), hf=(0, 8.5), foot=(5, 0), opts=no),
                     dict(root=(2, 1.2), lean=0.2, head=(0.3, 0.3), hn=(3, 9.6), hf=(4, 9), foot=(3, -1), opts=no),      # into the satchel
                     dict(root=(1, 0.8), lean=0.15, head=(0.2, 0.4), hn=(2.8, 9.8), hf=(5, 8.5), opts=dict(fuse=0.0)),     # a new bomb
-                    dict(root=(0.5, 0.4), lean=0.12, head=(0.1, 0.4), hn=(6, 6), hf=(1, -2.5), opts=dict(fuse=0.0)),     # to the match
-                    dict(root=(0.3, 0.2), lean=0.1, head=(0.1, 0.3), hn=(6, 5.5), hf=(1.5, -2), opts=dict(fuse=0.6)),    # lit
+                    dict(root=(0.5, 0.4), lean=0.12, head=(0.3, 0.6), hn=(5, 6), wa=1.3, hf=(4.9, 4.6), opts=dict(fuse=0.0)),   # its fuse to the match
+                    dict(root=(0.3, 0.2), lean=0.1, head=(0.3, 0.5), hn=(5, 5.6), wa=1.25, hf=(4.9, 4.4), opts=dict(fuse=0.6)), # lit
                     dict(root=(0.1, 0.1), lean=0.03, hn=(1, -5), hf=(5, 6)),
                     dict(root=(0, 0))])
 
