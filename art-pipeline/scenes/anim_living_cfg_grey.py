@@ -232,7 +232,7 @@ def hadrik_a():
 
 UNITS = dict(xbow_a=xbow_a, initiate_a=initiate_a, pikeman_b=pikeman_b, heavy_a=heavy_a, templar_b=templar_b, captain_b=captain_b,
              sapper_b=sapper_b, exorcist_b=exorcist_b, hadrik_a=hadrik_a)
-SPRITE = dict(xbow_a='xbow', initiate_a='initiate', pikeman_b='pikeman', heavy_a='heavy', templar_b='templar', captain_b='captain',
+SPRITE = dict(xbow_a='xbow', initiate_a='initiate', pikeman_b='pavise', heavy_a='heavy', templar_b='templar', captain_b='captain',
               sapper_b='sapper', exorcist_b='exorcist', hadrik_a='hadrik')
 NAME = dict(xbow_a='Greywall arbalester', initiate_a='Knight initiate', pikeman_b='Pavise pikeman', heavy_a='Heavy footman',
             templar_b='Templar novice', captain_b='Banner captain', sapper_b='Siege sapper', exorcist_b='The Sunlit Exorcist',
