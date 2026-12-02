@@ -8,15 +8,18 @@ export interface Emitter { id: string; kind: string; x?: number; y?: number; w?:
   gravity?: number; sway?: [number, number]; ramp: Ramp; size: number | [number, number]; em: number; sort_y: number; cross?: number; mask?: string; pts?: Int16Array }
 interface Glimpse { peek: GStrip & { clickable: number[]; hit_box: number[] }; startle: GStrip; keepsake: { x: number; y: number; img: HTMLImageElement } }
 interface GStrip { x: number; y: number; w: number; h: number; frames: number; fps: number; colImg: HTMLImageElement; emImg: HTMLImageElement }
-export interface StageFx { fire: FirePatch[]; emitters: Emitter[]; glimpse: Glimpse | null }
+/** drifting mist wisps (bg_<id>.mist.json): sprites move in bands inside box [x0, y0, x1, y1], alpha x the grey mask */
+interface MistBand { y: [number, number]; count: number; speed: [number, number]; alpha: number }
+export interface Mist { box: [number, number, number, number]; sprites: HTMLImageElement[]; bands: MistBand[]; mask: HTMLCanvasElement }
+export interface StageFx { fire: FirePatch[]; emitters: Emitter[]; glimpse: Glimpse | null; mist: Mist | null }
 
 function img(src: string) { return new Promise<HTMLImageElement | null>(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
 const json = (src: string) => fetch(src).then(r => r.ok ? r.json() : null).catch(() => null);
 
 export async function loadStageFx(base: string, id: string): Promise<StageFx | null> {
   const dir = `${base}fx/${id}/`;
-  const [fj, pj, gj] = await Promise.all([json(`${dir}bg_${id}.fire.json`), json(`${dir}bg_${id}.particles.json`), json(`${dir}bg_${id}.glimpse.json`)]);
-  if (!fj && !pj && !gj) return null;
+  const [fj, pj, gj, mj] = await Promise.all([json(`${dir}bg_${id}.fire.json`), json(`${dir}bg_${id}.particles.json`), json(`${dir}bg_${id}.glimpse.json`), json(`${dir}bg_${id}.mist.json`)]);
+  if (!fj && !pj && !gj && !mj) return null;
   const fire: FirePatch[] = [];
   if (fj) for (const p of fj.patches) { const [c, e] = await Promise.all([img(dir + p.col), img(dir + p.em)]); if (c && e) fire.push({ ...p, colImg: c, emImg: e }); }
   const emitters: Emitter[] = [];
@@ -35,8 +38,23 @@ export async function loadStageFx(base: string, id: string): Promise<StageFx | n
     const [pc, pe, sc, se, ki] = await Promise.all([img(dir + gj.peek.col), img(dir + gj.peek.em), img(dir + gj.startle.col), img(dir + gj.startle.em), img(dir + gj.keepsake.png)]);
     if (pc && pe && sc && se && ki) glimpse = { peek: { ...gj.peek, colImg: pc, emImg: pe }, startle: { ...gj.startle, colImg: sc, emImg: se }, keepsake: { x: gj.keepsake.x, y: gj.keepsake.y, img: ki } };
   }
-  return { fire, emitters, glimpse };
+  let mist: Mist | null = null;
+  if (mj) {
+    const [m, ...spr] = await Promise.all([img(dir + mj.mask), ...mj.sprites.map((s: { file: string }) => img(dir + s.file))]);
+    if (m && spr.every(Boolean)) {
+      // the mask's grey becomes alpha, cropped to the box
+      const [x0, y0, x1, y1] = mj.box, w = x1 - x0, h = y1 - y0, c = document.createElement('canvas'); c.width = w; c.height = h;
+      const k = c.getContext('2d')!; k.drawImage(m, -x0, -y0); const d = k.getImageData(0, 0, w, h);
+      for (let i = 0; i < d.data.length; i += 4) { d.data[i + 3] = d.data[i] * d.data[i + 3] / 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = 0; }
+      k.putImageData(d, 0, 0);
+      mist = { box: mj.box, sprites: spr as HTMLImageElement[], bands: mj.bands, mask: c };
+    }
+  }
+  return { fire, emitters, glimpse, mist };
 }
+
+interface Wisp { s: HTMLImageElement; x: number; y: number; v: number; a: number }
+const WISP_FADE = 2;   // seconds of fade in and out at the wrap
 
 interface Pt { e: Emitter; x: number; y: number; vx: number; vy: number; t: number; life: number; ph: number; cross: boolean }
 const rnd = (r: [number, number] | undefined, d = 0) => r ? r[0] + Math.random() * (r[1] - r[0]) : d;
@@ -47,8 +65,18 @@ export class StageFxRunner {
   pf: { f: number; t: number; hold: number }[];
   pts: Pt[] = []; acc: number[];
   g = { mode: 'idle' as 'idle' | 'peek' | 'startle' | 'done', t: 0, next: 40 + Math.random() * 50 };
+  wisps: Wisp[] = []; mc: HTMLCanvasElement | null = null;
   constructor(public fx: StageFx) {
     this.pf = fx.fire.map(p => ({ f: Math.floor(Math.random() * p.frames), t: 0, hold: 0 }));
+    const M = fx.mist;
+    if (M) {
+      const W = M.box[2] - M.box[0]; let n = 0;
+      for (const b of M.bands) for (let i = 0; i < b.count; i++, n++) {
+        const s = M.sprites[Math.floor(Math.random() * M.sprites.length)];
+        this.wisps.push({ s, x: -s.width + Math.random() * (W + s.width), y: Math.round(rnd(b.y) - M.box[1] - s.height / 2), v: rnd(b.speed) * (n % 2 ? -1 : 1), a: b.alpha });
+      }
+      this.mc = document.createElement('canvas'); this.mc.width = W; this.mc.height = M.box[3] - M.box[1];
+    }
     this.acc = fx.emitters.map(() => 0);
     // pre-fill the snow so it doesn't start empty
     fx.emitters.forEach(e => { if (e.kind === 'snow') for (let i = 0; i < e.rate * 8; i++) { const p = this.spawn(e); p.t = Math.random() * 8; p.x += p.vx * p.t; p.y += p.vy * p.t; if (p.y < 480) this.pts.push(p); } });
@@ -67,6 +95,8 @@ export class StageFxRunner {
   step(dt: number, reduce: boolean, quality: string) {
     this.fx.fire.forEach((p, i) => { const s = this.pf[i]; if (reduce) return; s.t += dt; const fd = 1 / p.fps;
       while (s.t >= fd) { s.t -= fd; if (s.hold > 0) { s.hold--; continue; } s.f = (s.f + 1) % p.frames; if (Math.random() < .08) s.hold = 1 + Math.floor(Math.random() * 2); } });
+    if (this.fx.mist && !reduce) { const W = this.mc!.width;
+      for (const w of this.wisps) { w.x += w.v * dt; if (w.v > 0 && w.x > W) w.x = -w.s.width; else if (w.v < 0 && w.x < -w.s.width) w.x = W; } }
     const k = reduce ? 0 : quality === 'low' ? .35 : quality === 'med' ? .7 : 1;
     this.fx.emitters.forEach((e, i) => { this.acc[i] += e.rate * k * dt; while (this.acc[i] >= 1) { this.acc[i]--; this.pts.push(this.spawn(e)); } });
     for (const p of this.pts) { p.t += dt; p.vy += (p.e.gravity ?? 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
@@ -82,6 +112,16 @@ export class StageFxRunner {
   drawUnder(x: CanvasRenderingContext2D, e: CanvasRenderingContext2D, bx: number, by: number) {
     this.fx.fire.forEach((p, i) => { const f = this.pf[i].f;
       x.drawImage(p.colImg, f * p.w, 0, p.w, p.h, bx + p.x, by + p.y, p.w, p.h); e.drawImage(p.emImg, f * p.w, 0, p.w, p.h, bx + p.x, by + p.y, p.w, p.h); });
+    // mist wisps: drawn into the box, cut by the mask, then laid over the backdrop (behind the lane)
+    const M = this.fx.mist, mc = this.mc;
+    if (M && mc) {
+      const k = mc.getContext('2d')!, W = mc.width; k.imageSmoothingEnabled = false;
+      k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, W, mc.height);
+      for (const w of this.wisps) { const span = Math.abs(w.v) * WISP_FADE;
+        k.globalAlpha = w.a * Math.max(0, Math.min(1, (w.x + w.s.width) / span, (W - w.x) / span)); k.drawImage(w.s, Math.round(w.x), w.y); }
+      k.globalAlpha = 1; k.globalCompositeOperation = 'destination-in'; k.drawImage(M.mask, 0, 0); k.globalCompositeOperation = 'source-over';
+      x.drawImage(mc, bx + M.box[0], by + M.box[1]);
+    }
     const G = this.fx.glimpse, g = this.g; if (!G) return;
     const strip = g.mode === 'peek' ? G.peek : g.mode === 'startle' || g.mode === 'done' ? G.startle : null;
     if (strip) { const f = Math.min(strip.frames - 1, Math.floor(g.t * strip.fps));
