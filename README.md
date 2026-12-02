@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.17.5
+# Necro Imperium: Idle Defense · private Android alpha 0.17.6
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,9 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.17.6 (the hounds run)
+- The Tracker Wolf (Frostgrave) and the War Hound (Ashen Hamlet) use their own animated sheets (`units/wolf_anim`, `units/hound_anim`): they run, bite, and die rolling onto their side.
 
 ## What changed in 0.17.5 (the knight learns his forehand)
 - The Templar (Knight) Initiate uses his own animated sheet (`units/initiate_anim`): a right-handed forehand that sweeps from his right to his left. All nine Greywall enemies are now animated.
