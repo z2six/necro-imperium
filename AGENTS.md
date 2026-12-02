@@ -56,7 +56,7 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 6. Update `docs\STATE.md` (Latest build, New in, Owner queue) on the PC.
 
 **Release directly on the PC (Remote Control session in `C:\Programming`).** No zip or upload round trip:
-1. Next free `alpha\tmpNNN`; `git clone -q necro-alpha-<prev> tmpNNN/necro`, set `origin` to GitHub, `git fetch`, `git checkout -B main origin/main`; `mv` it to `necro-alpha-X`; copy `android/local.properties`, both `google-services.json` and `game/.env` from the previous folder (never print them).
+1. Next free `alpha\tmpNNN`; `git clone -q necro-alpha-<prev> tmpNNN/necro`, set `origin` to GitHub, `git fetch`, `git checkout -B main origin/main`, then cherry-pick any local-only commits of the previous folder (a plain `pull --rebase` in the clone dropped them once; check `git log`); `mv` it to `necro-alpha-X`; copy `android/local.properties`, both `google-services.json` and `game/.env` from the previous folder (never print them).
 2. `npm ci` fails in Claude's shell (`'node' is not recognized` from cmd). If `package-lock.json` is unchanged (compare ignoring CRLF), copy `game/node_modules` from the previous folder instead.
 3. Verify from Git bash: `npm run verify --script-shell="C:\Program Files\Git\bin\bash.exe"`.
 4. Bump as in step 1 above; commit locally (push only when the owner asks).
