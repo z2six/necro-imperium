@@ -24,6 +24,14 @@ LPAL.update(
 )
 
 
+def skirt_of(S, J, draw, above=0.6):
+    """the part of a long garment below the belt, drawn again in the skirt layer (over the near leg), so both legs
+    are inside it and only come out under its hem (review 20261201-2357: never a leg through a hole in a robe).
+    draw(S) draws the garment; everything it draws above the belt (pelvis - above) is cut away"""
+    n0 = len(S.shapes); draw(S); y = J['pelvis'][1] - above
+    for sh in S.shapes[n0:]: S.cut(sh, [(-99, -99), (299, -99), (299, y), (-99, y)])
+
+
 def soft_elbow(J, sd, seg=7.8):
     """the elbow halfway down the arm: upper arm and forearm the same length (half the drawn arm, at most seg), the
     elbow bent to the side the drawn elbow was on (review 20261202: a long upper arm and a stub of forearm bent
@@ -257,19 +265,26 @@ def cresset_pike(S, hand, ang, L=26.0, back=5.0, seed=0, flame_h=9.0):
         else: fire_still(S, base, 2.4, flame_h, seed=seed)
 
 
-def lantern(S, top, r='brass', tone=3, size=1.0, light=1.0, seed=0, chain=0.0):
+def lantern(S, top, r='brass', tone=3, size=1.0, light=1.0, seed=0, chain=0.0, broken=False):
     """a church lantern: a pierced brass cap, glass panes full of holy light, a foot; hung by its ring at top (chain:
-    the length of chain above the ring)"""
+    the length of chain above the ring). broken: the glass shattered and the flame out, a few shards left in the frame"""
     x, y = top; s = size
     if chain: S.stroke([(x, y - chain), (x, y)], 0.6, 'metal', 3, **FL)
     S.ellipse((x, y + 0.6 * s), 0.9 * s, 0.9 * s, r, tone, **MT)                                           # the ring
     S.poly([(x - 1.0 * s, y + 1.4 * s), (x + 1.0 * s, y + 1.4 * s), (x + 3.0 * s, y + 3.6 * s), (x - 3.0 * s, y + 3.6 * s)], r, tone, **MT)
-    S.poly([(x - 2.6 * s, y + 3.6 * s), (x + 2.6 * s, y + 3.6 * s), (x + 2.8 * s, y + 9.4 * s), (x - 2.8 * s, y + 9.4 * s)], 'glow_holy', 4,
-           **GLOW((0, -1), (3, 5)))
-    for u in (-2.7, 0.0, 2.7): S.stroke([(x + u * s, y + 3.6 * s), (x + u * 1.04 * s, y + 9.4 * s)], 0.6, r, tone - 1, **FL)
-    S.ellipse((x, y + 6.4 * s), 1.0 * s, 1.5 * s, 'glow_holy', 5, **FL)                                    # the flame
+    if broken:                                                                                              # dark and empty, shards in the frame
+        S.poly([(x - 2.6 * s, y + 3.6 * s), (x + 2.6 * s, y + 3.6 * s), (x + 2.8 * s, y + 9.4 * s), (x - 2.8 * s, y + 9.4 * s)], 'soot', 1, **FL)
+        S.poly([(x - 2.6 * s, y + 3.6 * s), (x - 0.8 * s, y + 3.6 * s), (x - 2.0 * s, y + 6.0 * s)], 'white', 3, **FL)
+        S.poly([(x + 2.8 * s, y + 9.4 * s), (x + 1.0 * s, y + 9.4 * s), (x + 2.2 * s, y + 7.0 * s)], 'white', 2, **FL)
+        for u in (-2.7, 2.7): S.stroke([(x + u * s, y + 3.6 * s), (x + u * 1.04 * s, y + 9.4 * s)], 0.6, r, tone - 1, **FL)
+        S.stroke([(x, y + 3.6 * s), (x + 0.9 * s, y + 6.2 * s), (x + 0.2 * s, y + 9.4 * s)], 0.6, r, tone - 1, **FL)   # a bent strut
+    else:
+        S.poly([(x - 2.6 * s, y + 3.6 * s), (x + 2.6 * s, y + 3.6 * s), (x + 2.8 * s, y + 9.4 * s), (x - 2.8 * s, y + 9.4 * s)], 'glow_holy', 4,
+               **GLOW((0, -1), (3, 5)))
+        for u in (-2.7, 0.0, 2.7): S.stroke([(x + u * s, y + 3.6 * s), (x + u * 1.04 * s, y + 9.4 * s)], 0.6, r, tone - 1, **FL)
+        S.ellipse((x, y + 6.4 * s), 1.0 * s, 1.5 * s, 'glow_holy', 5, **FL)                                # the flame
     S.poly([(x - 3.2 * s, y + 9.2 * s), (x + 3.2 * s, y + 9.2 * s), (x + 2.2 * s, y + 10.8 * s), (x - 2.2 * s, y + 10.8 * s)], r, tone - 1, **MT)
-    if light: holy_glow(S, (x, y + 6.4 * s), 2.4 * s * light, (2, 4), n=3, seed=seed)
+    if light and not broken: holy_glow(S, (x, y + 6.4 * s), 2.4 * s * light, (2, 4), n=3, seed=seed)
     return (x, y + 6.4 * s)
 
 
@@ -292,12 +307,14 @@ def gnarled_staff(S, foot, top, r='wood', tone=2, seed=0):
     S.stroke([pts[-2], (pts[-2][0] + 2.6, pts[-2][1] - 2.0)], [1.0, 0.5], r, tone, **FL)                  # a twig
 
 
-def hanging_pot(S, ring, glow=True, seed=0):
-    """a small iron pot hanging from a chain, its brew steaming (glowing green if glow)"""
+def hanging_pot(S, ring, glow=True, seed=0, empty=False):
+    """a small iron pot hanging from a chain, its brew steaming (glowing green if glow); empty: spilled, dark inside"""
     x, y = ring
     S.stroke([(x, y), (x - 1.2, y + 3.0), (x + 1.2, y + 3.0), (x, y)], 0.5, 'metal', 3, **FL)
     S.poly([(x - 3.0, y + 3.2), (x + 3.0, y + 3.2), (x + 2.6, y + 6.4), (x + 1.2, y + 7.4), (x - 1.2, y + 7.4), (x - 2.6, y + 6.4)], 'metal', 2, **MT)
-    if glow:
+    if empty:
+        S.ellipse((x, y + 3.4), 2.6, 0.8, 'metal', 1, **FL); S.pix([(x + 1.6, y + 3.4)], 'glow_brew', 2)       # a last smear of brew
+    elif glow:
         S.ellipse((x, y + 3.4), 2.6, 0.8, 'glow_brew', 4, **FL)
         S.pix([(x - 1.0, y + 1.6), (x + 1.2, y + 0.2), (x - 0.4, y - 1.8)], 'glow_brew', 3)                 # bubbles rising
         S.pix([(x + 2.2, y + 6.6)], 'glow_brew', 3)                                                         # a drip
@@ -538,16 +555,18 @@ def pacolyte_b():
     S = new(48, 50); J = J_(19, 48, lean=0.0, wide=1.15, el_n=(23.5, 30.5), ha_n=(27.5, 26), el_f=(25.5, 29), ha_f=(28, 31), head=(21, 12.5))
     soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # rev1: even arms, a soft elbow
     def far_arm(S): pass
-    def torso(S):
-        cx, cy = J['chest']; px, py = J['pelvis']
-        UD.robe(S, (cx - 4.6, cy - 1.4), (cx + 6.0, cy - 1.8), (px - 7.0, 47.8), (px + 8.4, 47.4), 'linen', 3, seed=191, ragged_hem=False, folds=4)
+    cx, cy = J['chest']; px, py = J['pelvis']
+    def robe(S): UD.robe(S, (cx - 4.6, cy - 1.4), (cx + 6.0, cy - 1.8), (px - 6.2, py + 9.8), (px + 7.8, py + 9.4), 'linen', 3, seed=191, ragged_hem=False, folds=4)
+    def torso(S):                                             # rev2: to the knee, the legs inside it, the book at the girdle
+        robe(S); sun_emblem(S, (cx + 2.4, cy + 3.6), 'gold', 3, rays=True); holy_glow(S, (cx + 2.4, cy + 3.6), 1.6, (2, 3))
+    def skirt(S):
+        skirt_of(S, J, robe)
         S.stroke([(px - 4.8, py - 0.4), (px + 7.0, py - 0.8)], 1.0, 'straw', 2, **FL)                       # rope girdle
-        S.stroke([(px + 3.0, py - 0.4), (px + 4.2, py + 4.0)], 0.5, 'metal', 3, **FL)                       # the chain
-        holy_book(S, (px + 4.8, py + 6.0), 'russet')
-        sun_emblem(S, (cx + 2.4, cy + 3.6), 'gold', 3, rays=True); holy_glow(S, (cx + 2.4, cy + 3.6), 1.6, (2, 3))
+        S.stroke([(px + 3.0, py - 0.6), (px + 3.6, py + 0.6)], 0.5, 'metal', 3, **FL)                       # the chain
+        holy_book(S, (px + 4.6, py + 2.6), 'russet')
     def head(c): face(S, c, 'skin', 3, seed=192, mouth=True); hood_up(S, c, 'linen', 3, seed=193)
     def near_arm(S): UD.carry(S, 'hand_n'); club(S, J['ha_n'], -1.05, L=9.5, r='wood', tone=3, bands='metal')
-    human(S, J, dict(far_arm=far_arm, torso=torso, near_arm=near_arm), head=head, legs='wool', boots='leather', arms='linen')
+    human(S, J, dict(far_arm=far_arm, torso=torso, skirt=skirt, near_arm=near_arm), head=head, legs='wool', boots='leather', arms='linen')
     return S
 
 
@@ -600,11 +619,14 @@ def mire_a():
     def back(S):
         cx, cy = J['chest']; S.ellipse((cx - 2.0, cy - 0.6), 5.4, 4.6, 'bog', 2, seed=221, **CL2)            # her hump under the shawl
     def far_arm(S): pass
-    def torso(S):
-        cx, cy = J['chest']; px, py = J['pelvis']
-        UD.robe(S, (cx - 5.6, cy - 2.6), (cx + 5.0, cy - 2.4), (px - 9.0, 49.8), (px + 9.4, 49.6), 'bog', 3, seed=222, ragged_hem=True, folds=5)
+    cx, cy = J['chest']; px, py = J['pelvis']
+    def robe(S): UD.robe(S, (cx - 5.6, cy - 2.6), (cx + 5.0, cy - 2.4), (px - 9.0, 45.4), (px + 9.4, 45.0), 'bog', 3, seed=222, ragged_hem=True, folds=5)
+    def shawl(S):
         S.poly([(cx - 6.4, cy - 3.6), (cx + 5.6, cy - 3.4), (cx + 7.4, cy + 4), (px + 4, py - 1)] + ragged((px + 4, py - 1), (px - 8, py + 1), 3, 2, 223) + [(cx - 7.6, cy + 4)],
-               'moss', 3, seed=224, **dict(CL2, jag=0.2), tex=[dict(kind='folds', sx=1, sy=2, thr=0.7, seed=224)])   # the shawl
+               'moss', 3, seed=224, **dict(CL2, jag=0.2), tex=[dict(kind='folds', sx=1, sy=2, thr=0.7, seed=224)])
+    def torso(S): robe(S); shawl(S)                           # rev2: the robe to her shins, her legs inside it
+    def skirt(S):
+        skirt_of(S, J, robe); skirt_of(S, J, shawl, above=2.6)                                              # the shawl's ragged edge over it
         bottles(S, [(px - 2.4, py + 1.2), (px + 0.4, py + 1.8), (px + 3.2, py + 1.4)], glow=True)
     def head(c):
         face(S, c, 'skin_pale', 3, age=1.0, seed=225, mouth=True); x, y = c
@@ -614,8 +636,8 @@ def mire_a():
         UD.carry(S, 'hand_n'); top = (J['ha_n'][0] + 3.0, J['ha_n'][1] - 15.0)
         gnarled_staff(S, (J['ha_n'][0] + 1.0, 50.0), top, 'wood', 2, seed=227)
         S.stroke([top, (top[0] + 4.4, top[1] + 1.0)], 1.1, 'wood', 2, **CL)                                # a branch the pot hangs from
-        hanging_pot(S, (top[0] + 4.0, top[1] + 1.4), glow=True, seed=228)
-    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_arm=near_arm), head=head, legs='bog', boots='leather', skin='skin_pale')
+        hanging_pot(S, (top[0] + 4.0, top[1] + 1.4), glow=True, seed=228, empty=UD.opt('spilt', False))     # spilt: animated only
+    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, skirt=skirt, near_arm=near_arm), head=head, legs='bog', boots='leather', skin='skin_pale')
     return S
 
 
@@ -670,15 +692,19 @@ def lantern_b():
         cx, cy = J['chest']; px, py = J['pelvis']
         cloak(S, (cx - 5.6, cy - 2.6), (cx + 4.6, cy - 3.0), (px - 10.0, 57.6), (px + 2.0, 57.8), 'white', 3, seed=251, folds=5)
         S.stroke([(px - 10.0, 57.0), (px + 2.0, 57.2)], 0.8, 'gold', 3, **FL)
-    def torso(S):
-        chasuble(S, J, 'white', 4, trim='gold', w=9.6, seed=252, foot=57.8)
-        px, py = J['pelvis']; S.stroke([(px + 4.0, py + 2.0), (px + 5.0, py + 7.0), (px + 4.4, py + 9.0)], 0.5, 'metal', 3, **FL)
-        S.ellipse((px + 4.4, py + 10.2), 1.4, 1.6, 'brass', 3, **MT)                                        # the censer
+    px, py = J['pelvis']
+    def vest(S): chasuble(S, J, 'white', 4, trim='gold', w=9.6, seed=252, foot=50.6)
+    def torso(S): vest(S)                                     # rev2: to mid-shin, his legs inside it, in front of the mantle
+    def skirt(S):
+        skirt_of(S, J, vest)
+        S.stroke([(px - 4.6, py - 0.4), (px + 8.0, py - 0.8)], 0.9, 'white', 2, **FL)                       # the cincture
+        S.stroke([(px + 4.0, py - 0.4), (px + 5.0, py + 5.0), (px + 4.4, py + 7.0)], 0.5, 'metal', 3, **FL)
+        S.ellipse((px + 4.4, py + 8.2), 1.4, 1.6, 'brass', 3, **MT)                                         # the censer
     def head(c): face(S, c, 'skin_pale', 3, beard='hair_grey', beard_tone=5, age=0.9, seed=253); hood_up(S, c, 'white', 4, seed=254)
     def near_arm(S):
         UD.carry(S, 'hand_n'); hx, hy = J['ha_n']
-        lantern(S, (hx + 0.4, hy - 0.4), 'brass', 3, size=1.25, light=1.3 * UD.opt('lit', 1.0), seed=255)          # lit: animated only (dies with him)
-    human(S, J, dict(back=back, torso=torso, near_arm=near_arm), head=head, legs='white', boots='leather', arms='white', skin='skin_pale')
+        lantern(S, (hx + 0.4, hy - 0.4), 'brass', 3, size=1.25, light=1.3 * UD.opt('lit', 1.0), seed=255, broken=UD.opt('broken', False))   # animated only
+    human(S, J, dict(back=back, torso=torso, skirt=skirt, near_arm=near_arm), head=head, legs='wool_grey', boots='leather', arms='white', skin='skin_pale')
     return S
 
 

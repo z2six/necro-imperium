@@ -49,6 +49,18 @@ class LCtx(Ctx):
             def thigh_x(J):                                  # the near thigh's x at the hem's height, from the pelvis
                 h, k = J['hip_n'], J['kn_n']; v = (J['pelvis'][1] + yh - h[1]) / ((k[1] - h[1]) or 1.0)
                 return h[0] + (k[0] - h[0]) * v - J['pelvis'][0]
+            if self.u.cfg.get('skirt_robe'):              # a long robe round both legs (review 20261201-2357): its front is
+                if P.get('dead'): return Tb               # pushed by the leg furthest forward, its back by the one furthest
+                def tx(J, sd):                            # back; lying down it lies with the body
+                    h, k = J['hip_' + sd], J['kn_' + sd]; v = (J['pelvis'][1] + yh - h[1]) / ((k[1] - h[1]) or 1.0)
+                    return h[0] + (k[0] - h[0]) * v - J['pelvis'][0]
+                kp = self.u.cfg.get('skirt_push', 0.8); px0 = J0['pelvis'][0]
+                fwd = max(0.0, max(tx(A, 'n'), tx(A, 'f')) - max(tx(J0, 'n'), tx(J0, 'f'))) * kp
+                bck = min(0.0, min(tx(A, 'n'), tx(A, 'f')) - min(tx(J0, 'n'), tx(J0, 'f'))) * kp
+                def fr(x, y):
+                    p = Tb(x, y); w = min(1.0, max(0.0, (y - py) / hem)); t = min(1.0, max(0.0, (x - px0 + 3.0) / 6.0))
+                    return (p[0] + (bck * (1 - t) + fwd * t) * w, p[1])
+                return fr
             push = max(0.0, thigh_x(A) - thigh_x(J0)) * self.u.cfg.get('skirt_push', 0.6)
             def f(x, y):
                 p = Tb(x, y); return (p[0] + push * min(1.0, max(0.0, (y - py) / hem)), p[1])
@@ -344,6 +356,7 @@ def death(u):
         P, A = fall_pose(u, f, i); B = u.layer(); F = u.layer(); P['ft'] = i / 8
         if c.get('leg_reach', True): P, A = keep_legs(u, P, A)
         if 'drape' in c: P['drape'] = c['drape']
+        P['dead'] = True
         S, ctx = u.draw(P, A, opts=dict(c.get('death_opts', {}), **(dict(fire=False) if i >= 3 else {})), tick=20 + i)
         if 'death_fx' in c: c['death_fx'](u, P, A, B, F, i)
         body = clip_below(S.render(**STYLE), Gf)

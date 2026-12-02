@@ -9,6 +9,7 @@ from scenes.anim_living import LUnit as Unit, poses, emit_at, star, sparks
 from scenes.anim_living_cfg import let_go, ring, gather, _dir, lerp_
 import scenes.anim_units as AU
 from scenes.living import LPAL
+from scenes.necro3 import FL
 
 for k_, v_ in LPAL.items():                    # the hamlet's ramps (russet, ochre, soot, brew ...) on the frames too
     AU.APAL.setdefault(k_, v_)
@@ -138,13 +139,13 @@ def pacolyte_b():
     falls"""
     a0 = -1.05; HN = (27.5, 26); tip = add(HN, _dir(a0, 9.5))
     return Unit('pacolyte_b', D.pacolyte_b, dict(n=a0), tip=tip, hit=3, smear_w=6, stride=7.0, bob=1.0, walk_lean=0.03, arm_swing=(0.5, 0.9),
-                idle_wob=0.03,
+                idle_wob=0.03, skirt_robe=True, skirt_hem=9.6,
                 fall_set=let_go(dict(n=[((31, 44.0), 0.9), ((34, 46.8), 1.05)])),
                 attack=[
                     dict(root=(-0.5, 0.6), lean=-0.08, head=(-0.2, 0), hn=(4, -2), wa=-1.9, hf=(4.0, 12.6)),
                     dict(root=(-1.5, 1.2), lean=-0.16, head=(-0.5, 0.2), hn=(-3.5, -3.5), wa=-2.45, hf=(4.0, 12.6)),
                     dict(root=(-1.8, 1.5), lean=-0.19, head=(-0.6, 0.4), hn=(-4.2, -2.8), wa=-2.75, hf=(4.0, 12.6)),
-                    dict(root=(4, 2), lean=0.3, head=(0.5, 0.3), hn=(13.4, 7.2), wa=0.5, foot=(5, 0), smear='sweep'),
+                    dict(root=(4, 2), lean=0.3, head=(0.5, 0.3), hn=(13.4, 7.2), wa=0.5, foot=(5, 0), smear='sweep', smear_front=True),
                     dict(root=(4.4, 2.4), lean=0.33, head=(0.4, 0.6), hn=(12, 9.2), wa=0.9, foot=(5, 0), fade='sweep'),
                     dict(root=(4.2, 2.4), lean=0.32, head=(0.4, 0.6), hn=(12, 9.2), wa=0.92, foot=(5, 0)),
                     dict(root=(1.5, 0.7), lean=0.1, head=(0.2, 0.2), hn=(10, 8.5), wa=-0.35, foot=(2, -0.5)),
@@ -200,14 +201,32 @@ def _mire_fx(u, P, A, B, F, i):
         for j in range(5): F.pix([(c[0] + 9 + j * 2.2 + rng.uniform(-0.6, 0.6), u.G - 1.5)], 'glow_brew', 3 if j % 2 else 4)
 
 
+def _mire_death_fx(u, P, A, B, F, i):
+    """rev2: the staff falls and the pot hits the ground: the brew splashes out of it, then lies in a glowing pool that
+    spreads and stays"""
+    if i < 3: return
+    c = Ctx(u).live('hand_n', {}, P, A)(*MIRE_POT); g = u.G - 0.8; t = i - 3; rng = np.random.default_rng(240)
+    if t <= 1:
+        for j in range(16):                                            # the splash: drops thrown up and out
+            a = rng.uniform(-2.95, -0.2); v = rng.uniform(2.5, 6.5)
+            x = c[0] + math.cos(a) * v * (t + 0.8); y = min(g, c[1] + math.sin(a) * v * (t + 0.8) + 1.8 * t * t)
+            F.pix([(x, y)], 'glow_brew', 5 if j % 3 == 0 else 4)
+            if t == 0 and j % 2: F.pix([(x - math.cos(a) * 1.1, y - math.sin(a) * 1.1)], 'glow_brew', 3)
+    rx = min(8.5, 3.0 + 1.9 * t); cx = c[0] + 3.0; ry = 1.2 + 0.15 * min(t, 4)
+    F.ellipse((cx, g - 0.2), rx, ry, 'glow_brew', 3, **FL)                                                  # the pool, in front of
+    F.ellipse((cx - 0.8, g - 0.5), rx * 0.55, ry * 0.5, 'glow_brew', 4, **FL)                               # the pot on the ground
+    if t >= 2: F.pix([(cx + rx * (0.45 if t % 2 else -0.35), g - 0.8)], 'glow_brew', 5)                    # a bubble
+
+
 def mire_a():
     """hobbles on her crooked staff like a walking stick. Rocks back, then heaves the staff forward so the pot swings
     out and slops its glowing brew over the dead in a fan of drops. Drops the staff and crumples"""
     a0 = math.atan2(15.0 - 30.0, 31.5 - 28.5)
     return Unit('mire_a', D.mire_a, dict(n=a0), k=1.3, head_px=True, hit=3, stride=5.0, bob=0.7, walk_lean=0.04, foot_lift=(2.0, 2.0),
-                arm_swing=(0.0, 0.4), idle_wob=0.02, drape=0.5,
+                arm_swing=(0.0, 0.4), idle_wob=0.02, drape=0.5, skirt_robe=True, skirt_hem=14.2,
                 walk_staff=dict(side='n', tip=(29.5, 50.0), ahead=3.0, k=0.4, lead=2.0, hand_dx=0.6, lift=1.2),
-                fall_set=let_go(dict(n=[((31, 44.0), 0.8), ((33, 47.6), 1.37)])),
+                fall_set=let_go(dict(n=[((31, 44.0), 0.8), ((33, 47.6), 1.37)]), opts=[{}, {}, {}, dict(spilt=True)]),
+                death_fx=_mire_death_fx,
                 attack=[
                     dict(root=(-1, 0.6), lean=0.22, head=(-0.3, 0), hn=(7.5, 9.8), wa=a0 - 0.1, fx=_mire_fx),
                     dict(root=(-2, 1.0), lean=0.16, head=(-0.5, 0.2), hn=(6, 9), wa=a0 - 0.22, fx=_mire_fx),
@@ -248,6 +267,22 @@ def _lantern_heal_fx(u, P, A, B, F, i):
             if y < u.G - 1: F.pix([(x, y)], 'glow_holy', 3 if (i + j) % 3 else 4)
 
 
+def _lantern_death_fx(u, P, A, B, F, i):
+    """rev2: the lantern hits the ground and shatters: its light bursts out and dies, the glass flies and lies glinting"""
+    if i < 3: return
+    c = Ctx(u).live('hand_n', {}, P, A)(*LANTERN_LIGHT); g = u.G - 0.6; t = i - 3; rng = np.random.default_rng(250)
+    o = (c[0], c[1] - 1.5)
+    if t == 0: star(F, o, r=5, ramp='glow_holy', core='glow_holy'); ring(F, o, 5, 3)
+    if t == 1: ring(F, o, 8, 2, skip=2)
+    if 1 <= t <= 3:
+        for j in range(3): F.pix([(c[0] + rng.uniform(-3, 3), c[1] - 2.0 - 2.0 * t - j)], 'glow_holy', 3 if t < 3 else 2)
+    k = min(t, 2)
+    for j in range(8):                                                 # the glass: flies out, then lies on the ground
+        a = rng.uniform(-2.9, -0.25); v = rng.uniform(2.5, 5.5); d = rng.uniform(-1, 1)
+        x = c[0] + math.cos(a) * v * (k + 0.7); y = min(g, c[1] + math.sin(a) * v * (k + 0.7) + 2.0 * k * k)
+        F.pix([(x, y), (x + 1.0, y + (d if y < g else 0.0))], 'white', 4 if (j + t) % 4 else 5)
+
+
 def lantern_b():
     """rev1, a full-body swing: coils, swinging the great lantern back behind him on its ring, then heaves it underhand
     forward and up over the dead in one sweep, his whole body following through onto the front foot; at the top a ball
@@ -259,9 +294,10 @@ def lantern_b():
     return Unit('lantern_b', D.lantern_b, dict(n=0.0), k=1.45, head_px=True, hit=H, ranged=True, projectile='lantern_flame', emit=emit,
                 tip=LANTERN_LIGHT, smear_ramp='glow_holy', smear_w=7, flash_ramp='glow_holy', flash_r=7, spark_spread=(-2.8, -0.3),
                 stride=4.5, bob=0.6, walk_rise=0.8, foot_lift=(2.2, 2.2), walk_lean=0.03,
-                arm_swing=(0.3, 0.5), idle_wob=0.03, walk_wob=0.07, drape=0.5,
-                fall_set=let_go(dict(n=[((33, 52.0), 0.4), ((35, 54.8), 0.0)]),
-                                opts=[{}, dict(lit=0.7), dict(lit=0.45), dict(lit=0.25), dict(lit=0.1), dict(lit=0.0)]),
+                arm_swing=(0.3, 0.5), idle_wob=0.03, walk_wob=0.07, drape=0.5, skirt_robe=True, skirt_hem=12.7,
+                fall_set=let_go(dict(n=[((37, 45.0), -0.5), ((46, 53.1), -1.4)]),          # it falls ahead of him and lands on its side
+                                opts=[{}, dict(lit=0.8), dict(lit=0.6), dict(lit=0.0, broken=True)]),
+                death_fx=_lantern_death_fx,
                 attack=[
                     dict(root=(-2, 1.0), lean=-0.12, head=(-0.4, 0.2), hn=(-4, 15), wa=0.5, hf=(4.0, 15.0)),
                     dict(root=(-2.6, 1.4), lean=-0.17, head=(-0.6, 0.3), hn=(-10, 10), wa=1.0, hf=(3.8, 15.0)),
@@ -302,6 +338,6 @@ NOTES = dict(
     shieldman_a=dict(idle='behind the kite shield, the spear overhand above its rim', attack='draws the spear back and drives it forward over the shield with a step',
                      death='drops spear and shield and falls on his face'),
     mire_a=dict(idle='bent over her crooked staff, the pot of brew bubbling', attack='rocks back and heaves the staff forward; the pot slops its glowing brew over the dead',
-                death='drops the staff and crumples'),
+                death='drops the staff and crumples; the pot hits the ground and the brew splashes into a glowing pool'),
     lantern_b=dict(idle='the great lantern held up before him, its light falling on the dead', attack='swings the lantern back and heaves it underhand forward and up with his whole body; a ball of purifying flame flies',
-                   death='drops the lantern, its light dying, and falls', heal='lifts the lantern high; its light bursts in a ring and falls around him'))
+                   death='drops the lantern, which shatters on the ground, its light bursting and dying, and falls', heal='lifts the lantern high; its light bursts in a ring and falls around him'))
