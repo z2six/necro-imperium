@@ -55,6 +55,14 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 5. Start Remote Control on folder `C:\Programming` (never a subfolder) and have it run `tools\release.ps1` in `necro-alpha-X` with JDK 21, a shortened PATH, Start-Process with logs in a new `tmpNNN`; it confirms versionCode/versionName and the signatures. Outputs go to `alpha\apk-X\`. Stop Remote Control afterwards.
 6. Update `docs\STATE.md` (Latest build, New in, Owner queue) on the PC.
 
+**Release directly on the PC (Remote Control session in `C:\Programming`).** No zip or upload round trip:
+1. Next free `alpha\tmpNNN`; `git clone -q necro-alpha-<prev> tmpNNN/necro`, set `origin` to GitHub, `git fetch`, `git checkout -B main origin/main`; `mv` it to `necro-alpha-X`; copy `android/local.properties`, both `google-services.json` and `game/.env` from the previous folder (never print them).
+2. `npm ci` fails in Claude's shell (`'node' is not recognized` from cmd). If `package-lock.json` is unchanged (compare ignoring CRLF), copy `game/node_modules` from the previous folder instead.
+3. Verify from Git bash: `npm run verify --script-shell="C:\Program Files\Git\bin\bash.exe"`.
+4. Bump as in step 1 above; commit locally (push only when the owner asks).
+5. Build from PowerShell in the background with JDK 21 and a short PATH: `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.9.10-hotspot'; $env:Path="C:\Program Files\nodejs;$env:JAVA_HOME\bin;C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Program Files\Git\cmd"`, then `powershell -ExecutionPolicy Bypass -File tools\release.ps1 *> ..\tmpNNN\release.log`. The short PATH is what lets cmd find node. Ends with `== OK: ...apk-X`.
+6. foetest on the PC: no `playwright` in this repo; make a patched copy in `tmpNNN` with `sed`: import from `file:///C:/Programming/ReviewDesk/node_modules/playwright/index.mjs`, `dir` = this folder's `game/dist-dev`, Chrome `C:/Program Files/Google/Chrome/Application/chrome.exe`, shots into `tmpNNN/shots`. The battle sits at y ≈ 430-560 of the 412x915 shot.
+
 **Traps.**
 - While Remote Control runs, the folder tools are withheld; after stopping it they may come back only later (or be blocked by a permission rule): do the folder steps before starting it, or ask the owner to re-allow them.
 - Deletes on the PC are not allowed: move old things into a new `tmpNNN` folder instead.
