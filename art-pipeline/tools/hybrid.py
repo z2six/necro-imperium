@@ -46,7 +46,8 @@ class Scene:
         self.D = D = dict(np.load(f'{d}/D.npz'))
         m = D['mat']; pos = D['pos']; rows = np.mgrid[0:H, 0:W][0]
         self.sky = m == 0; self.moon = m == 20; self.mtn = m == 18
-        self.far = (pos[..., 1] > 50) & ~self.sky & ~self.mtn & ~self.moon
+        far_y = float(os.environ.get('NI3D_FAR_Y', '50'))     # world y beyond which scenery is redrawn as painted far field (bridge: 240)
+        self.far = (pos[..., 1] > far_y) & ~self.sky & ~self.mtn & ~self.moon
         self.lane = (rows >= 330) & (pos[..., 1] < 14.3) & (pos[..., 2] < 1.6) & np.isin(m, [1, 15, 16, 22]) & ~self.sky
         self.emissive = lum(self.em) > 6
         ys, xs = np.nonzero(self.moon)
