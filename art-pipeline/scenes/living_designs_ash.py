@@ -32,6 +32,20 @@ def skirt_of(S, J, draw, above=0.6):
     for sh in S.shapes[n0:]: S.cut(sh, [(-99, -99), (299, -99), (299, y), (-99, y)])
 
 
+class LegsInRobe:
+    """review 20261202-1028: a leg never shows above a robe's hem nor past its edges. Marks which shapes are the legs
+    (hooks far_arm / far_leg / torso / near_leg, in human()'s draw order) and, from the skirt layer (so the cut moves
+    with the robe), cuts away every part of them above the hem line: they only come out from under it"""
+    def __init__(self, S, hem): self.S, self.hem, self.m = S, hem, {}
+    def mark(self, k): self.m[k] = len(self.S.shapes)
+    def cut(self, S):
+        C = UD.CTX
+        if C is not None and (getattr(C, 'P', None) or {}).get('dead'): return      # lying, the legs lie out behind the robe
+        (xl, yl), (xr, yr) = self.hem; m = self.m
+        poly = [(-99, -99), (299, -99), (299, yr - 0.3), (xr, yr - 0.3), (xl, yl - 0.3), (-99, yl - 0.3)]
+        for i in list(range(m['f0'], m['f1'])) + list(range(m['n0'], m['n1'])): S.cut(S.shapes[i], poly)
+
+
 def soft_elbow(J, sd, seg=7.8):
     """the elbow halfway down the arm: upper arm and forearm the same length (half the drawn arm, at most seg), the
     elbow bent to the side the drawn elbow was on (review 20261202: a long upper arm and a stub of forearm bent
@@ -554,19 +568,21 @@ def pacolyte_b():
     his breast glows"""
     S = new(48, 50); J = J_(19, 48, lean=0.0, wide=1.15, el_n=(23.5, 30.5), ha_n=(27.5, 26), el_f=(25.5, 29), ha_f=(28, 31), head=(21, 12.5))
     soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # rev1: even arms, a soft elbow
-    def far_arm(S): pass
-    cx, cy = J['chest']; px, py = J['pelvis']
+    cx, cy = J['chest']; px, py = J['pelvis']; LG = LegsInRobe(S, ((px - 6.2, py + 9.8), (px + 7.8, py + 9.4)))
     def robe(S): UD.robe(S, (cx - 4.6, cy - 1.4), (cx + 6.0, cy - 1.8), (px - 6.2, py + 9.8), (px + 7.8, py + 9.4), 'linen', 3, seed=191, ragged_hem=False, folds=4)
+    def far_arm(S): LG.mark('f0')
+    def far_leg(S): LG.mark('f1')
+    def near_leg(S): LG.mark('n1')
     def torso(S):                                             # rev2: to the knee, the legs inside it, the book at the girdle
-        robe(S); sun_emblem(S, (cx + 2.4, cy + 3.6), 'gold', 3, rays=True); holy_glow(S, (cx + 2.4, cy + 3.6), 1.6, (2, 3))
+        robe(S); sun_emblem(S, (cx + 2.4, cy + 3.6), 'gold', 3, rays=True); holy_glow(S, (cx + 2.4, cy + 3.6), 1.6, (2, 3)); LG.mark('n0')
     def skirt(S):
-        skirt_of(S, J, robe)
+        LG.cut(S); skirt_of(S, J, robe)                       # rev3: no leg above the hem, nor past the robe's front
         S.stroke([(px - 4.8, py - 0.4), (px + 7.0, py - 0.8)], 1.0, 'straw', 2, **FL)                       # rope girdle
         S.stroke([(px + 3.0, py - 0.6), (px + 3.6, py + 0.6)], 0.5, 'metal', 3, **FL)                       # the chain
         holy_book(S, (px + 4.6, py + 2.6), 'russet')
     def head(c): face(S, c, 'skin', 3, seed=192, mouth=True); hood_up(S, c, 'linen', 3, seed=193)
     def near_arm(S): UD.carry(S, 'hand_n'); club(S, J['ha_n'], -1.05, L=9.5, r='wood', tone=3, bands='metal')
-    human(S, J, dict(far_arm=far_arm, torso=torso, skirt=skirt, near_arm=near_arm), head=head, legs='wool', boots='leather', arms='linen')
+    human(S, J, dict(far_arm=far_arm, far_leg=far_leg, torso=torso, near_leg=near_leg, skirt=skirt, near_arm=near_arm), head=head, legs='wool', boots='leather', arms='linen')
     return S
 
 

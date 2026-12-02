@@ -139,7 +139,7 @@ def pacolyte_b():
     falls"""
     a0 = -1.05; HN = (27.5, 26); tip = add(HN, _dir(a0, 9.5))
     return Unit('pacolyte_b', D.pacolyte_b, dict(n=a0), tip=tip, hit=3, smear_w=6, stride=7.0, bob=1.0, walk_lean=0.03, arm_swing=(0.5, 0.9),
-                idle_wob=0.03, skirt_robe=True, skirt_hem=9.6,
+                idle_wob=0.03, skirt_robe=True, skirt_hem=9.6, skirt_push=1.0,
                 fall_set=let_go(dict(n=[((31, 44.0), 0.9), ((34, 46.8), 1.05)])),
                 attack=[
                     dict(root=(-0.5, 0.6), lean=-0.08, head=(-0.2, 0), hn=(4, -2), wa=-1.9, hf=(4.0, 12.6)),
