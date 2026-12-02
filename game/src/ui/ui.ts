@@ -19,6 +19,7 @@ import * as M from './menus';
 import * as W from './worldmap';
 import { talentCard } from './talents';
 import { TALENT } from '../content/talents';
+import { UNLOCK, isOpen } from '../core/unlocks';
 import { pointsFree } from '../core/necro';
 import { CHALLENGE, CONTRACT, TIERS, challengeReward } from '../content/challenges';
 import { objText } from '../content/objectives';
@@ -156,6 +157,7 @@ export class UI {
     set('r-essence', st.res.essence > 0 || st.structs.well ? `<span>${fmt(st.res.essence)}</span>${this.ico('essence')}` : '');
     set('rate', st.rates.souls > 0 ? `+${fmt(st.rates.souls)}/s` : '');
     const farm = $('#farm'); farm.style.display = st.farming ? '' : 'none';
+    $('#mapb').classList.toggle('locked', !isOpen(st, 'map'));
     const tb = $('#talbtn'), tp = pointsFree(st); tb.style.display = tp > 0 ? '' : 'none'; if (tp > 0 && tb.textContent !== `talents ${tp}`) tb.textContent = `talents ${tp}`;
     const ordb = $('#ordb'); const oc = g.claimable(); ordb.style.display = oc > 0 ? '' : 'none'; if (oc > 0 && ordb.textContent !== `orders ${oc}`) ordb.textContent = `orders ${oc}`;
     const surge = $('#surge'); const sl = st.surgeUntil - st.clock; surge.style.display = sl > 0 ? '' : 'none'; if (sl > 0) surge.textContent = `soul surge ${fmtTime(sl)}`;
@@ -164,7 +166,7 @@ export class UI {
     const bx = $('#boss');
     if (boss) {
       const d = ENEMY[boss.key]; bx.style.display = 'block';
-      set('bn', `${d.name}${d.title ? ', ' + d.title : ''}`); set('bl', `lv ${gwOf(st.region, st.wave) + 1}`);
+      set('bn', boss.elite ? `<span class="amber">elite</span> ${d.name}` : `${d.name}${d.title ? ', ' + d.title : ''}`); set('bl', `lv ${gwOf(st.region, st.wave) + 1}`);
       ($('#bh')).style.width = (boss.hp / boss.maxHp * 100) + '%';
       set('bt', boss.enraged ? '<span class="red">enraged</span>' : `${Math.max(0, Math.ceil(b.bossT))}s`);
     } else bx.style.display = 'none';
@@ -250,7 +252,7 @@ export class UI {
       case 'mult': st.settings.buyMult = Number(v); break;
       case 'expand': this.expanded = this.expanded === v ? null : v; break;
       case 'lvl': if (g.levelUp(v)) { audio.play('level'); native.vibrate(8); } break;
-      case 'raise': { const r = g.summon(v); if (r === 'ok') { audio.play('summon'); native.vibrate(12); } else if (!repeat) this.toast(r === 'capacity' ? 'legion is at capacity. upgrade the crypt heart.' : r === 'cost' ? 'not enough corpses or souls' : 'locked'); break; }
+      case 'raise': { const r = g.summon(v); if (r === 'ok') { audio.play('summon'); native.vibrate(12); } else if (!repeat) this.toast(r === 'capacity' ? 'legion is at capacity. upgrade the crypt heart.' : r === 'cost' ? 'not enough corpses or souls' : r === 'unique' ? 'only one can be raised each reign' : 'locked'); break; }
       case 'build': if (g.upgradeStruct(v)) { audio.play('level'); native.vibrate(10); } break;
       case 'refine': st.refine = !st.refine; break;
       case 'study': if (g.startResearch(v)) audio.play('level'); break;
@@ -296,7 +298,7 @@ export class UI {
       case 'talb': talentCard(this, v); break;
       case 'learn': if (g.learnTalent(v)) { audio.play('relic'); track('talent', { id: v, rank: st.necro.talents[v] }); talentCard(this); } break;
       case 'respec': if (g.respecTalents()) { track('talent_respec', {}); talentCard(this); } else this.toast('not enough relic shards'); break;
-      case 'map': (this as any).mapSel = undefined; W.worldMap(this); break;
+      case 'map': if (!isOpen(st, 'map')) { this.toast(`the world map opens when you ${UNLOCK.map.tease}.`); break; } (this as any).mapSel = undefined; W.worldMap(this); break;
       case 'wmreg': W.worldMap(this, Number(v)); break;
       case 'crypt': if (g.upgradeCrypt(v)) { audio.play('relic'); track('eternal_crypt', { region: v, level: st.realm.crypts[v] }); W.worldMap(this, (this as any).mapSel); } else this.toast('not enough relic shards'); break;
       case 'raisecrypt': this.closeModal(); this.banner(`crypt raised · ${REGIONS[Number(v)].name}`, 'amber'); audio.play('summon'); break;
@@ -453,6 +455,7 @@ export class UI {
     if (k === 'seal') { const id = REGIONS[d.i]?.id ?? String(d.i); if (d.kind === 'free') track('free_seal_used', { region: id }); track('region_sealed', { region: id, kind: d.kind, hours: d.kind === 'free' ? 6 : 12 }); }
     if (k === 'relief') track('relief_arrival', { region: REGIONS[d.i]?.id ?? String(d.i), waves: d.waves, fell: d.fell });
     if (k === 'relief') { const r = REGIONS[d.i]; this.toast(d.fell ? `the crown has retaken all of ${r.name}. your banner fell.` : `a relief army retook ${d.waves} waves of ${r.name}. its tithe shrinks.`); audio.play('retreat'); track('relief_arrival', { region: r.id, waves: d.waves, fell: d.fell }); }
+    if (k === 'unlock') { const u = UNLOCK[d]; if (u) { this.banner(`new: ${u.name}`, 'jade'); audio.play('relic'); track('system_unlocked', { id: d, play_min: Math.round(this.g.st.stats.play / 60) }); } }
     if (k === 'expready') this.toast(`${EXP[d].name}: the party has returned`);
     if (k === 'change' && this.open) this.renderPane();
   }
@@ -461,7 +464,7 @@ export class UI {
       if (e.t === 'wave' && e.big) { const b = ENEMY[e.s!]; this.banner(`${b.name}`, 'amber'); audio.play('boss'); }
       else if (e.t === 'region') { this.banner(REGIONS[e.v!].name); audio.play('victory'); }
       else if (e.t === 'conquer') { const i = e.v!; audio.play('victory'); native.vibrate(30); this.whenFree(() => W.conquest(this, i)); }
-      else if (e.t === 'bosskill') { audio.play('victory'); this.toast(`${ENEMY[e.s!].name} falls · +${e.v} essence · +${e.r} shards`); }
+      else if (e.t === 'bosskill') { audio.play('victory'); this.toast(e.v ? `${ENEMY[e.s!].name} falls · +${e.v} essence · +${e.r} shards` : `the elite ${ENEMY[e.s!].name} falls${e.id ? ' · it carried a relic' : ''}`); }
       else if (e.t === 'relic') this.relicFound(e.s!);
       else if (e.t === 'chalwon') { const r = challengeReward(this.g.st.prestige.best, e.v!); audio.play('victory'); this.banner(`${CHALLENGE[e.s!].name} · ${TIERS[e.v!].name} won`, 'amber'); this.toast(`challenge won: ${fmt(r.shards)} shards, ${fmt(r.essence)} essence, ${fmt(r.xp)} experience`); track('challenge_won', { id: e.s!, tier: e.v! }); }
       else if (e.t === 'chalfail') { audio.play('retreat'); this.toast(`${CHALLENGE[e.s!].name}: the legion broke. back to the campaign.`); track('challenge_failed', { id: e.s! }); }
@@ -498,9 +501,9 @@ export class UI {
       [() => st.res.souls >= lvlCost(UNIT.thrall, st.units.thrall.lvl) && !this.open, this.land ? '#handle' : '#handle', 'souls gathered. swipe up (or tap here) to open the drawer.'],
       [() => this.open && this.tab === 'legion', '#pane .row .cta', 'level up your thralls. hold the button to buy repeatedly.'],
       [() => this.open && this.tab === 'legion' && st.res.corpses >= 3, '#pane .row .cta.sm', 'fallen enemies leave corpses. raise them into new skeletons.'],
-      [() => st.maxGw >= 2 && g.battle.castable('burst'), this.open ? '#d-burst' : '#r-burst', 'cast soul burst on a crowd. kills from it give extra souls.'],
       [() => this.open && st.res.gold >= 40, '#tab-crypt', 'gold builds your crypt. the crypt heart raises your legion capacity.'],
       [() => this.open, '#pin', 'tip: pin the drawer to keep it open while you upgrade. you can change auto-hide in the menu too.'],
+      [() => g.battle.castable('burst'), this.open ? '#d-burst' : '#r-burst', 'cast soul burst on a crowd. kills from it give extra souls.'],
     ];
     if (t.step >= steps.length) { t.done = true; return this.coach(null); }
     const [cond, sel, txt] = steps[t.step];

@@ -46,7 +46,7 @@ export function computeMods(st: GameState): Mods {
     slow: 0, vsBeast: 0, vsBoss: 0, holyRes: 0, spiritSplash: 0, fleshSteal: 0, skeletonCrowding: 0,
     refine: refineEff(s.well ?? 0), research: (1 + (s.library ?? 0) * .08) * (1 + sg('rites') * .1), expSpeed: 1 + sg('rites') * .1, expReward: 1,
     offlineEff: .6, offlineCap: 8 * 3600 + sg('patience') * 3600, shards: 1 + sg('hunger') * .2, sigilGain: 1 + sg('kings') * .1 + Math.max(0, (s.throne ?? 0) - 1) * .1,
-    relicPow: 1 + (s.reliquary ?? 0) * .05, autoCast: !!R.rote, slots: Math.min(6, (s.reliquary ?? 0) + 1) * ((s.reliquary ?? 0) > 0 ? 1 : 0),
+    relicPow: 1 + (s.reliquary ?? 0) * .05, autoCast: !!R.rote || !!st.unl?.autocast, slots: (s.reliquary ?? 0) > 0 ? Math.min(6, (s.reliquary ?? 0) + 1) : 1, // one slot from the first relic (UNLOCK_PLAN v3), more from the reliquary
     desks: (s.library ?? 0) >= 5 ? 2 : 1, expSlots: 2, skelDiscount: 0,
   };
   if (R.graves) m.corpseChance += .2;

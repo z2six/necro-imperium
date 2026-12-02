@@ -2,6 +2,7 @@ import { GameState, newGame } from './state';
 import { REGIONS, UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH, parseGift, CRYPT_MAX, cryptCost } from './content';
 import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats, eternalUnlocked } from './mods';
 import { Battle, grantRandomRelic, tally } from './battle';
+import { checkUnlocks, isOpen } from './unlocks';
 import { reliefTick, useSeal, SEAL_PACK, lostWaves, newRelief } from './relief';
 import { DAILY, WEEKLY, DAILY_COUNT, WEEKLY_COUNT, pickObjectives, objReward } from '../content/objectives';
 import type { ObjState } from './state';
@@ -61,7 +62,7 @@ export class Game {
         this.recompute();
       }
     }
-    this.objT += dt; if (this.objT >= 1) { this.objT = 0; this.checkObjectives(); this.checkLevel(); this.relief(); }
+    this.objT += dt; if (this.objT >= 1) { this.objT = 0; this.checkObjectives(); this.checkLevel(); this.checkUnlocks(); this.relief(); }
     for (const e of st.exps) if (e.end <= st.clock && !(e as any).ready) { (e as any).ready = true; this.notify('expready', e.id); }
     if (st.surgeUntil > 0 && st.surgeUntil <= st.clock && st.surgeUntil > st.clock - dt) this.recompute();
   }
@@ -115,6 +116,7 @@ export class Game {
   }
   /** relief armies march on the game clock; arrivals shrink tithes (see core/relief.ts) */
   relief() {
+    if (!isOpen(this.st, 'relief')) { this.st.relief.t = this.st.clock; return []; } // relief marches only after the second conquest
     const arr = reliefTick(this.st); if (!arr.length) return arr;
     for (const a of arr) { tally(this.st, 'relief', a.waves); this.notify('relief', a); }
     this.recompute(); return arr;
@@ -133,9 +135,10 @@ export class Game {
   leaveReclaim() { if (!this.st.reclaim) return; this.battle.leaveReclaim(); this.notify('change'); }
 
   // ---------------------------------------------------------------- unlock rules
-  unitUnlocked(id: string) { return this.st.maxGw >= UNIT[id].unlockGw || this.st.units[id].n > 0; }
+  unitUnlocked(id: string) { const u = UNIT[id]; return (u.unique ? isOpen(this.st, u.unique) : this.st.maxGw >= u.unlockGw) || this.st.units[id].n > 0; }
   structUnlocked(id: string) {
     if (id === 'throne') return !!this.st.codex.bosses.lantern && !!this.st.research.done.rite;
+    if (id === 'library') return isOpen(this.st, 'research') || (this.st.structs.library ?? 0) > 0;
     return this.st.maxGw >= STRUCT[id].unlockGw || (this.st.structs[id] ?? 0) > 0;
   }
   researchAvailable(id: string) {
@@ -173,6 +176,7 @@ export class Game {
   summon(id: string) {
     const u = UNIT[id];
     if (!this.unitUnlocked(id)) return 'locked';
+    if (u.unique && this.st.units[id].n > 0) return 'unique';
     if (u.family === 'spirit' && CONTRACT[this.st.contract]?.noSpirit) return 'pact';
     if (this.capFree() < unitCap(this.m, u)) return 'capacity';
     const c = summonCost(this.st, this.m, u);
@@ -232,7 +236,7 @@ export class Game {
   }
   sendExpedition(id: string) {
     const d = EXP[id];
-    if (this.st.maxGw < d.gw || this.st.exps.length >= this.m.expSlots || this.st.exps.some(e => e.id === id)) return false;
+    if (!isOpen(this.st, 'expeditions') || this.st.maxGw < d.gw || this.st.exps.length >= this.m.expSlots || this.st.exps.some(e => e.id === id)) return false;
     const q = this.squadFor(id); if (!q.ok) return false;
     const t = d.time / this.m.expSpeed;
     this.st.exps.push({ id, start: this.st.clock, end: this.st.clock + t, squad: q.squad, power: q.power });
@@ -279,13 +283,13 @@ export class Game {
       relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts,
       realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, relief: { ...newRelief(), free: st.relief.free, freeAt: st.relief.freeAt, bought: st.relief.bought }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, necro: st.necro, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
       dominion: st.dominion, eternal: st.eternal, chal: st.chal,
-      settings: st.settings, tut: st.tut,
+      settings: st.settings, tut: st.tut, unl: st.unl,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });
     fresh.research.done = keepResearch;
     fresh.res.sigils = ascend ? 0 : st.res.sigils + gain; fresh.res.shards = st.res.shards; fresh.res.lore = st.res.lore + LORE.reign(gain);
     if (hoard) { const v = 200 * Math.pow(5, hoard - 1); fresh.res.gold = v; fresh.res.souls = v; fresh.res.corpses = 20 * hoard; }
-    fresh.spellAuto = st.spellAuto && !!keepResearch.rote;
+    fresh.spellAuto = st.spellAuto && (!!keepResearch.rote || !!st.unl.autocast);
     this.st = fresh; this.m = computeMods(fresh);
     this.battle = new Battle(fresh, this.m, (Date.now() & 0xffffff) + 7); this.battle.syncArmy();
   }
@@ -374,6 +378,8 @@ export class Game {
   objProgress(s: ObjState) { const k = (DAILY.find(d => d.id === s.id) ?? WEEKLY.find(d => d.id === s.id))!.key; return Math.min(s.target, (this.st.tally[k] ?? 0) - s.base); }
   /** marks finished objectives; notifies once per objective */
   /** notifies once per new necromancer level */
+  /** unlock order (core/unlocks.ts): open systems whose trigger fired; the UI announces each */
+  checkUnlocks() { const n = checkUnlocks(this.st); if (!n.length) return; this.recompute(); for (const id of n) this.notify('unlock', id); }
   checkLevel() { const l = necroLevel(this.st.necro.xp).lvl; if (l > this.st.necro.seen) { this.st.res.lore += LORE.milestone * (Math.floor(l / 5) - Math.floor(this.st.necro.seen / 5)); this.st.necro.seen = l; this.notify('levelup', String(l)); } }
   learnTalent(id: string) { if (!canLearn(this.st, id)) return false; this.st.necro.talents[id] = rank(this.st, id) + 1; tally(this.st, 'talent'); this.recompute(); return true; }
   respecTalents() {
@@ -381,7 +387,7 @@ export class Game {
     this.st.res.shards -= c; if (c) this.note({ shards: c }, 'talent_respec'); this.st.necro.talents = {}; this.recompute(); return true;
   }
   // ---------------------------------------------------------------- challenges and dark contracts
-  challengesOpen() { return this.st.prestige.best >= CHALLENGES_FROM_GW; }
+  challengesOpen() { return isOpen(this.st, 'weekly') && this.st.prestige.best >= CHALLENGES_FROM_GW; }
   /** this week's board (rolls on Monday) */
   challengeBoard() { const c = this.st.chal, w = this.week(); if (c.week !== w) { c.week = w; c.done = {}; } return weekChallenges(w + this.st.created); }
   startChallenge(id: string, tier: number) {
@@ -400,9 +406,11 @@ export class Game {
   cancelContract() { if (!this.st.contract) return; this.st.contract = ''; this.recompute(); this.battle.syncArmy(); }
   checkObjectives() {
     this.rollObjectives();
-    for (const s of [...this.st.obj.daily, ...this.st.obj.weekly]) if (!s.done && this.objProgress(s) >= s.target) { s.done = true; this.notify('objdone', s.id); }
+    for (const s of [...(this.objOpen(false) ? this.st.obj.daily : []), ...(this.objOpen(true) ? this.st.obj.weekly : [])]) if (!s.done && this.objProgress(s) >= s.target) { s.done = true; this.notify('objdone', s.id); }
   }
-  claimable() { const o = this.st.obj; return [...o.daily, ...o.weekly].filter(s => s.done && !s.claimed).length + (this.bonusReady(false) ? 1 : 0) + (this.bonusReady(true) ? 1 : 0); }
+  /** daily orders open after the first research, weekly decrees on day 2 (core/unlocks.ts) */
+  objOpen(weekly: boolean) { return isOpen(this.st, weekly ? 'weekly' : 'orders'); }
+  claimable() { const o = this.st.obj; return [...(this.objOpen(false) ? o.daily : []), ...(this.objOpen(true) ? o.weekly : [])].filter(s => s.done && !s.claimed).length + (this.objOpen(false) && this.bonusReady(false) ? 1 : 0) + (this.objOpen(true) && this.bonusReady(true) ? 1 : 0); }
   bonusReady(weekly: boolean) { const o = this.st.obj, l = weekly ? o.weekly : o.daily; return l.length > 0 && l.every(s => s.claimed) && !(weekly ? o.weeklyBonus : o.dailyBonus); }
   claimObjective(id: string) {
     const o = this.st.obj; const weekly = o.weekly.some(s => s.id === id);

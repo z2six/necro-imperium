@@ -10,7 +10,10 @@ let hubReply: { code: number; body: any } = { code: 200, body: {} };
   hubPost: (_p: string, _j: string, id: string) => setTimeout(() => (globalThis as any).__onHubPost(id, hubReply.code, JSON.stringify(hubReply.body)), 0),
 };
 (globalThis as any).__DEV_TOOLS__ = false; (globalThis as any).__BUILD_FLAVOR__ = 'test';
-const { Game, DT } = await import('../src/core/game');
+const { Game: BaseGame, DT } = await import('../src/core/game');
+const { UNLOCKS, checkUnlocks } = await import('../src/core/unlocks');
+/** the system tests below predate the unlock order: their games start with every system open (BaseGame starts fresh) */
+class Game extends (BaseGame as any) { constructor(...a: any[]) { super(...a); for (const u of UNLOCKS) this.st.unl[u.id] = 1; this.recompute(); } }
 const { newGame, migrate, SAVE_VERSION } = await import('../src/core/state') as any;
 const save = await import('../src/core/save');
 const { fmt } = await import('../src/core/format');
@@ -276,6 +279,44 @@ await test('dark knowledge from research, kept through succession; vials reset',
 await test('siege sapper lobs a bursting bomb instead of exploding', () => { const g = new Game(); const b = g.battle; b.foes.length = 0; b.projs.length = 0; b.spawnFoe('sapper'); const s: any = b.foes[b.foes.length - 1]; assert.equal(s.explode, 0); assert.ok(s.lob > 0);
   b.spawnUnit(UNITS.find((x: any) => x.id === 'warrior'), false, 200, 380); const u: any = b.units[b.units.length - 1]; s.x = u.x + 100; s.y = u.y; s.t = 0; for (let i = 0; i < 40 && !b.projs.some((p: any) => p.kind === 'bomb'); i++) b.step(.05);
   const p: any = b.projs.find((q: any) => q.kind === 'bomb'); assert.ok(p, 'no bomb thrown'); assert.ok(p.arc > 0 && p.d0 > 0 && p.splash > 0); assert.ok(s.state !== 'dead'); });
+
+// ---- unlock order (notes/design/UNLOCK_PLAN.md v3)
+console.log('unlock order');
+await test('a fresh game has the later systems closed', () => {
+  const g: any = new (BaseGame as any)();
+  for (const id of ['research', 'orders', 'map', 'expeditions', 'relief', 'weekly', 'autocast', 'hound']) assert.ok(!g.st.unl[id], id);
+  assert.ok(!g.structUnlocked('library')); assert.ok(!g.challengesOpen()); assert.equal(g.m.autoCast, false);
+  g.st.maxGw = 4; assert.ok(g.unitUnlocked('ghoul')); assert.ok(!g.unitUnlocked('wisp'));
+});
+await test('frostgrave wave 10 is an elite: boss bar, no boss codex entry, the first relic and a slot', () => {
+  const g: any = new (BaseGame as any)(); const b = g.battle; g.st.wave = 10; b.foes.length = 0; b.startWave();
+  assert.equal(b.bossWave, false); assert.equal(b.eliteId, 'warden');
+  const q = b.queue.find((x: string) => x.startsWith('elite:')); assert.ok(q); b.queue = [q]; b.spawnFoe(b.queue.shift());
+  const e = b.foes[b.foes.length - 1]; assert.ok(e.boss && e.elite);
+  b.kill(e, null); assert.equal(Object.keys(g.st.codex.bosses).length, 0); assert.equal(Object.keys(g.st.relics.owned).length, 1);
+  g.recompute(); assert.equal(g.m.slots, 1); g.checkUnlocks(); assert.ok(!g.st.unl.research);
+});
+await test('huntmaster brann leads wave 20; his fall opens research and his hound, raised once a reign', () => {
+  const g: any = new (BaseGame as any)(); const b = g.battle; g.st.wave = 15; b.startWave(); assert.equal(b.bossWave, false);
+  g.st.wave = 20; b.startWave(); assert.equal(b.bossId, 'huntmaster');
+  g.st.codex.bosses.huntmaster = 1; g.checkUnlocks(); assert.ok(g.st.unl.research && g.st.unl.hound); assert.ok(g.structUnlocked('library'));
+  g.st.res.corpses = 10; g.st.units.thrall.n = 0; assert.equal(g.summon('brannhound'), 'ok'); assert.equal(g.summon('brannhound'), 'unique');
+  g.st.wave = 30; b.startWave(); assert.equal(b.bossId, 'aldren');
+});
+await test('other regions keep their bosses at 15 and 30', () => {
+  const g: any = new (BaseGame as any)(); const b = g.battle; g.st.region = 1; g.st.wave = 15; b.startWave(); assert.equal(b.bossId, 'mire'); assert.equal(b.eliteId, '');
+});
+await test('relief armies wait for the second conquest; unlocks survive succession', () => {
+  const g: any = new (BaseGame as any)(); g.st.wave = 30; g.battle.conquer(0); g.checkUnlocks();
+  assert.ok(g.st.unl.map && g.st.unl.expeditions && !g.st.unl.relief); g.st.clock += 400 * 3600; assert.deepEqual(g.relief(), []);
+  g.st.tally.conquer = 2; g.checkUnlocks(); assert.ok(g.st.unl.relief);
+  g.st.structs.throne = 1; g.st.maxGw = 60; g.succession(); assert.ok(g.st.unl.map && g.st.unl.relief);
+});
+await test('a save from before the unlock order keeps what the player already reached', () => {
+  const raw: any = JSON.parse(JSON.stringify(newGame(0))); raw.v = 7; delete raw.unl; raw.tally = { conquer: 1, research: 2, spell: 80 }; raw.codex.bosses = { huntmaster: 1 };
+  const st = migrate(raw); for (const id of ['map', 'expeditions', 'orders', 'research', 'autocast', 'hound']) assert.ok(st.unl[id], id); assert.ok(!st.unl.relief);
+  assert.equal(checkUnlocks(st).length, 0);
+});
 
 console.log(`test: ${failed ? 'FAILED' : 'OK'} — ${n} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

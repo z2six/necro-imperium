@@ -11,6 +11,9 @@ export const RECLAIM_BOUNTY = 25;
 /** blood vial drop chance per kill (CONCEPT §06): beasts, and foes with armor .25 or more */
 export const VIAL_BEAST = .06, VIAL_ARMOR = .05;
 /** seconds a fallen foe stays on the field: long enough for its death row to play out (bosses fall slower) */
+/** elite wave leader (UNLOCK_PLAN v3): multipliers on the pool enemy; Balance tunes */
+export const ELITE = { hp: 8, dmg: 1.8, loot: 10 };
+const ELITE_MARK = 'elite:';
 export const FOE_GONE = { foe: 1.1, boss: 1.8 };
 /** objective counters (content/objectives.ts) */
 export const tally = (st: GameState, k: string, n = 1) => { st.tally[k] = (st.tally[k] ?? 0) + n; };
@@ -24,7 +27,7 @@ export interface Ent {
   hp: number; maxHp: number; dmg: number; period: number; range: number; speed: number;
   armor: number; evade: number; magic: boolean; holy: number; t: number; target: number;
   state: 'walk' | 'atk' | 'idle' | 'dead'; animT: number; atkT: number; flash: number;
-  poison: number; poisonT: number; slow: number; life: number; boss: boolean; float: boolean;
+  poison: number; poisonT: number; slow: number; life: number; boss: boolean; float: boolean; elite?: boolean;
   role: string; kind: string; temp: boolean; taunt: boolean; splash: number; pierce: number; lifesteal: number;
   heal: number; aura: number; explode: number; lob: number; rangedResist: number; gold: number; souls: number; corpse: number; deadT: number; enraged: boolean;
   rise?: number; riseMax?: number; // seconds left climbing out of the grave (units only)
@@ -40,7 +43,7 @@ export class Battle {
   units: Ent[] = []; foes: Ent[] = []; projs: Proj[] = []; corpses: Corpse[] = []; zones: Zone[] = [];
   events: Ev[] = []; respawn: { key: string; t: number }[] = [];
   cd: Record<SpellId, number> = { raise: 2, burst: 4, wall: 6, plague: 6 };
-  queue: string[] = []; spawnT = 0; waveT = 0; waveGw = 0; bossWave = false; bossId = ''; bossT = 0; clearT = 0; waveActive = false;
+  queue: string[] = []; spawnT = 0; waveT = 0; waveGw = 0; bossWave = false; bossId = ''; eliteId = ''; bossT = 0; clearT = 0; waveActive = false;
   crypt = { hp: 1, max: 1 }; necroT = 0; necroCast = 0; necroFire = 0; necroTid = -1; nid = 1; time = 0; burstT = 0;
   acc = { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kills: 0, waves: 0, t: 0 };
   rng: Rng; headless = false; engaged = new Map<number, number>();
@@ -135,14 +138,16 @@ export class Battle {
     this.waveGw = ch ? ch.gw + ch.wave - 1 : gwOf(st.region, w);
     const inRegion = ((w - 1) % WAVES_PER_REGION) + 1;
     const champ = !!cd && (ch!.wave === cd.waves || (this.mut('champions') && ch!.wave % 3 === 0));
-    this.bossWave = cd ? champ : w === 15 || w === 30;
+    const at = reg.bossAt, bossKey = at ? at[w] : w === 15 ? reg.midBoss : w === 30 ? reg.boss : '';
+    this.bossWave = cd ? champ : !!bossKey;
+    this.eliteId = !cd && w <= WAVES_PER_REGION ? reg.eliteAt?.[w] ?? '' : '';
     let avail = reg.pool.filter((_, i) => inRegion >= i * 4 + 1 || w > 30);
     if (this.mut('zeal') || this.pact?.holyMore) avail = [...avail, ...avail.filter(id => ENEMY[id].kind === 'holy'), ...avail.filter(id => ENEMY[id].kind === 'holy')];
     let n = Math.min(22, 5 + Math.floor(inRegion * .4) + st.region * 2 + (w > 30 ? Math.floor((w - 30) / 5) : 0));
     if (this.mut('swarm')) n *= 2;
     const q: string[] = [];
     if (this.bossWave) {
-      this.bossId = cd ? (ch!.wave === cd.waves ? reg.boss : reg.midBoss) : w === 15 ? reg.midBoss : reg.boss;
+      this.bossId = cd ? (ch!.wave === cd.waves ? reg.boss : reg.midBoss) : bossKey!;
       n = Math.ceil(n * .5);
     } else this.bossId = '';
     for (let i = 0; i < n; i++) {
@@ -151,10 +156,12 @@ export class Battle {
       q.push(avail[k]);
     }
     if (this.bossId) q.splice(Math.min(2, q.length), 0, this.bossId);
+    if (this.eliteId) q.splice(Math.min(2, q.length), 0, ELITE_MARK + this.eliteId);
     this.queue = q; this.waveT = 0; this.spawnT = 1; this.bossT = 75; this.waveActive = true;
     this.emit({ t: 'wave', v: ch ? ch.wave : w, big: this.bossWave, s: this.bossId });
   }
-  spawnFoe(id: string) {
+  spawnFoe(qid: string) {
+    const elite = qid.startsWith(ELITE_MARK), id = elite ? qid.slice(ELITE_MARK.length) : qid;
     const d = ENEMY[id]; const gw = this.waveGw;
     const hpM = enemyHpMult(gw) * (d.boss ? 1 : 1); const dmM = enemyDmgMult(gw);
     const rw = rewardMult(gw);
@@ -167,6 +174,7 @@ export class Battle {
       splash: d.boss ? .6 : 0, pierce: 0, lifesteal: 0, heal: d.heal ?? 0, aura: d.aura ?? 0, explode: d.explode ?? 0, lob: d.lob ?? 0, rangedResist: d.rangedResist ?? 0,
       gold: d.gold * rw, souls: d.souls * rw, corpse: d.corpse, deadT: 0, enraged: false,
     };
+    if (elite) { e.boss = true; e.elite = true; e.y = (F.Y0 + F.Y1) / 2 + 10; e.hp *= ELITE.hp; e.maxHp *= ELITE.hp; e.dmg *= ELITE.dmg; e.gold *= ELITE.loot; e.souls *= ELITE.loot; e.splash = .4; }
     e.px = e.x; e.py = e.y; this.applyRule(e);
     if (this.mut('frenzy')) { e.speed *= 1.3; e.dmg *= 1.2; }
     if (this.mut('ironclad')) e.armor = Math.min(.8, e.armor + .25);
@@ -174,7 +182,7 @@ export class Battle {
     if (this.mut('zeal') && e.heal) e.heal *= 2;
     if (this.pact?.foeHp) { e.hp *= this.pact.foeHp; e.maxHp *= this.pact.foeHp; }
     this.foes.push(e);
-    if (d.boss) this.emit({ t: 'boss', s: id, x: e.x, y: e.y });
+    if (e.boss) this.emit({ t: 'boss', s: id, x: e.x, y: e.y });
   }
 
   // ----------------------------------------------------------------- combat helpers
@@ -228,7 +236,13 @@ export class Battle {
     // blood vials: from beasts and armored foes (bosses always, see bossKilled)
     const vc = e.kind === 'beast' ? VIAL_BEAST : e.armor >= .25 ? VIAL_ARMOR : 0;
     if (vc && !e.boss && this.rng.next() < vc) { st.res.vials += 1; this.emit({ t: 'vial', x: e.x, y: e.y }); }
-    if (e.boss) this.bossKilled(e);
+    if (e.elite) this.eliteKilled(e); else if (e.boss) this.bossKilled(e);
+  }
+  /** an elite wave's leader: no boss codex entry; the first one carries the first relic */
+  eliteKilled(e: Ent) {
+    const st = this.st; tally(st, 'elite'); gainXp(st, XP.boss(this.waveGw) / 2);
+    const relic = Object.keys(st.relics.owned).length ? '' : grantRandomRelic(st, this.rng);
+    this.emit({ t: 'bosskill', s: e.key, v: 0, r: 0, id: relic ? 1 : 0, big: !!relic });
   }
   bossKilled(e: Ent) {
     const st = this.st; const d = ENEMY[e.key];

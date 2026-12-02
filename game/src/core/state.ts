@@ -1,7 +1,8 @@
 import { newRelief, type ReliefState } from './relief';
+import { checkUnlocks } from './unlocks';
 import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface UnitState { lvl: number; n: number }
 export interface ObjState { id: string; target: number; base: number; done: boolean; claimed: boolean }
@@ -54,6 +55,8 @@ export interface GameState {
   cosmetic: { crypt: string; vfx: string };
   settings: Settings;
   tut: { step: number; done: boolean; seen: Record<string, boolean> };
+  /** systems opened by the unlock order (core/unlocks.ts): id -> 1; never reset */
+  unl: Record<string, number>;
   daily: { day: string; claimed: boolean; streak: number };
   rates: { gold: number; souls: number; corpses: number; bones: number; essence: number; kps: number; wps: number };
   log: string[];
@@ -81,6 +84,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, relief: newRelief(), reclaim: null, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, necro: { xp: 0, talents: {}, seen: 1 }, challenge: null, chal: { week: '', done: {} }, contract: '', dominion: { count: 0, shards: 0, earned: 0, doctrine: '', ranks: {}, edicts: {} }, eternal: { count: 0, crowns: 0 }, cosmetic: { crypt: 'default', vfx: 'jade' },
     settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
+    unl: {},
     daily: { day: '', claimed: false, streak: 0 },
     rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     log: [],
@@ -102,6 +106,7 @@ export function migrate(raw: any): GameState {
   const st = merge(base, raw) as GameState;
   if ((raw?.v ?? 0) < 4) { backfillRealm(st); if (st.codex.bosses.lantern || st.prestige.count > 0) st.research.done.rite = true; } // 0.11: earlier players keep their throne path
   if ((raw?.v ?? 0) < 6) { const t = st.tally; st.necro.xp = (t.wave ?? 0) * 5 + (t.boss ?? 0) * 30 + (t.conquer ?? 0) * 150; } // 0.14: earlier play counts
+  if ((raw?.v ?? 0) < 8) checkUnlocks(st); // 0.18: systems a player already reached stay open
   st.v = SAVE_VERSION;
   for (const k of Object.keys(st.res) as Res[]) if (!isFinite(st.res[k]) || st.res[k] < 0) st.res[k] = 0;
   return st;

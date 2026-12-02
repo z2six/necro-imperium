@@ -5,6 +5,8 @@ import { Game } from '../core/game';
 import { Ent, F, Ev, FOE_GONE } from '../core/battle';
 import { REGIONS, ENEMY } from '../core/content';
 import { fmt } from '../core/format';
+/** elite wave leaders (UNLOCK_PLAN v3): placeholder tint until Art 2 sets one */
+const ELITE_TINT = 'sepia(.6) saturate(2.2) hue-rotate(-28deg) brightness(1.05)';
 
 export const BW = 520, BH = 480, HZ = 330;
 /** the crypt's foot line: set back from the front edge so it stands mid-row in the built stages */
@@ -591,7 +593,9 @@ export class Scene {
         const enter = en.side === 1 && en.x > F.MARCH_X + 20 ? Math.max(0, Math.min(1, (F.SPAWN_X + 40 - en.x) / 60)) : 1;
         const a = enter * (en.float ? .86 : 1) * (dead ? Math.max(0, 1 - Math.max(0, en.deadT - fadeAt) / Math.max(.1, fadeLen)) : 1);
         if (!dead && !en.float && !(en.rise && en.rise > 0)) { x.fillStyle = 'rgba(6,4,10,.3)'; const w = Math.round(an.w * .2); x.fillRect(ex - w, ey - 1, w * 2, 2); }
+        if (en.elite) x.filter = ELITE_TINT;
         x.globalAlpha = a; this.drawAnim(x, an, en.flash > 0 && !dead ? this.whiteOf(an.img) : an.img, st, f, ex, ey); x.globalAlpha = 1;
+        if (en.elite) { x.filter = 'none'; if (!dead) light(en.x, en.y - 28, 64, 'rgb(255,90,60)', .6); }
         e.globalAlpha = a; this.drawAnim(e, an, an.em, st, f, ex, ey); e.globalAlpha = 1;
         if (!dead && a > .5) { const k = depthScale(ey + this.camY), si = this.sil(an.img); this.rim(ex, ey, an.foot * k, rimKey, (c, lx, ly) => this.drawAnim(c, an, si, st, f, lx, ly, k)); }
         en.atkT = Math.max(0, en.atkT - dt);

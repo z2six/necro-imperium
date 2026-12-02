@@ -19,6 +19,7 @@ import { objReward, objText } from '../content/objectives';
 import { $, RES_ICON, TABS } from './shared';
 import type { Tab } from './shared';
 import { necroRow } from './talents';
+import { UNLOCK, isOpen } from '../core/unlocks';
 import { DOMINION_GATE, DOCTRINES, DOCTRINE_MAX, DOCTRINE_GROW, EDICTS, CORONATION, doctrineRankCost } from '../content/dominion';
 import { CHALLENGE, CONTRACTS, CONTRACT, MUT, TIERS, CHALLENGES_FROM_GW, challengeGw, challengeReward } from '../content/challenges';
 
@@ -28,7 +29,7 @@ export function paneLegion(ui: UI) {
     for (const u of UNITS) {
       const us = st.units[u.id]; const unl = g.unitUnlocked(u.id);
       if (!unl) {
-        h += `<div class="row locked">${ui.portrait(u.sprite)}<div class="mid"><span class="nm">${u.name}</span><span class="mute">reach wave ${(u.unlockGw % 30) + 1} of ${REGIONS[Math.floor(u.unlockGw / 30)].name}</span></div><div class="cta"><span class="l">locked</span></div></div>`;
+        h += `<div class="row locked">${ui.portrait(u.sprite)}<div class="mid"><span class="nm">${u.name}</span><span class="mute">${u.unique ? UNLOCK[u.unique].tease : `reach wave ${(u.unlockGw % 30) + 1} of ${REGIONS[Math.floor(u.unlockGw / 30)].name}`}</span></div><div class="cta"><span class="l">locked</span></div></div>`;
         continue;
       }
       const s = unitStats(st, m, u); const lu = g.levelUpCount(u.id); const sc = summonCost(st, m, u);
@@ -49,7 +50,7 @@ export function paneCrypt(ui: UI) {
     let h = `<div class="ph"><span>crypt structures</span><span class="mute">crypt hp ${fmt(g.battle.crypt.max)}</span></div>`;
     for (const s of STRUCTS) {
       const l = st.structs[s.id] ?? 0; const unl = g.structUnlocked(s.id);
-      if (!unl) { h += `<div class="row locked"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(s.icon)}</div><div class="mid"><span class="nm">${s.name}</span><span class="mute">${s.id === 'throne' ? (g.st.codex.bosses.lantern ? 'complete the rite of succession (research)' : 'defeat the lantern priest') : 'reach wave ' + ((s.unlockGw % 30) + 1) + ' of ' + REGIONS[Math.floor(s.unlockGw / 30)].name}</span></div><div class="cta"><span class="l">locked</span></div></div>`; continue; }
+      if (!unl) { h += `<div class="row locked"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(s.icon)}</div><div class="mid"><span class="nm">${s.name}</span><span class="mute">${s.id === 'throne' ? (g.st.codex.bosses.lantern ? 'complete the rite of succession (research)' : 'defeat the lantern priest') : s.id === 'library' ? UNLOCK.research.tease : 'reach wave ' + ((s.unlockGw % 30) + 1) + ' of ' + REGIONS[Math.floor(s.unlockGw / 30)].name}</span></div><div class="cta"><span class="l">locked</span></div></div>`; continue; }
       const c = structCost(s.id, l); const max = l >= s.max;
       h += `<div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(s.icon)}</div><div class="mid"><span class="nm">${s.name} <span class="jade">lv ${l}</span></span>
         <span class="mute">${l ? s.effect(l) : s.desc}</span>${s.id === 'well' && l ? `<span data-a="refine" class="${st.refine ? 'jade' : 'mute'}">[${st.refine ? 'x' : ' '}] refine 30% of souls into essence</span>` : ''}</div>
@@ -82,14 +83,14 @@ export function paneResearch(ui: UI) {
 
 export function paneRelics(ui: UI) {
     const g = ui.g, st = g.st, m = g.m;
-    if ((st.structs.reliquary ?? 0) < 1) return `<div class="note">${Object.keys(st.relics.owned).length ? 'relics wait for a home. ' : ''}build the reliquary in the crypt tab to equip relics. relics drop from bosses and expeditions.</div>${ui.relicList(false)}`;
+    if (!Object.keys(st.relics.owned).length) return `<div class="note">no relics yet. elites and bosses carry them, and expeditions dig them up. your first relic opens a slot.</div>${ui.relicList(false)}`;
     let h = `<div class="ph"><span>relics</span><span>${ui.ico('relic')}${fmt(st.res.shards)} shards</span></div><div class="slots">`;
     const used = Object.values(st.relics.equipped).filter(Boolean).length;
     for (const s of SLOTS) {
       const id = st.relics.equipped[s]; const lock = !id && used >= m.slots;
       h += `<button class="slot ${lock ? 'lock' : ''}" ${id ? `data-a="unequip:${s}"` : ''}>${id ? ui.ico('relic') : ''}<span class="${id ? '' : 'mute'}" style="font-size:calc(var(--p)*8)">${id ? 'lv ' + st.relics.owned[id] : s}</span></button>`;
     }
-    h += `</div><div class="note">${used}/${m.slots} slots in use. tap an equipped slot to remove it.</div>` + ui.relicList(true);
+    h += `</div><div class="note">${used}/${m.slots} slots in use. tap an equipped slot to remove it.${(st.structs.reliquary ?? 0) < 1 ? ' build the reliquary in the crypt tab for more slots.' : ''}</div>` + ui.relicList(true);
     return h;
 }
 
@@ -109,6 +110,8 @@ export function relicList(ui: UI, can: boolean) {
 export function paneRites(ui: UI) {
     const g = ui.g, st = g.st;
     let h = `<div class="ph"><span>expeditions</span><span class="mute">${st.exps.length}/${g.m.expSlots} parties out</span></div>`;
+    if (!isOpen(st, 'expeditions')) h += `<div class="note">${UNLOCK.expeditions.tease} to send your dead on expeditions. they come back later with spoils.</div>`;
+    else {
     st.exps.forEach((e, i) => {
       const d = EXP[e.id]; const left = e.end - st.clock; const done = left <= 0;
       const sq = Object.entries(e.squad).map(([k, n]) => `${n} ${UNIT[k].name}`).join(', ');
@@ -124,6 +127,7 @@ export function paneRites(ui: UI) {
         ${unl ? `<span>${ui.costs(rw as Cost).replace(/class="red"/g, '')}${d.reward.relic ? ` <span class="amber">${d.reward.relic >= 1 ? 'relic' : Math.round(d.reward.relic * 100) + '% relic'}</span>` : ''}</span>` : ''}</div>
         <button class="cta ${ok ? 'ok' : ''}" data-a="send:${d.id}"><span class="l">send</span><span class="c mute" style="color:inherit">${d.cap} cap squad</span></button></div>`;
     }
+    }
     h += `<div class="note">the squad leaves the battlefield until it returns. parties never die; they just take their time.</div>`;
     return h + challengesSection(ui) + contractsSection(ui);
 }
@@ -132,6 +136,7 @@ export function paneRites(ui: UI) {
 function challengesSection(ui: UI) {
     const g = ui.g, st = g.st, best = st.prestige.best;
     let h = `<div class="ph"><span>challenges</span><span class="mute">new on monday</span></div>`;
+    if (!isOpen(st, 'weekly')) return h + `<div class="note">the challenge board ${UNLOCK.weekly.tease}.</div>`;
     if (!g.challengesOpen()) return h + `<div class="note">win the first region (wave ${CHALLENGES_FROM_GW}) to open the challenge board: short battles under strange rules, for shards, essence and experience.</div>`;
     for (const id of g.challengeBoard()) {
       const d = CHALLENGE[id], won = st.chal.done[id] ?? 0;
@@ -226,6 +231,7 @@ export function paneCodex(ui: UI) {
 /** daily orders and weekly decrees, with their set bonus */
 function orders(ui: UI, weekly: boolean) {
     const g = ui.g, o = g.st.obj, list = weekly ? o.weekly : o.daily, best = g.st.prestige.best;
+    if (!g.objOpen(weekly)) return `<div class="ph"><span>${weekly ? 'weekly decrees' : 'daily orders'}</span><span class="mute">locked</span></div><div class="note">${UNLOCK[weekly ? 'weekly' : 'orders'].tease}.</div>`;
     const rw = objReward(weekly, best);
     let h = `<div class="ph"><span>${weekly ? 'weekly decrees' : 'daily orders'}</span><span class="mute">${list.filter(s => s.claimed).length}/${list.length} · ${weekly ? 'new on monday' : 'new at midnight'}</span></div>`;
     for (const s of list) {

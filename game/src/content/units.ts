@@ -12,6 +12,8 @@ export interface UnitDef {
   summon: Cost;          // cost to raise one more (souls scaled by count)
   lvlBase: number;       // soul cost of level 2
   unlockGw: number;      // global wave index needed (0 = start)
+  /** a named one-off: opens with this unlock (core/unlocks.ts) instead of a wave, and only one can be raised per reign */
+  unique?: string;
   desc: string;
 }
 
@@ -23,9 +25,9 @@ export const UNITS: UnitDef[] = [
   { id: 'archer', name: 'bone archer', sprite: 'archer', family: 'skeleton', role: 'ranged', cap: 2, hp: 28, dmg: 8, period: 1.4, range: 120, speed: 18,
     summon: { corpses: 6, souls: 70 }, lvlBase: 55, unlockGw: 6, desc: 'looses arrows from behind the shield wall.' },
   { id: 'ghoul', name: 'ghoul', sprite: 'ghoul', family: 'flesh', role: 'melee', cap: 2, hp: 56, dmg: 7, period: .7, range: 12, speed: 34, lifesteal: .25,
-    summon: { corpses: 8, souls: 140 }, lvlBase: 110, unlockGw: 10, desc: 'fast, starving, and healed by every bite.' },
+    summon: { corpses: 8, souls: 140 }, lvlBase: 110, unlockGw: 4, desc: 'fast, starving, and healed by every bite.' },
   { id: 'wisp', name: 'grave wisp', sprite: 'wisp', family: 'spirit', role: 'ranged', cap: 1, hp: 16, dmg: 6, period: 1.0, range: 80, speed: 30, magic: true, float: true, evade: .3,
-    summon: { corpses: 4, souls: 160 }, lvlBase: 140, unlockGw: 15, desc: 'a stray soul. its fire ignores armor.' },
+    summon: { corpses: 4, souls: 160 }, lvlBase: 140, unlockGw: 34, desc: 'a stray soul. its fire ignores armor.' },
   { id: 'acolyte', name: 'acolyte', sprite: 'acolyte', family: 'specialist', role: 'support', cap: 2, hp: 26, dmg: 4, period: 1.6, range: 90, speed: 18, heal: 7, magic: true,
     summon: { corpses: 8, souls: 300 }, lvlBase: 260, unlockGw: 21, desc: 'mends cracked bone and rotten flesh alike.' },
   { id: 'spearman', name: 'bone spearman', sprite: 'spearman', family: 'skeleton', role: 'melee', cap: 2, hp: 62, dmg: 13, period: 1.2, range: 22, speed: 20, pierce: 2,
@@ -42,5 +44,8 @@ export const UNITS: UnitDef[] = [
     summon: { corpses: 16, souls: 7e4 }, lvlBase: 5.5e4, unlockGw: 64, desc: 'his censer smoke makes the dead fight harder (+15% legion damage each).' },
   { id: 'hulk', name: 'corpse hulk', sprite: 'hulk', family: 'elite', role: 'melee', cap: 8, hp: 700, dmg: 48, period: 1.8, range: 18, speed: 14, splash: 1, armor: .2, taunt: true,
     summon: { corpses: 40, souls: 2.5e5 }, lvlBase: 2e5, unlockGw: 72, desc: 'stitched from a dozen soldiers. cleaves whole ranks.' },
+  // champion taste (UNLOCK_PLAN A, ~27 min): Huntmaster Brann's hound, raised once he falls. Placeholder look: the tracker wolf sheet, mirrored and tinted, until Art 2 delivers it
+  { id: 'brannhound', name: "brann's hound", sprite: 'wolf', family: 'elite', role: 'melee', cap: 2, hp: 160, dmg: 14, period: .7, range: 11, speed: 40, lifesteal: .1, unique: 'hound',
+    summon: { corpses: 1 }, lvlBase: 120, unlockGw: 0, desc: "the huntmaster's own hound, raised from the snow. it still knows the scent of the living." },
 ];
 export const UNIT = Object.fromEntries(UNITS.map(u => [u.id, u])) as Record<string, UnitDef>;
