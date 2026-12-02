@@ -3,9 +3,16 @@ const TALENT_ORDER = ['warhost', 'reaping', 'bulwark_t', 'gravedigger', 'honed',
 import { Game } from '../core/game';
 import { UNITS, STRUCTS, RESEARCH } from '../core/content';
 import { lvlCost, summonCost, structCost, canAfford, unitStats, unitCap } from '../core/mods';
+import { reliefTargets, nextArrival, sealed, canSeal, SEAL_SECS } from '../core/relief';
 
 export function bot(g: Game, opts: { succeedAt?: number; log?: (s: string) => void } = {}) {
   const st = g.st, m = g.m;
+  // relief: the free 6 h seal goes on the unsealed region whose relief army arrives soonest (if within 6 h)
+  if (st.relief && st.relief.free >= 1) {
+    let bi = -1, bt = Infinity;
+    for (const { r, i } of reliefTargets(st)) { if (sealed(st, r.id)) continue; const t = nextArrival(st, i); if (t < bt) { bt = t; bi = i; } }
+    if (bi >= 0 && bt <= SEAL_SECS.free && canSeal(st, bi, 'free')) g.seal(bi, 'free');
+  }
   // research
   for (const r of RESEARCH) if (g.researchAvailable(r.id) && canAfford(st, r.cost) && st.research.active.length < m.desks) g.startResearch(r.id);
   // structures: cheap relative to gold income

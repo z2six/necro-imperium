@@ -119,7 +119,7 @@ export class Game {
     for (const a of arr) { tally(this.st, 'relief', a.waves); this.notify('relief', a); }
     this.recompute(); return arr;
   }
-  seal(i: number, kind: 'free' | 'bought' = 'free') { const ok = useSeal(this.st, i, kind); if (ok) { this.notify('seal', i); this.notify('change'); } return ok; }
+  seal(i: number, kind: 'free' | 'bought' = 'free') { const ok = useSeal(this.st, i, kind); if (ok) { this.notify('seal', { i, kind }); this.notify('change'); } return ok; }
   /** the seal pack: consumable, granted per confirmed purchase */
   grantSeals(n = SEAL_PACK.seals) { this.st.relief.bought += n; this.notify('change'); }
   /** march to a region whose lost waves the crown holds: a reclaim siege from the lowest lost wave */

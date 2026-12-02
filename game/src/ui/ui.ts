@@ -449,6 +449,9 @@ export class UI {
     if (k === 'research') { this.toast(`research complete: ${RESEARCH.find(r => r.id === d)!.name}`); audio.play('relic'); }
     if (k === 'objdone') { this.toast(`order complete: ${objText(d, this.g.st.obj.daily.concat(this.g.st.obj.weekly).find(s => s.id === d)?.target ?? 0)}`); audio.play('relic'); track('objective_complete', { id: d }); }
     if (k === 'levelup') { this.banner(`the necromancer reaches level ${d}`, 'jade'); this.toast('a talent point to spend: legion tab, talents'); audio.play('victory'); track('necro_level', { level: Number(d) }); }
+    // seal analytics (Balance, 2026-12-02): free seal used, region sealed, relief arrival
+    if (k === 'seal') { const id = REGIONS[d.i]?.id ?? String(d.i); if (d.kind === 'free') track('free_seal_used', { region: id }); track('region_sealed', { region: id, kind: d.kind, hours: d.kind === 'free' ? 6 : 12 }); }
+    if (k === 'relief') track('relief_arrival', { region: REGIONS[d.i]?.id ?? String(d.i), waves: d.waves, fell: d.fell });
     if (k === 'relief') { const r = REGIONS[d.i]; this.toast(d.fell ? `the crown has retaken all of ${r.name}. your banner fell.` : `a relief army retook ${d.waves} waves of ${r.name}. its tithe shrinks.`); audio.play('retreat'); track('relief_arrival', { region: r.id, waves: d.waves, fell: d.fell }); }
     if (k === 'expready') this.toast(`${EXP[d].name}: the party has returned`);
     if (k === 'change' && this.open) this.renderPane();
