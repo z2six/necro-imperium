@@ -23,13 +23,14 @@ import numpy as np
 from mathutils import Vector
 from lib import stage, mats, arch, nature, props, util
 from lib.arch import Opening
-from scenes.frostgrave import mountain_height, LIGHTS, setup_camera
+from scenes.frostgrave import mountain_height, LIGHTS, setup_camera, aim_moon
 
 LANE = 13.6          # far edge of the deck (the balustrade line)
 BX = 12.5            # half length of the bridge span
 Y_END = 236.0        # the gorge's far end wall (the waterfall's lip)
 PORTAL_X = 17.0      # tunnel centre
 PORTAL_Y = 12.3      # tunnel face
+WIDE = False         # set by --wide: the 1040-px stage needs rock, ground and pines past both old edges
 
 
 def xc(y):
@@ -48,7 +49,10 @@ def rim(X, Y):
     back = np.clip((Y - 15) / 220, 0, 1) * 4.0
     notch = 9.0 * np.exp(-((X - xc(Y)) / 12.0) ** 2) * np.clip((Y - 170) / 50, 0, 1)   # the waterfall's notch
     crest = (util.noise2(X * .2, Y * .2, 306, 2) - .5) * 3.0                             # a ragged skyline
-    return 18.0 + 8.0 * n + side + back - notch + crest
+    out = 0.0
+    if WIDE:      # the cliffs keep climbing toward both frame edges, so the wide view is framed by rock, not by a flat top
+        out = np.clip((np.abs(X) - 30.0) / 30.0, 0, 1) ** 1.5 * 12.0 * np.clip((Y + 5.0) / 20.0, 0, 1)
+    return 18.0 + 8.0 * n + side + back - notch + crest + out
 
 
 def gorge_height(X, Y):
@@ -77,6 +81,8 @@ def gorge_height(X, Y):
     zs = zs + (util.noise2(X * .3, Y * .3, 305, 3) - .5) * 1.2 * ty
     side = np.where(tx > 0, zs * tx + z * (1 - tx), -1e4)
     z = np.maximum(z, side)
+    if WIDE:      # in front of the cliffs (y < 12) the ledges are flat ground right out to the frame edges
+        z = np.where((Y < 12.0) & (tx > 0), side, z)
     # under the deck the gorge is deep; in front of the ledges (y < 12) the ground is flat
     return z
 
@@ -128,7 +134,8 @@ def build(quality='final', light='night'):
         # the ledges are rock under snow: a little lumpier than the paved deck
         ledge = np.clip((np.abs(X) - BX) / 1.5, 0, 1) * (util.noise2(X * 0.4, Y * 0.4, 27, 3) - .5) * 0.35
         return 0.12 + t * (0.06 + drift - tr * 0.03) + ledge + util.noise2(X * 1.3, Y * 1.3, 22, 2) * 0.03
-    xs = np.arange(-34, 34.01, 0.2); ys = np.arange(-6, LANE + 0.2, 0.2)
+    xw = 70 if WIDE else 34
+    xs = np.arange(-xw, xw + 0.01, 0.2); ys = np.arange(-6, LANE + 0.2, 0.2)
     util.grid_mesh('deck_snow', xs, ys, snow_h, M['snow_road'], C['terrain'], mat2=M['trampled'],
                    mat_fn=lambda X, Y: (track(X, Y) + (util.noise2(X * .25, Y * .5, 24, 2) - .5) * 0.35) > 0.5)
 
@@ -138,6 +145,8 @@ def build(quality='final', light='night'):
     M['cliff'] = mats.make('cliff', [(0.15, '#343a48'), (0.4, '#4b5464'), (0.62, '#5a6374'), (0.85, '#444c5b')], 'rock',
                            scale=0.11, detail=8, rough=0.92, bump=0.5, bump_scale=1.2, snow=(0.72, 0.06, 0.25))
     gorge, _ = util.grid_mesh('gorge', xs, ys, gorge_height, M['cliff'], C['terrain'])
+    if WIDE:      # the ground in front of the cliffs out to the frame edges (its own mesh, so no forest is scattered on it)
+        util.grid_mesh('ledge_front', xs, np.arange(-8.0, 9.36, 0.35), gorge_height, M['cliff'], C['terrain'])
     xs2 = np.arange(-2500, 2500.01, 10); ys2 = np.arange(240, 2400.01, 10)
     upland, _ = util.grid_mesh('upland', xs2, ys2, upland_height, M['rock'], C['far'])
     xs3 = np.arange(-9000, 9000.01, 28); ys3 = np.arange(6500, 15000.01, 28)
@@ -352,6 +361,19 @@ def build(quality='final', light='night'):
                     (22.0, 20.5, 0.9), (26.0, 18.0, 1.05), (30.5, 21.5, 1.2), (24.0, 28.0, 1.0), (34.0, 26.0, 1.2),
                     (28.5, 36.0, 1.1), (37.0, 40.0, 1.25), (31.0, 52.0, 1.2), (24.5, 60.0, 1.0)]:
         put_pine(x, y, s)
+    if WIDE:      # pines and crags on the outer shoulders that only the wide view shows
+        rw = util.rng(1200)
+        for i in range(36):
+            side = 1 if i % 2 else -1
+            x = side * rw.uniform(38.0, 75.0); y = rw.uniform(16.0, 60.0)
+            put_pine(x, y, rw.uniform(1.0, 1.4))
+        for i in range(30):
+            side = 1 if i % 2 else -1
+            x = side * rw.uniform(34.0, 72.0); y = rw.uniform(12.6, 16.0)
+            z = rw.uniform(1.5, max(2.0, float(gorge_height(np.array([x]), np.array([y + 2.0]))[0]) - 1.5))
+            o = nature.instance(big[i % 8], f'crag_w{i}', (x, y, z - 1.5), rot_z=rw.uniform(-.4, .4), scale=1.0,
+                                collection=C['terrain'], tilt=(rw.uniform(-.1, .1), rw.uniform(-.1, .1)))
+            sc_ = rw.uniform(1.6, 3.0); o.scale = (sc_ * rw.uniform(0.8, 1.4), sc_ * rw.uniform(0.6, 1.0), sc_ * rw.uniform(1.0, 1.8))
     from lib import scatter
     scatter.scatter(gorge, far_coll, density=0.012, seed=7, scale=(0.45, 0.85), min_nz=0.82, noise_scale=0.03, noise_thresh=0.4,
                     name='gorge_forest', zmin=-30)
@@ -387,12 +409,21 @@ if __name__ == '__main__':
     ap.add_argument('--samples', type=int, default=24); ap.add_argument('--out', default='out/bridge_preview.png')
     ap.add_argument('--passes', action='store_true'); ap.add_argument('--save', default='')
     ap.add_argument('--light', default='night')
+    ap.add_argument('--wide', action='store_true'); ap.add_argument('--moon', default='', help='px_x,px_y of the moon in the (wide) frame')
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
     t = time.time()
+    WIDE = a.wide
     sc, M = build(light=a.light)
     print('build', round(time.time() - t, 1), 's; objects', len(bpy.data.objects))
     cam = setup_camera(sc, a.cam)
-    stage.render_settings(sc, 520 * a.scale, 480 * a.scale, samples=a.samples)
+    WPX = 1040 if a.wide else 520
+    stage.render_settings(sc, WPX * a.scale, 480 * a.scale, samples=a.samples)
+    if a.wide:      # as frostgrave.py: same camera, frame doubled, today's pixel 0 at 260, rows unchanged
+        cam.data.sensor_fit = 'HORIZONTAL'; cam.data.sensor_width = 36 * WPX / 520
+        cam.data.shift_x = 0.0; cam.data.shift_y = cam.data.shift_y * 520 / WPX
+    if a.moon:
+        mx, my = (float(v) for v in a.moon.split(','))
+        aim_moon(sc, mx - (WPX - 520) / 2, my)
     for nm, p in [('lane front', (0, 0, 0)), ('lane back', (0, LANE, 0)), ('portal', (PORTAL_X, PORTAL_Y, 0)),
                   ('portal top', (PORTAL_X, PORTAL_Y, 4.9)), ('lamp 0', (0, LANE + 0.3, 3.0)), ('old bridge', (float(xc(np.array(120.0))), 120, -9)),
                   ('fall top', (float(xc(np.array(Y_END - 7.5))), Y_END - 7.5, 26)), ('fall foot', (float(xc(np.array(Y_END - 7.5))), Y_END - 7.5, -50))]:
