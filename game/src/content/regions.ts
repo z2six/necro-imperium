@@ -8,6 +8,8 @@ export interface RegionDef {
   bossAt?: Record<number, string>;
   /** elite waves: a pool enemy, much stronger, with the boss bar and an elite tint; drops the first relic (UNLOCK_PLAN v3) */
   eliteAt?: Record<number, string>;
+  /** wave size multiplier for the campaign waves (Balance: Frostgrave about 2 so a wave lasts ~58 s) */
+  waveSize?: number;
   grade: { lift: [number, number, number]; gain: [number, number, number]; sat: number; fog: [number, number, number]; light: [number, number, number] };
   desc: string;
   /** title the necromancer takes on conquest */
@@ -35,7 +37,7 @@ export const cryptCost = (lvl: number) => Math.ceil(25 * Math.pow(lvl + 1, 1.5))
 export const WAVES_PER_REGION = 30;
 export const REGIONS: RegionDef[] = [
   { id: 'frost', name: 'frostgrave pass', bg: 'frost', weather: 'snow', pool: ['recruit', 'torchbearer', 'wolf', 'warden', 'ranger', 'sister', 'paladin'],
-    midBoss: 'huntmaster', boss: 'aldren', bossAt: { 20: 'huntmaster', 30: 'aldren' }, eliteAt: { 10: 'warden' }, grade: { lift: [0.02, 0.025, 0.035], gain: [0.98, 1.0, 1.04], sat: .9, fog: [196, 204, 214], light: [120, 255, 210] },
+    midBoss: 'huntmaster', boss: 'aldren', bossAt: { 20: 'huntmaster', 30: 'aldren' }, eliteAt: { 10: 'warden' }, waveSize: 2, grade: { lift: [0.02, 0.025, 0.035], gain: [0.98, 1.0, 1.04], sat: .9, fog: [196, 204, 214], light: [120, 255, 210] },
     desc: 'the high pass where the kingdom buried its dead in snow.',
     title: 'warden of the frozen dead',
     tithe: { stat: 'souls', held: .10, perCrypt: .04, label: 'souls' },

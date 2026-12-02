@@ -6,6 +6,7 @@ import { Ent, F, Ev, FOE_GONE } from '../core/battle';
 import { REGIONS, ENEMY } from '../core/content';
 import { fmt } from '../core/format';
 /** elite wave leaders (UNLOCK_PLAN v3): placeholder tint until Art 2 sets one */
+import { TRAIT_INFO } from '../content/traits';
 const ELITE_TINT = 'sepia(.6) saturate(2.2) hue-rotate(-28deg) brightness(1.05)';
 
 export const BW = 520, BH = 480, HZ = 330;
@@ -815,6 +816,7 @@ export class Scene {
       const top = Y(en.y - m.foot + 2) - 4 * k;
       o.fillStyle = 'rgba(30,34,40,.85)'; o.fillRect(px, top, 12 * k, k);
       o.fillStyle = en.side === 0 ? JADE : AMBER; o.fillRect(px, top, Math.max(k, Math.round(12 * en.hp / en.maxHp) * k), k);
+      if (en.side === 1) { const tr = ENEMY[en.key]?.trait; if (tr) { o.fillStyle = TRAIT_INFO[tr].col; o.fillRect(px - 3 * k, top - k, 2 * k, 2 * k); } } // trait pip (placeholder until Art 2's icons)
       void py;
     }
     // floating text

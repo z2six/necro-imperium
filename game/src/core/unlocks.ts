@@ -4,6 +4,7 @@
 // in content (unlockGw); this table holds the systems that open on other events.
 import type { GameState } from './state';
 import { necroLevel } from './necro';
+import { GATES } from '../content/gates';
 
 export interface UnlockDef {
   id: string;
@@ -16,21 +17,19 @@ export interface UnlockDef {
 
 const t = (st: GameState, k: string) => st.tally[k] ?? 0;
 const bossesDown = (st: GameState) => Object.keys(st.codex.bosses).length;
-/** "day 2": a day of game time (offline time counts) after the start */
-export const DAY2_CLOCK = 18 * 3600;
-/** casts before auto-cast is offered */
-export const AUTOCAST_CASTS = 50;
 
 export const UNLOCKS: UnlockDef[] = [
   { id: 'research', name: 'the library of ash', tease: 'defeat your first boss', open: st => bossesDown(st) > 0 },
   { id: 'orders', name: 'daily orders', tease: 'finish your first research', open: st => t(st, 'research') > 0 },
-  { id: 'grimoire', name: 'the grimoire', tease: 'reach necromancer level 2', open: st => necroLevel(st.necro.xp).lvl >= 2 },
+  { id: 'grimoire', name: 'the grimoire', tease: 'reach necromancer level 2', open: st => necroLevel(st.necro.xp).lvl >= GATES.grimoireLevel },
   { id: 'hound', name: "the huntmaster's hound", tease: 'defeat huntmaster brann', open: st => !!st.codex.bosses.huntmaster },
-  { id: 'map', name: 'the world map', tease: 'conquer frostgrave pass', open: st => t(st, 'conquer') > 0 },
-  { id: 'expeditions', name: 'expeditions', tease: 'conquer frostgrave pass', open: st => t(st, 'conquer') > 0 },
-  { id: 'autocast', name: 'auto-cast', tease: `cast ${AUTOCAST_CASTS} spells`, open: st => t(st, 'spell') >= AUTOCAST_CASTS },
-  { id: 'relief', name: 'relief armies and seals', tease: 'conquer a second region', open: st => t(st, 'conquer') >= 2 },
-  { id: 'weekly', name: 'weekly decrees and challenges', tease: 'opens on your second day', open: st => t(st, 'conquer') > 0 && st.clock >= DAY2_CLOCK },
+  { id: 'map', name: 'the world map', tease: 'conquer frostgrave pass', open: st => t(st, 'conquer') >= GATES.mapConquests },
+  { id: 'expeditions', name: 'expeditions', tease: 'conquer frostgrave pass', open: st => t(st, 'conquer') >= GATES.mapConquests },
+  { id: 'autocast', name: 'auto-cast', tease: `cast ${GATES.autocastCasts} spells`, open: st => t(st, 'spell') >= GATES.autocastCasts },
+  { id: 'relief', name: 'relief armies and seals', tease: 'conquer a second region', open: st => t(st, 'conquer') >= GATES.reliefConquests },
+  { id: 'weekly', name: 'weekly decrees and challenges', tease: 'opens on your second day', open: st => t(st, 'conquer') > 0 && st.clock >= GATES.day2Clock },
+  { id: 'blood', name: 'blood vials', tease: 'reach greywall in your second reign', open: st => st.prestige.count + 1 >= GATES.blood.reign && st.regionUnlocked >= GATES.blood.region },
+  { id: 'darkknow', name: 'dark knowledge and dark contracts', tease: 'defeat the first boss of your third reign', open: st => st.prestige.count + 1 >= GATES.darkKnowledge.reign && st.maxGw >= GATES.darkKnowledge.gw },
 ];
 export const UNLOCK: Record<string, UnlockDef> = Object.fromEntries(UNLOCKS.map(u => [u.id, u]));
 

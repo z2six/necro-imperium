@@ -318,5 +318,26 @@ await test('a save from before the unlock order keeps what the player already re
   assert.equal(checkUnlocks(st).length, 0);
 });
 
+console.log('enemy traits');
+await test('every boss has a trait; counters hit harder, poor matches softer', async () => {
+  const { BOSSES, ENEMIES } = await import('../src/content'); const { traitMult } = await import('../src/content/traits');
+  for (const b of BOSSES) assert.ok(b.trait, b.id); assert.ok(ENEMIES.filter((e: any) => e.trait).length >= 15);
+  const base = { role: 'melee', range: 12, magic: false, splash: 0, pierce: 0, shred: 0, slowHit: 0, kind: 'skeleton' };
+  assert.ok(traitMult('armored', { ...base, shred: .05 }) > 1); assert.ok(traitMult('armored', { ...base, role: 'ranged', range: 120 }) < 1);
+  assert.ok(traitMult('swift', { ...base, role: 'ranged', range: 120 }) > 1); assert.ok(traitMult('warded', { ...base, kind: 'spirit', magic: true }) < 1);
+  assert.ok(traitMult('swarming', { ...base, splash: .5 }) > 1); assert.equal(traitMult(undefined, base), 1);
+});
+await test('shred lowers armour and a chill slows', () => {
+  const g: any = new Game(); const b = g.battle; b.foes.length = 0; b.spawnFoe('paladin'); const f = b.foes[0]; const a0 = f.armor;
+  b.spawnUnit(UNITS.find((x: any) => x.id === 'hulk'), false, 200, 380); const u = b.units[b.units.length - 1];
+  b.damage(u, f, 1); assert.ok(f.armor < a0); u.slowHit = .25; b.damage(u, f, 1); b.stepFoe(f, .05, 0); assert.ok(f.slow >= .25);
+});
+await test('frostgrave waves are bigger (waveSize) and level 2 needs GATES.level2Xp', async () => {
+  const { GATES } = await import('../src/content/gates'); const { xpNeed } = await import('../src/content/talents');
+  assert.equal(xpNeed(1), GATES.level2Xp);
+  const g: any = new Game(); g.st.wave = 5; g.battle.startWave(); const n0 = g.battle.queue.length; g.st.region = 1; g.battle.startWave();
+  assert.ok(n0 > g.battle.queue.length);
+});
+
 console.log(`test: ${failed ? 'FAILED' : 'OK'} — ${n} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

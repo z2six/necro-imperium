@@ -3,6 +3,9 @@ import { GameState } from './state';
 import { UNIT, UNITS, ENEMY, EnemyDef, REGIONS, SpellId, SPELLS, WAVES_PER_REGION, UnitDef } from './content';
 import { Mods, gwOf, enemyHpMult, enemyDmgMult, rewardMult, unitStats, awayCount, lvlMult, activeRule } from './mods';
 import { Rng } from './rng';
+import { traitMult, type Hitter } from '../content/traits';
+const SPELL_HITTER: Hitter = { role: 'spell', range: 999, magic: true, splash: 1, pierce: 0, shred: 0, slowHit: 0, kind: 'spirit' };
+import { GATES } from '../content/gates';
 import { gainXp } from './necro';
 import { XP } from '../content/talents';
 import { CHALLENGE, CONTRACT, challengeReward, MutId } from '../content/challenges';
@@ -12,7 +15,7 @@ export const RECLAIM_BOUNTY = 25;
 export const VIAL_BEAST = .06, VIAL_ARMOR = .05;
 /** seconds a fallen foe stays on the field: long enough for its death row to play out (bosses fall slower) */
 /** elite wave leader (UNLOCK_PLAN v3): multipliers on the pool enemy; Balance tunes */
-export const ELITE = { hp: 8, dmg: 1.8, loot: 10 };
+export const ELITE = GATES.elite;
 const ELITE_MARK = 'elite:';
 export const FOE_GONE = { foe: 1.1, boss: 1.8 };
 /** objective counters (content/objectives.ts) */
@@ -28,6 +31,8 @@ export interface Ent {
   armor: number; evade: number; magic: boolean; holy: number; t: number; target: number;
   state: 'walk' | 'atk' | 'idle' | 'dead'; animT: number; atkT: number; flash: number;
   poison: number; poisonT: number; slow: number; life: number; boss: boolean; float: boolean; elite?: boolean;
+  /** counters (MGDD §12): armour shred per hit, slow on hit; a chilled foe stays slowed for chill seconds */
+  shred?: number; slowHit?: number; chill?: number; chillAmt?: number;
   role: string; kind: string; temp: boolean; taunt: boolean; splash: number; pierce: number; lifesteal: number;
   heal: number; aura: number; explode: number; lob: number; rangedResist: number; gold: number; souls: number; corpse: number; deadT: number; enraged: boolean;
   rise?: number; riseMax?: number; // seconds left climbing out of the grave (units only)
@@ -98,7 +103,7 @@ export class Battle {
       hp: s.hp, maxHp: s.hp, dmg: s.dmg, period: s.period, range: u.range, speed: u.speed, armor: u.armor ?? 0, evade: (u.evade ?? 0) + this.m.evade[u.family],
       magic: !!u.magic, holy: 0, t: this.rng.next() * s.period, target: -1, state: 'walk', animT: 0, atkT: 0, flash: 0, poison: 0, poisonT: 0, slow: 0,
       life: temp ? 25 : 1e9, boss: false, float: !!u.float, role, kind: u.family, temp, taunt: !!u.taunt, splash: u.splash ?? 0, pierce: u.pierce ?? 0,
-      lifesteal: (u.lifesteal ?? 0) + (u.family === 'flesh' ? this.m.fleshSteal : 0), heal: u.heal ?? 0, aura: u.aura ?? 0, explode: 0, lob: 0, rangedResist: 0,
+      shred: u.shred ?? 0, slowHit: u.slowHit ?? 0, lifesteal: (u.lifesteal ?? 0) + (u.family === 'flesh' ? this.m.fleshSteal : 0), heal: u.heal ?? 0, aura: u.aura ?? 0, explode: 0, lob: 0, rangedResist: 0,
       gold: 0, souls: 0, corpse: 0, deadT: 0, enraged: false,
     };
     e.px = e.x; e.py = e.y; this.applyRule(e);
@@ -144,6 +149,7 @@ export class Battle {
     let avail = reg.pool.filter((_, i) => inRegion >= i * 4 + 1 || w > 30);
     if (this.mut('zeal') || this.pact?.holyMore) avail = [...avail, ...avail.filter(id => ENEMY[id].kind === 'holy'), ...avail.filter(id => ENEMY[id].kind === 'holy')];
     let n = Math.min(22, 5 + Math.floor(inRegion * .4) + st.region * 2 + (w > 30 ? Math.floor((w - 30) / 5) : 0));
+    if (!ch && w <= WAVES_PER_REGION) n = Math.round(n * (reg.waveSize ?? 1)); // Frostgrave's longer waves (Balance)
     if (this.mut('swarm')) n *= 2;
     const q: string[] = [];
     if (this.bossWave) {
@@ -198,6 +204,10 @@ export class Battle {
     } else {
       if (!o.magic && !o.spell) d *= 1 - tgt.armor;
       if (o.ranged && tgt.rangedResist) d *= 1 - tgt.rangedResist;
+      const tr = ENEMY[tgt.key]?.trait;
+      if (tr) d *= traitMult(tr, src ? { role: src.role, range: src.range, magic: src.magic, splash: src.splash, pierce: src.pierce, shred: src.shred ?? 0, slowHit: src.slowHit ?? 0, kind: src.kind } : SPELL_HITTER, !!o.spell);
+      if (src?.shred) tgt.armor = Math.max(0, tgt.armor - src.shred);
+      if (src?.slowHit) { tgt.chill = 2; tgt.chillAmt = Math.max(tgt.chillAmt ?? 0, src.slowHit); }
       if (o.spell && tgt.kind === 'holy' && this.mut('zeal')) d *= .6;
       if (tgt.kind === 'beast') d *= 1 + this.m.vsBeast;
       if (tgt.boss) d *= 1 + this.m.vsBoss;
@@ -235,7 +245,7 @@ export class Battle {
     if (this.rng.next() < chance && !this.mut('famine')) this.corpses.push({ x: e.x, y: e.y, t: 0, sprite: e.sprite, flip: true });
     // blood vials: from beasts and armored foes (bosses always, see bossKilled)
     const vc = e.kind === 'beast' ? VIAL_BEAST : e.armor >= .25 ? VIAL_ARMOR : 0;
-    if (vc && !e.boss && this.rng.next() < vc) { st.res.vials += 1; this.emit({ t: 'vial', x: e.x, y: e.y }); }
+    if (vc && !e.boss && st.unl.blood && this.rng.next() < vc) { st.res.vials += 1; this.emit({ t: 'vial', x: e.x, y: e.y }); }
     if (e.elite) this.eliteKilled(e); else if (e.boss) this.bossKilled(e);
   }
   /** an elite wave's leader: no boss codex entry; the first one carries the first relic */
@@ -251,7 +261,7 @@ export class Battle {
     const ess = 3 + st.region * 5 + (first ? 5 : 0);
     const shards = Math.round((2 + st.region * 2) * this.m.shards);
     st.res.essence += ess; st.res.shards += shards; this.acc.essence += ess;
-    st.res.vials += 2 + st.region * 2;
+    if (st.unl.blood) st.res.vials += 2 + st.region * 2;
     let relic = '';
     const sig = Object.values(RELIC_SOURCES).find(r => r.source === e.key);
     if (sig && !st.relics.owned[sig.id]) { st.relics.owned[sig.id] = 1; relic = sig.id; }
@@ -440,7 +450,8 @@ export class Battle {
   }
   stepFoe(e: Ent, dt: number, aura: number) {
     const slow = this.m.slow;
-    e.slow = slow;
+    if (e.chill) e.chill = Math.max(0, e.chill - dt);
+    e.slow = Math.max(slow, e.chill ? e.chillAmt ?? 0 : 0);
     if (e.boss) { this.bossT -= dt; if (this.bossT <= 0 && !e.enraged) { e.enraged = true; e.dmg *= 2; e.period *= .7; this.emit({ t: 'enrage', x: e.x, y: e.y }); } }
     if (e.heal) {
       e.t -= dt;

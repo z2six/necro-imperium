@@ -20,6 +20,7 @@ import * as W from './worldmap';
 import { talentCard } from './talents';
 import { TALENT } from '../content/talents';
 import { UNLOCK, isOpen } from '../core/unlocks';
+import { TRAIT_INFO } from '../content/traits';
 import { pointsFree } from '../core/necro';
 import { CHALLENGE, CONTRACT, TIERS, challengeReward } from '../content/challenges';
 import { objText } from '../content/objectives';
@@ -153,7 +154,7 @@ export class UI {
     set('r-corpses', `<span>${fmt(st.res.corpses)}</span>${this.ico('corpse')}`);
     set('r-bones', `<span>${fmt(st.res.bones)}</span>${this.ico('bone')}`);
     set('r-vials', st.res.vials > 0 ? `<span>${fmt(st.res.vials)}</span>${this.ico('blood')}` : '');
-    set('r-lore', st.res.lore > 0 ? `<span>${fmt(st.res.lore)}</span>${this.ico('scroll')}` : '');
+    set('r-lore', st.res.lore > 0 && st.unl.darkknow ? `<span>${fmt(st.res.lore)}</span>${this.ico('scroll')}` : '');
     set('r-essence', st.res.essence > 0 || st.structs.well ? `<span>${fmt(st.res.essence)}</span>${this.ico('essence')}` : '');
     set('rate', st.rates.souls > 0 ? `+${fmt(st.rates.souls)}/s` : '');
     const farm = $('#farm'); farm.style.display = st.farming ? '' : 'none';
@@ -166,7 +167,7 @@ export class UI {
     const bx = $('#boss');
     if (boss) {
       const d = ENEMY[boss.key]; bx.style.display = 'block';
-      set('bn', boss.elite ? `<span class="amber">elite</span> ${d.name}` : `${d.name}${d.title ? ', ' + d.title : ''}`); set('bl', `lv ${gwOf(st.region, st.wave) + 1}`);
+      set('bn', (boss.elite ? `<span class="amber">elite</span> ${d.name}` : `${d.name}${d.title ? ', ' + d.title : ''}`) + (d.trait ? ` <span style="color:${TRAIT_INFO[d.trait].col}">· ${d.trait}</span>` : '')); set('bl', `lv ${gwOf(st.region, st.wave) + 1}`);
       ($('#bh')).style.width = (boss.hp / boss.maxHp * 100) + '%';
       set('bt', boss.enraged ? '<span class="red">enraged</span>' : `${Math.max(0, Math.ceil(b.bossT))}s`);
     } else bx.style.display = 'none';

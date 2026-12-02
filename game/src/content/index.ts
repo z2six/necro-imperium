@@ -14,3 +14,5 @@ export * from './store';
 export * from './gifts';
 export * from './talents';
 export * from './dominion';
+export * from './traits';
+export * from './gates';

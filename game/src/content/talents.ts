@@ -3,6 +3,8 @@
 // each with three tiers and a capstone; deeper tiers open with points spent in that branch, so a player can go deep
 // in one branch or spread across several. 60 levels give 60 points against 96 ranks, so every build is a choice.
 
+import { GATES } from './gates';
+
 export type Branch = 'harvest' | 'command' | 'sorcery' | 'fleshcraft' | 'gravecraft' | 'spiritweaving';
 export interface TalentDef { id: string; branch: Branch; tier: 0 | 1 | 2 | 3; name: string; max: number; desc: string }
 export const BRANCHES: { id: Branch; name: string; desc: string }[] = [
@@ -58,7 +60,8 @@ export const TALENTS: TalentDef[] = [
 export const TALENT = Object.fromEntries(TALENTS.map(t => [t.id, t])) as Record<string, TalentDef>;
 
 /** experience for the next level */
-export const xpNeed = (lvl: number) => Math.round(50 * Math.pow(lvl, 1.55));
+/** level 1 -> 2 is GATES.level2Xp (first Grimoire point, Balance pass 3); the rest of the curve is unchanged */
+export const xpNeed = (lvl: number) => lvl === 1 ? GATES.level2Xp : Math.round(50 * Math.pow(lvl, 1.55));
 /** necromancer experience per event */
 export const XP = {
   wave: (gw: number) => 3 + Math.floor(gw / 8),

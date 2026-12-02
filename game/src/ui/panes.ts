@@ -20,6 +20,7 @@ import { $, RES_ICON, TABS } from './shared';
 import type { Tab } from './shared';
 import { necroRow } from './talents';
 import { UNLOCK, isOpen } from '../core/unlocks';
+import { TRAIT_INFO } from '../content/traits';
 import { DOMINION_GATE, DOCTRINES, DOCTRINE_MAX, DOCTRINE_GROW, EDICTS, CORONATION, doctrineRankCost } from '../content/dominion';
 import { CHALLENGE, CONTRACTS, CONTRACT, MUT, TIERS, CHALLENGES_FROM_GW, challengeGw, challengeReward } from '../content/challenges';
 
@@ -152,6 +153,7 @@ function challengesSection(ui: UI) {
 function contractsSection(ui: UI) {
     const g = ui.g, st = g.st;
     let h = `<div class="ph"><span>dark contracts</span><span class="mute">one per reign</span></div>`;
+    if (!isOpen(st, 'darkknow')) return h + `<div class="note">dark contracts open when you ${UNLOCK.darkknow.tease}: a harder reign for a richer prize.</div>`;
     if (st.prestige.count < 1) return h + `<div class="note">after your first succession you may sign a dark contract at the start of each reign: a harder reign for a richer one.</div>`;
     if (st.contract) {
       const c = CONTRACT[st.contract];
@@ -222,7 +224,7 @@ export function paneCodex(ui: UI) {
       h += `<div class="sec"><span>${r.name}</span></div>`;
       for (const e of [...ENEMIES, ...BOSSES].filter(x => x.region === ri)) {
         const k = st.codex.kills[e.id] ?? 0; const seen = k > 0;
-        h += `<div class="row ${seen ? '' : 'locked'}">${seen ? ui.portrait(e.sprite) : '<div class="pt"></div>'}<div class="mid"><span class="nm ${e.boss ? 'amber' : ''}">${seen ? e.name : '???'}${e.boss && seen ? ', ' + e.title : ''}</span><span class="mute">${seen ? e.desc : 'not yet slain'}</span><span class="mute">${seen ? `slain ${fmt(k)} · ${e.kind}${e.armor ? ' · armor ' + Math.round(e.armor * 100) + '%' : ''}${e.holy ? ' · holy' : ''}` : ''}</span></div></div>`;
+        h += `<div class="row ${seen ? '' : 'locked'}">${seen ? ui.portrait(e.sprite) : '<div class="pt"></div>'}<div class="mid"><span class="nm ${e.boss ? 'amber' : ''}">${seen ? e.name : '???'}${e.boss && seen ? ', ' + e.title : ''}</span><span class="mute">${seen ? e.desc : 'not yet slain'}</span><span class="mute">${seen ? `slain ${fmt(k)} · ${e.kind}${e.trait ? ` · <span style="color:${TRAIT_INFO[e.trait].col}">${e.trait}</span> (counter: ${TRAIT_INFO[e.trait].counter})` : ''}${e.armor ? ' · armor ' + Math.round(e.armor * 100) + '%' : ''}${e.holy ? ' · holy' : ''}` : ''}</span></div></div>`;
       }
     }
     return h + `<div class="sec"><span>chronicle</span></div><div class="note">kills ${fmt(st.stats.kills)} · spells ${fmt(st.stats.spells)} · raised ${fmt(st.stats.raised)} · retreats ${st.stats.retreats} · played ${fmtTime(st.stats.play)} · best wave ${st.prestige.best}</div>`;

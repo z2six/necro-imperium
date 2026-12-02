@@ -146,6 +146,7 @@ export class Game {
     if (st.research.done[id] || st.research.active.some(a => a.id === id)) return false;
     if ((st.structs.library ?? 0) < 1) return false;
     if (d.gw && st.maxGw < d.gw) return false;
+    if (d.cost.lore && !isOpen(st, 'darkknow')) return false;
     return (d.req ?? []).every(r => st.research.done[r]);
   }
 
@@ -398,7 +399,7 @@ export class Game {
     this.battle.resetCrypt(); this.battle.advanceTo(d.region, 1); this.battle.syncArmy(); this.notify('change'); return true;
   }
   abandonChallenge() { if (!this.st.challenge) return; this.battle.leaveChallenge(); this.battle.syncArmy(); this.notify('change'); }
-  canSignContract() { return !this.st.contract && this.st.regionUnlocked === 0 && this.st.prestige.count > 0; }
+  canSignContract() { return isOpen(this.st, 'darkknow') && !this.st.contract && this.st.regionUnlocked === 0 && this.st.prestige.count > 0; }
   signContract(id: string) {
     if (!CONTRACT[id] || !this.canSignContract()) return false;
     this.st.contract = id; tally(this.st, 'contract'); this.recompute(); this.battle.syncArmy(); return true;
