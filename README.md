@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.17.6
+# Necro Imperium: Idle Defense · private Android alpha 0.17.7
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,11 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.17.7 (the crypts wake sooner)
+- Eternal crypts unlock after the 2nd succession instead of the 4th (owner-approved design change, 2 Dec).
+- Seal analytics: `free_seal_used`, `region_sealed` and `relief_arrival` events.
+- Simulator: the bot uses the free 6 h seal, a new `seal-buyer` profile, `SIM_ONLY` to run chosen profiles.
 
 ## What changed in 0.17.6 (the hounds run)
 - The Tracker Wolf (Frostgrave) and the War Hound (Ashen Hamlet) use their own animated sheets (`units/wolf_anim`, `units/hound_anim`): they run, bite, and die rolling onto their side.
