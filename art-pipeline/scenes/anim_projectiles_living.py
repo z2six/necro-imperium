@@ -7,6 +7,8 @@ cx/foot) on the hit frame.
   holy_light    the Holy sister's bolt: a ball of holy light with a white heart, its light streaming back, sparkles
   scout_arrow   the Ashen Hamlet's Archer scout's arrow: a shorter shaft, ochre fletching, a steel head
   lantern_flame the Lantern Priest's purifying flame: a bigger ball of holy light, a long streaming tail, sparkles
+  xbow_bolt     the Greywall arbalester's quarrel: heavier than the warden's, a square steel head, black iron vanes
+  exorcist_light the Sunlit Exorcist's beam of noon: a hard white-gold sun with short rays, a straight bright trail
 
 Each has two rows: fly (4 frames, 12 fps, loop) and impact (6 frames, 14 fps, once). Frames are 32x24 and are stored
 facing left: the pivot (the projectile's point, and the centre of the impact) is at (7, 12).
@@ -22,9 +24,9 @@ from scenes.anim_projectiles import flame_tail
 PW, PH = 32, 24
 PX, PY = 24, 12                              # drawn facing right ...
 PIVOT = (PW - 1 - PX, PY)                    # ... stored facing left
-NAMES = ('warden_bolt', 'ranger_arrow', 'holy_light', 'scout_arrow', 'lantern_flame')
-SPEED = dict(warden_bolt=300.0, ranger_arrow=260.0, holy_light=220.0, scout_arrow=270.0, lantern_flame=200.0)
-ARC = dict(warden_bolt=0.3, ranger_arrow=1.0, holy_light=0.0, scout_arrow=0.9, lantern_flame=0.0)
+NAMES = ('warden_bolt', 'ranger_arrow', 'holy_light', 'scout_arrow', 'lantern_flame', 'xbow_bolt', 'exorcist_light')
+SPEED = dict(warden_bolt=300.0, ranger_arrow=260.0, holy_light=220.0, scout_arrow=270.0, lantern_flame=200.0, xbow_bolt=320.0, exorcist_light=240.0)
+ARC = dict(warden_bolt=0.3, ranger_arrow=1.0, holy_light=0.0, scout_arrow=0.9, lantern_flame=0.0, xbow_bolt=0.2, exorcist_light=0.0)
 
 
 def new():
@@ -92,11 +94,32 @@ def lantern_flame(k):
     return flip(S.render(**STYLE))
 
 
+def xbow_bolt(k):
+    S = new(); x, y = PX, PY
+    S.stroke([(x - 13, y), (x - 3.5, y)], 1.6, 'wood', 3, **FL)
+    S.poly([(x - 13.5, y - 0.7), (x - 11, y - 2.4), (x - 10, y - 0.7)], 'iron', 3, **FL)
+    S.poly([(x - 13.5, y + 0.7), (x - 11, y + 2.4), (x - 10, y + 0.7)], 'iron', 2, **FL)
+    S.poly([(x + 1.0, y - 0.5), (x + 1.0, y + 0.5), (x - 4.0, y + 1.6), (x - 4.0, y - 1.6)], 'steel', 3, **MT); S.pix([(x + 0.5, y)], 'steel', 5)
+    return flip(S.render(**STYLE))
+
+
+def exorcist_light(k):
+    S = new(); x, y = PX - 1, PY
+    S.stroke([(x - 18, y), (x - 2, y)], [0.6, 2.4], 'glow_holy', 3, **FL)                                # a straight trail of noon
+    S.stroke([(x - 12, y), (x - 2, y)], [0.4, 1.2], 'glow_holy', 4, **FL)
+    for j in range(8):                                                   # short rays, turning
+        a = k * math.pi / 16 + j * math.pi / 4; r0, r1 = 3.6, 5.4 + (j % 2)
+        S.stroke([(x + math.cos(a) * r0, y + math.sin(a) * r0), (x + math.cos(a) * r1, y + math.sin(a) * r1)], 0.6, 'glow_holy', 4 if j % 2 else 3, **FL)
+    S.ellipse((x, y), 3.2, 3.2, 'glow_holy', 4, shade='grad', gdir=(-0.6, -1), grange=(4, 5), jag=0.05, seed=72 + k, line=False)
+    S.ellipse((x + 0.3, y - 0.3), 1.5, 1.5, 'glow_holy', 5, shade='flat', jag=0.0, line=False)
+    return flip(S.render(**STYLE))
+
+
 def impact(kind):
     """where it strikes the dead. Bolt and arrow: no white flash (review 20261201-1706), only splinters and bone chips
     flying and falling and a puff of bone dust. Holy light (approved as it is): a flash, a ring, its motes rising"""
-    out = []; x, y = PX, PY; holy = kind in ('holy_light', 'lantern_flame'); fl = 'glow_holy' if holy else 'white'
-    rng = np.random.default_rng({'warden_bolt': 5, 'ranger_arrow': 3, 'holy_light': 7, 'scout_arrow': 4, 'lantern_flame': 8}[kind])
+    out = []; x, y = PX, PY; holy = kind in ('holy_light', 'lantern_flame', 'exorcist_light'); fl = 'glow_holy' if holy else 'white'
+    rng = np.random.default_rng({'warden_bolt': 5, 'ranger_arrow': 3, 'holy_light': 7, 'scout_arrow': 4, 'lantern_flame': 8, 'xbow_bolt': 6, 'exorcist_light': 9}[kind])
     bits = [(rng.uniform(-2.9, -0.5) if rng.random() < 0.75 else rng.uniform(-0.5, 0.6), rng.uniform(2.5, 5.0)) for _ in range(8 if holy else 7)]
     for f in range(6):
         S = new()
@@ -125,7 +148,8 @@ def impact(kind):
     return out
 
 
-FLY = dict(warden_bolt=warden_bolt, ranger_arrow=ranger_arrow, holy_light=holy_light, scout_arrow=scout_arrow, lantern_flame=lantern_flame)
+FLY = dict(warden_bolt=warden_bolt, ranger_arrow=ranger_arrow, holy_light=holy_light, scout_arrow=scout_arrow, lantern_flame=lantern_flame,
+           xbow_bolt=xbow_bolt, exorcist_light=exorcist_light)
 
 
 def frames(kind):

@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 import scenes.anim_living as AL
 from scenes.anim_living_cfg import UNITS as FROST_UNITS
 from scenes import anim_living_cfg_ash as ASH
+from scenes import anim_living_cfg_grey as GREY
 from scenes import anim_projectiles_living as PJ
 from tools.unit_sheet import depth_scale, FONT, FONTB
 
@@ -35,8 +36,9 @@ NOTES = dict(
     huntmaster_a=dict(idle='running in low, the boar spear levelled, the wolf hide stirring', attack='coils back and drives the spear in with a long step',
                       death='drops the spear and falls on his face, the hide draped over him'))
 
-UNITS = dict(FROST_UNITS, **ASH.UNITS)                 # Frostgrave's and the Ashen Hamlet's living
+UNITS = dict(FROST_UNITS, **ASH.UNITS, **GREY.UNITS)   # Frostgrave's, the Ashen Hamlet's and Greywall's living
 SPRITE.update(ASH.SPRITE); NAME.update(ASH.NAME); NOTES.update(ASH.NOTES)
+SPRITE.update(GREY.SPRITE); NAME.update(GREY.NAME); NOTES.update(GREY.NOTES)
 
 
 def preview(img, k, bg=BG):

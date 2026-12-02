@@ -11,7 +11,7 @@ from PIL import Image
 from scenes.living import *
 from scenes.living import _dir, LPAL
 from scenes.living_designs import J_
-from scenes.living_designs_ash import nasal_helm, mail_coif, kite_shield, lantern, club, fuel_keg
+from scenes.living_designs_ash import nasal_helm, mail_coif, kite_shield, lantern, club, fuel_keg, soft_elbow, skirt_of, LegsInRobe
 import scenes.undead as UD
 
 LPAL.update(
@@ -116,17 +116,18 @@ def brigandine(S, J, r='crimson', tone=3, w=8.8, hem=5.0, seed=0, rivets='steel'
 def arbalest(S, hand, ang=0.0, L=14.0, prod=11.0, loaded=True, crank=None):
     """a heavy steel-prodded crossbow: a long stock, a steel bow, a stirrup at the front; crank: (x, y) where a cranequin's
     handle is held, drawn as a gear box on the stock and its handle"""
-    hx, hy = hand; dx, dy = _dir(ang, 1); nx, ny = -dy, dx
+    hx, hy = hand; dx, dy = _dir(ang, 1); nx, ny = -dy, dx; prod = prod * UD.opt('prod_k', 1.0)     # animated: lying, the prod seen end-on
     back = (hx - dx * 4, hy - dy * 4); nose = (hx + dx * L, hy + dy * L)
     S.stroke([back, nose], [2.0, 1.6], 'wood', 3, **CL)
     p0 = (nose[0] - dx * 1.4, nose[1] - dy * 1.4)
     S.stroke([(p0[0] + nx * prod / 2 - dx * 1.6, p0[1] + ny * prod / 2 - dy * 1.6), p0, (p0[0] - nx * prod / 2 - dx * 1.6, p0[1] - ny * prod / 2 - dy * 1.6)],
              [1.0, 1.5, 1.0], 'steel', 4, **dict(MT, hi=0.3))
     S.stroke([(nose[0] + nx * 1.2, nose[1] + ny * 1.2), (nose[0] + dx * 2.2, nose[1] + dy * 2.2), (nose[0] - nx * 1.2, nose[1] - ny * 1.2)], 0.6, 'metal', 3, **FL)  # stirrup
-    s = (hx + dx * 2, hy + dy * 2)
+    sp = UD.opt('span', 1.0); nut = (hx + dx * 2, hy + dy * 2); s = (p0[0] + (nut[0] - p0[0]) * sp, p0[1] + (nut[1] - p0[1]) * sp)
+    loaded = loaded and UD.opt('loaded', True); crank = UD.opt('crank', crank)   # animated only: loosed, reloading
     px_line(S, [(p0[0] + nx * prod / 2 - dx * 1.6, p0[1] + ny * prod / 2 - dy * 1.6), s, (p0[0] - nx * prod / 2 - dx * 1.6, p0[1] - ny * prod / 2 - dy * 1.6)],
             'linen', 4)                                                                                     # the string, unbroken
-    if loaded: S.stroke([s, (p0[0] + dx * 0.6, p0[1] + dy * 0.6)], 0.7, 'iron', 4, **FL); S.pix([(p0[0] + dx * 1.2, p0[1] + dy * 1.2)], 'steel', 5)
+    if loaded: S.stroke([nut, (p0[0] + dx * 0.6, p0[1] + dy * 0.6)], 0.7, 'iron', 4, **FL); S.pix([(p0[0] + dx * 1.2, p0[1] + dy * 1.2)], 'steel', 5)
     if crank:
         g = (hx - dx * 2.6, hy - dy * 2.6)
         S.ellipse(g, 1.8, 1.8, 'metal', 3, **MT); S.stroke([g, crank], 0.7, 'metal', 3, **FL); S.ellipse(crank, 0.8, 0.8, 'wood', 3, **FL)
@@ -167,8 +168,14 @@ def keg_lit(S, c, ang=0.0, seed=0, tone=4):
     fuel_keg(S, c, 'wood', tone)
     f = [(x + 0.4, y - 4.2), (x + 1.4, y - 6.0), (x + 0.2, y - 7.6), (x + 1.6, y - 9.0)]
     S.stroke(f, 0.5, 'linen', 2, **FL)
-    e = f[-1]; S.ellipse(e, 1.1, 1.1, 'glow_fire', 4, **GLOW((0, -1), (3, 5)))
-    S.pix([(e[0] + 1.4, e[1] - 1.0), (e[0] - 1.0, e[1] - 1.6), (e[0] + 0.6, e[1] - 2.4)], 'glow_fire', 4)
+    e = f[-1]; lit = UD.opt('fuse', 1.0)                                               # animated only: 0 = gone out
+    if lit <= 0: S.pix([e], 'soot', 2); return
+    S.ellipse(e, 1.1 * lit, 1.1 * lit, 'glow_fire', 4, **GLOW((0, -1), (3, 5)))
+    C = UD.CTX; k = int((getattr(C, 'P', None) or {}).get('ft', 0) * 40) + 1 if C is not None else 0
+    r = np.random.default_rng(seed + k) if k else None                                 # animated: a new spark each frame
+    sp = [(e[0] + 1.4, e[1] - 1.0), (e[0] - 1.0, e[1] - 1.6), (e[0] + 0.6, e[1] - 2.4)] if r is None else \
+         [(e[0] + r.uniform(-1.8, 1.8), e[1] - r.uniform(0.6, 2.8)) for _ in range(3)]
+    S.pix(sp[:max(1, int(round(3 * lit)))], 'glow_fire', 4)
 
 
 def aspergillum(S, hand, ang, L=7.0, r='gold'):
@@ -254,6 +261,7 @@ def xbow_a():
     """an arbalester aiming a steel-prodded arbalest, a sallet with the visor down and a bevor, a crimson brigandine,
     a quiver of heavy bolts at his hip"""
     S = new(54, 48); J = J_(18, 46, lean=0.03, wide=1.15, el_n=(21.5, 22), ha_n=(25, 19.5), el_f=(24.5, 20.5), ha_f=(30.5, 19.5), head=(21, 9.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def back(S): quiver(S, (13, 24), (13.5, 32), 'leather', n=3, fletch='iron')
     def torso(S): brigandine(S, J, 'crimson', 3, w=9.0, hem=6, seed=301); px, py = J['pelvis']; S.stroke([(px - 4.4, py - 0.4), (px + 6.2, py - 0.8)], 1.2, 'leather', 2, **FL)
     def head(c): face(S, c, 'skin', 3, seed=302); bevor(S, c, 'iron', 2, seed=303); sallet(S, c, 'iron', 3, visor=True, seed=304)
@@ -285,6 +293,7 @@ def initiate_a():
     """a young knight bareheaded, his helm hung at his belt, plate over a crimson arming coat; sword raised high, a
     heater shield with the grey tower; eager, leaning in"""
     S = new(50, 50); J = J_(19, 48, lean=0.1, wide=1.2, el_n=(23, 31), ha_n=(28, 29.5), el_f=(21, 19), ha_f=(18.5, 12.5), head=(22, 12.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def far_arm(S): UD.carry(S, 'hand_f'); sword(S, J['ha_f'], -1.95, L=12, w=2.4, r='steel', tone=3, seed=321)
     def torso(S):
         tunic(S, J, 'crimson', 3, hem=7, belt=None, w=8.8, seed=322)
@@ -293,8 +302,13 @@ def initiate_a():
     def head(c): face(S, c, 'skin', 3, seed=324, mouth='open'); hair_cap(S, c, 'hair_red', 3, seed=325)
     def near_arm(S): pauldron(S, J['sh_n'], 'steel', 3, s=0.95, seed=326)
     def front(S):
-        UD.carry(S, 'hand_n'); heater(S, (J['ha_n'][0] + 1.6, J['ha_n'][1] + 0.6), w=9, h=11, r='crimson', tone=3, rim='steel',
-                                      emblem=lambda S, c: tower_emblem(S, c), seed=327)
+        UD.carry(S, 'hand_n')
+        if UD.opt('shield_flat', False):                                    # animated: fallen, lying flat (seen edge-on)
+            x, y = J['ha_n'][0] + 1.6, J['ha_n'][1] - 0.4
+            S.poly([(x - 5.5, y - 1.0), (x + 3.5, y - 1.1), (x + 6, y), (x + 3.5, y + 1.1), (x - 5.5, y + 1.0)], 'crimson', 2, **MT)
+            S.stroke([(x - 5.5, y - 1.1), (x + 3.5, y - 1.2), (x + 6, y - 0.1)], 0.7, 'steel', 3, **FL)
+        else: heater(S, (J['ha_n'][0] + 1.6, J['ha_n'][1] + 0.6), w=9, h=11, r='crimson', tone=3, rim='steel',
+                     emblem=lambda S, c: tower_emblem(S, c), seed=327)
     human(S, J, dict(far_arm=far_arm, torso=torso, near_arm=near_arm, front=front), head=head, legs='steel', boots='steel', arms='steel', couters='steel', greaves='steel')
     return S
 
@@ -335,6 +349,7 @@ def pikeman_b():
     """a pikeman on the march, the pike sloped on his shoulder and the pavise slung on his back with its strut; a sallet
     and a crimson brigandine"""
     S = new(50, 58); J = J_(19, 56, lean=0.04, wide=1.15, el_n=(22.5, 39), ha_n=(26.5, 33.5), el_f=(26, 36), ha_f=(29, 32), head=(22, 20.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def back(S): pavise(S, 6, 24, 16, 48, 'crimson', 3, seed=351, prop=None)
     def torso(S): brigandine(S, J, 'crimson', 3, w=9.0, hem=6, seed=352)
     def head(c): face(S, c, 'skin', 3, seed=353); sallet(S, c, 'iron', 3, visor=False, seed=354)
@@ -348,14 +363,19 @@ def heavy_a():
     """a hulking footman in blackened full plate and a barbute, a greatsword held low and across in a guard, a crimson
     sash; wide and slow"""
     S = new(56, 52); J = J_(19, 50, lean=0.04, wide=1.35, el_n=(23, 33), ha_n=(27, 33.5), el_f=(25.5, 31), ha_f=(30, 32.5), head=(21.5, 13.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def torso(S):
         cuirass(S, J, 'iron', 3, w=11, seed=361, faulds=3)
         cx, cy = J['chest']; px, py = J['pelvis']; S.stroke([(cx - 3.6, cy - 0.6), (px + 6.6, py)], 1.6, 'crimson', 3, **FL)
     def far_arm(S): pauldron(S, J['sh_f'], 'iron', 2, s=1.0, seed=362)
     def head(c): barbute(S, c, 'iron', 3, seed=363)
     def near_arm(S): pauldron(S, J['sh_n'], 'iron', 3, s=1.35, seed=364)
-    def near_hand_under(S): UD.carry(S, 'hand_n'); sword(S, J['ha_n'], 0.42, L=18, w=3.2, r='steel', tone=3, seed=365)
-    human(S, J, dict(torso=torso, far_arm=far_arm, near_hand_under=near_hand_under, near_arm=near_arm), head=head, legs='iron', boots='iron',
+    def blade(S): UD.carry(S, 'hand_n'); sword(S, J['ha_n'], 0.42, L=18, w=3.2, r='steel', tone=3, seed=365)
+    def back(S):
+        if UD.opt('behind', False): blade(S)                                  # animated: wound up, the blade behind him
+    def near_hand_under(S):
+        if not UD.opt('behind', False): blade(S)
+    human(S, J, dict(back=back, torso=torso, far_arm=far_arm, near_hand_under=near_hand_under, near_arm=near_arm), head=head, legs='iron', boots='iron',
           arms='iron', arm_w=1.4, couters='iron', greaves='iron', greave_w=3.8)
     return S
 
@@ -403,8 +423,12 @@ def templar_b():
     sword with a gold cross-guard levelled over the shield's rim (rev1: the sword replaces the holy-water sprinkler,
     which read as fire, and the arm is a full mailed arm to the fist)"""
     S = new(52, 50); J = J_(19, 48, lean=0.08, wide=1.15, el_n=(23, 22.5), ha_n=(28.5, 19.5), el_f=(25, 29), ha_f=(29, 29), head=(21.5, 12.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def far_arm(S):
-        UD.carry(S, 'hand_f'); shield_round(S, (J['ha_f'][0] + 1.4, J['ha_f'][1] - 0.6), 5.2, 'white', 4, rim='gold', boss='gold', seed=391)
+        UD.carry(S, 'hand_f'); c = (J['ha_f'][0] + 1.4, J['ha_f'][1] - 0.6)
+        if UD.opt('shield_flat', False):                                    # animated: fallen, lying flat (seen edge-on)
+            S.ellipse(c, 5.4, 1.1, 'white', 3, **MT); S.stroke([(c[0] - 5.2, c[1] - 0.7), (c[0] + 5.2, c[1] - 0.7)], 0.6, 'gold', 3, **FL); return
+        shield_round(S, c, 5.2, 'white', 4, rim='gold', boss='gold', seed=391)
         sun_emblem(S, (J['ha_f'][0] + 1.4, J['ha_f'][1] - 0.6), 'gold', 3)
     def torso(S):
         S.poly([(J['chest'][0] - 4.4, J['chest'][1] - 1.6), (J['chest'][0] + 6, J['chest'][1] - 2), (J['pelvis'][0] + 6.6, J['pelvis'][1] + 7.6),
@@ -412,8 +436,12 @@ def templar_b():
         tabard(S, J, 'white', 4, w=6.6, hem=9, trim='gold', seed=393, emblem=lambda S, c: sun_emblem(S, c, 'gold', 3, rays=False))
         px, py = J['pelvis']; S.stroke([(px - 4.4, py - 0.4), (px + 6.2, py - 0.8)], 1.1, 'leather', 2, **FL)
     def head(c): face(S, c, 'skin', 3, seed=394, mouth=True); mail_coif(S, c, 'steel', 2, seed=395)
-    def near_hand_under(S): UD.carry(S, 'hand_n'); cross_sword(S, J['ha_n'], -0.42, L=13, w=2.4, seed=396)
-    human(S, J, dict(far_arm=far_arm, torso=torso, near_hand_under=near_hand_under), head=head, legs='steel', boots='leather', arms='steel',
+    def blade(S): UD.carry(S, 'hand_n'); cross_sword(S, J['ha_n'], -0.42, L=13, w=2.4, seed=396)
+    def back(S):
+        if UD.opt('behind', False): blade(S)                                  # animated: cocked back, the blade behind him
+    def near_hand_under(S):
+        if not UD.opt('behind', False): blade(S)
+    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_hand_under=near_hand_under), head=head, legs='steel', boots='leather', arms='steel',
           arm_w=1.25, couters='steel')
     return S
 
@@ -442,17 +470,22 @@ def captain_b():
     crimson cloak, a breastplate (rev1: the banner was planted beside him, with no weapon; rev2: his own pose and a
     heavier blade, where rev1 levelled a sword just like the templar's)"""
     S = new(58, 62); J = J_(19, 60, lean=0.04, wide=1.15, el_n=(21.5, 36.5), ha_n=(27, 39.5), el_f=(27.5, 26), ha_f=(31.5, 21.5), head=(21.5, 24.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def back(S):
         cloak(S, (J['chest'][0] - 5, J['chest'][1] - 2), (J['chest'][0] + 2.4, J['chest'][1] - 2.4), (J['pelvis'][0] - 9, 59.6), (J['pelvis'][0] + 1, 59.8),
               'crimson', 2, seed=411, folds=5)
-        banner(S, (14.0, 43.0), (13.4, 9.0), w=11, h=10, r='crimson', tone=3, wave=0.8, seed=412)            # the pole rides in a socket at his belt
+        t = UD.opt('banner_tilt', 0.0); top = (14.0 + 0.6 * -math.cos(t) + 34 * math.sin(t), 43.0 - 34 * math.cos(t) - 0.6 * math.sin(t))
+        banner(S, (14.0, 43.0), top if t else (13.4, 9.0), w=11, h=10, r='crimson', tone=3, wave=0.8, seed=412)            # the pole rides in a socket at his belt
         S.poly([(12.4, 41.0), (15.0, 41.0), (14.8, 44.0), (12.6, 44.0)], 'leather', 2, **FL)                 # the socket
         S.stroke([(12.6, 31.0), (15.2, 31.4)], 1.0, 'leather', 2, **FL)                                      # the strap at his shoulders
+        if UD.opt('behind', False): blade(S)                                  # animated: cocked back, the blade behind him
     def far_arm(S):                                                                            # the raised gauntlet catches the light
-        x, y = J['ha_f']; S.ellipse((x, y), 1.5, 1.4, 'iron', 3, **MT); S.pix([(x + 0.6, y - 0.8)], 'iron', 5)
+        UD.carry(S, 'hand_f'); x, y = J['ha_f']; S.ellipse((x, y), 1.5, 1.4, 'iron', 3, **MT); S.pix([(x + 0.6, y - 0.8)], 'iron', 5)
     def torso(S): tunic(S, J, 'wool_grey', 3, hem=6.5, belt='leather', w=9, seed=413); cuirass(S, J, 'iron', 3, w=9.4, seed=414, faulds=2)
     def head(c): face(S, c, 'skin', 3, beard='hair_grey', beard_tone=4, age=0.7, seed=415, mouth='open'); hair_cap(S, c, 'hair_grey', 3, seed=416)
-    def near_hand_under(S): UD.carry(S, 'hand_n'); falchion(S, J['ha_n'], 0.32, L=16, w=4.4, seed=418)
+    def blade(S): UD.carry(S, 'hand_n'); falchion(S, J['ha_n'], 0.32, L=16, w=4.4, seed=418)
+    def near_hand_under(S):
+        if not UD.opt('behind', False): blade(S)
     def near_arm(S): pauldron(S, J['sh_n'], 'iron', 3, s=1.05, seed=417)
     human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_hand_under=near_hand_under, near_arm=near_arm), head=head, legs='iron',
           boots='iron', arms='iron', arm_w=1.2, couters='iron', greaves='iron')
@@ -482,8 +515,9 @@ def sapper_b():
     match coiled round his wrist; a sooty padded coat"""
     S = new(50, 50); J = J_(19, 48, lean=0.2, wide=1.3, el_n=(22.5, 21), ha_n=(23, 13.5), el_f=(27, 29), ha_f=(31, 27), head=(23.5, 13))
     J['an_f'] = (28.5, 45.5); J['kn_f'] = (28, 38); J['an_n'] = (10.5, 45); J['kn_n'] = (14.5, 38.5)
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def far_arm(S):
-        x, y = J['ha_f']; S.stroke([(x - 1, y - 1), (x + 1.4, y + 1.4)], 1.0, 'linen', 2, **FL)               # the slow match round his wrist
+        UD.carry(S, 'hand_f'); x, y = J['ha_f']; S.stroke([(x - 1, y - 1), (x + 1.4, y + 1.4)], 1.0, 'linen', 2, **FL)               # the slow match round his wrist
         S.pix([(x + 2.2, y + 2.2)], 'glow_fire', 4); S.pix([(x + 2.6, y + 1.0)], 'glow_fire', 3)
     def torso(S): gambeson(S, J, 'soot', 4, w=8.6, hem=5.5, rows=3, seed=431); px, py = J['pelvis']; S.stroke([(px - 4.2, py - 0.4), (px + 6, py - 0.8)], 1.1, 'leather', 2, **FL)
     def head(c):
@@ -522,22 +556,34 @@ def exorcist_b():
     """a blindfolded exorcist, white-robed, one hand raised with a disc of noon light blazing in the palm, a halo of
     gold rays behind the head, a chained book of rites at the belt"""
     S = new(52, 62, k=1.3); J = J_(19, 60, h=1.05, lean=0.06, wide=1.0, el_n=(25, 30.5), ha_n=(30.5, 23.5), el_f=(24, 40), ha_f=(27, 43), head=(22, 20))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def back(S):
-        x, y = J['head']
+        x, y = J['head']; lit = min(1.0, UD.opt('lit', 1.0))                      # animated only: the halo dies with her
+        if lit <= 0: return
+        UD.carry(S, 'head'); r1 = 5.6 + 3.0 * lit
         for k in range(10):
-            a = k * math.pi / 5; S.stroke([(x - 1.0 + math.cos(a) * 5.6, y - 1.0 + math.sin(a) * 5.6), (x - 1.0 + math.cos(a) * 8.6, y - 1.0 + math.sin(a) * 8.6)], 0.9, 'gold', 3 + k % 2, **FL)
-        S.ellipse((x - 1.0, y - 1.0), 6.0, 6.0, 'glow_holy', 2, **GLOW((0, -1), (2, 3)))
-    def torso(S):
-        cx, cy = J['chest']; px, py = J['pelvis']
-        UD.robe(S, (cx - 4.6, cy - 1.6), (cx + 5.6, cy - 2.0), (px - 7.6, 59.6), (px + 8.2, 59.4), 'white', 4, seed=451, ragged_hem=False, folds=5)
+            a = k * math.pi / 5; S.stroke([(x - 1.0 + math.cos(a) * 5.6, y - 1.0 + math.sin(a) * 5.6), (x - 1.0 + math.cos(a) * r1, y - 1.0 + math.sin(a) * r1)], 0.9, 'gold', 3 + k % 2, **FL)
+        if lit > 0.5: S.ellipse((x - 1.0, y - 1.0), 6.0, 6.0, 'glow_holy', 2, **GLOW((0, -1), (2, 3)))
+    cx, cy = J['chest']; px, py = J['pelvis']; LG = LegsInRobe(S, ((px - 7.6, 58.4), (px + 8.2, 58.2)))
+    def robe(S): UD.robe(S, (cx - 4.6, cy - 1.6), (cx + 5.6, cy - 2.0), (px - 7.6, 58.4), (px + 8.2, 58.2), 'white', 4, seed=451, ragged_hem=False, folds=5)
+    def torso(S): robe(S); LG.mark('n0')                      # anim: her legs inside the robe, only her feet under its hem
+    def far_arm(S): LG.mark('f0')
+    def far_leg(S): LG.mark('f1')
+    def near_leg(S): LG.mark('n1')
+    def skirt(S):
+        LG.cut(S); skirt_of(S, J, robe)
         S.stroke([(px - 4.8, py - 0.6), (px + 6.6, py - 1.0)], 1.2, 'gold', 3, **FL)
-        S.stroke([(px + 3.0, py - 0.4), (px + 4.0, py + 4.6)], 0.5, 'metal', 3, **FL); holy_book(S, (px + 4.6, py + 6.4), 'crimson')
+        S.stroke([(px + 3.0, py - 0.6), (px + 3.6, py + 0.8)], 0.5, 'metal', 3, **FL); holy_book(S, (px + 4.4, py + 2.8), 'crimson')   # at the girdle
     def head(c): face(S, c, 'skin_pale', 3, seed=452, eye_px=False); hair_cap(S, c, 'hair', 2, seed=453, long=2); blindfold(S, c, 'white', 4)
     def near_arm(S):
-        x, y = J['ha_n']; holy_glow(S, (x + 1.6, y - 3.0), 2.6, (3, 5), n=4, seed=454)
-        for k in range(8):
+        x, y = J['ha_n']; lit = UD.opt('lit', 1.0)                                    # animated only: dies with her
+        if lit <= 0: return
+        UD.carry(S, 'hand_n')                                                         # the light rides the palm
+        holy_glow(S, (x + 1.6, y - 3.0), 2.6 * lit, (3, 5), n=4, seed=454)
+        for k in range(8 if lit > 0.5 else 0):
             a = k * math.pi / 4; S.pix([(x + 1.6 + math.cos(a) * 4.4, y - 3.0 + math.sin(a) * 4.4)], 'glow_holy', 3 + k % 2)
-    human(S, J, dict(back=back, torso=torso, near_arm=near_arm), head=head, legs='white', boots='leather', arms='white', skin='skin_pale')
+    human(S, J, dict(back=back, far_arm=far_arm, far_leg=far_leg, torso=torso, near_leg=near_leg, skirt=skirt, near_arm=near_arm), head=head,
+          legs='white', boots='leather', arms='white', skin='skin_pale')
     return S
 
 
@@ -546,13 +592,18 @@ def hadrik_a():
     """the marshal in massive blackened plate, a crimson cloak, a great bascinet with its visor down and a crimson crest,
     a great war hammer carried on his shoulder"""
     S = new(58, 56, k=1.45); J = J_(21, 54, lean=0.02, wide=1.35, el_n=(27, 33), ha_n=(29.5, 26), el_f=(29.5, 31), ha_f=(31.5, 27), head=(23.5, 17.5))
+    soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def back(S):
         cloak(S, (J['chest'][0] - 6, J['chest'][1] - 2.4), (J['chest'][0] + 2, J['chest'][1] - 2.8), (J['pelvis'][0] - 12, 53.8), (J['pelvis'][0] + 0, 54),
               'crimson', 2, seed=461, ragged_hem=True, folds=5)
+        if UD.opt('behind', False): hammer(S)                                 # animated: cocked back, the head behind him
     def far_arm(S): pauldron(S, J['sh_f'], 'iron', 2, s=1.1, seed=462)
     def torso(S): cuirass(S, J, 'iron', 3, w=11.6, seed=463, faulds=3); cx, cy = J['chest']; tower_emblem(S, (cx + 3.4, cy + 4.6), 'wallgrey', 4)
     def head(c): hounskull(S, c, 'iron', 3, seed=464); plume(S, (c[0] - 0.8, c[1] - 7.6), 'crimson', 3, n=3, sweep=1.4, seed=465)
-    def near_arm(S): pauldron(S, J['sh_n'], 'iron', 3, s=1.5, seed=466); UD.carry(S, 'hand_n'); warhammer(S, J['ha_n'], -2.25, L=21, r='iron', tone=4)
+    def hammer(S): UD.carry(S, 'hand_n'); warhammer(S, J['ha_n'], -2.25, L=21, r='iron', tone=4)
+    def near_arm(S):
+        pauldron(S, J['sh_n'], 'iron', 3, s=1.5, seed=466)
+        if not UD.opt('behind', False): hammer(S)
     human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_arm=near_arm), head=head, legs='iron', boots='iron',
           arms='iron', arm_w=1.45, couters='iron', greaves='iron', greave_w=4.0)
     return S
