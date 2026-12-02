@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.17.1
+# Necro Imperium: Idle Defense · private Android alpha 0.17.2
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,9 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.17.2 (the hamlet takes up arms)
+- Ashen Hamlet foes now use their animated sheets: Torch Farmer, Village Guard, Archer Scout (with its arrow), Plague Hunter and Shieldman.
 
 ## What changed in 0.17.1 (the living get their new look)
 - Enemies and bosses with an approved art-pipeline sheet now use it: idle, walk, attack (synced to its hit frame), death (bosses fall slower), and the heal row for healers. Frostgrave: militia recruit, torchbearer, pass warden, snow ranger, holy sister, frost paladin, Huntmaster Brann, Sir Aldren; Greywall: pavise pikeman. Ranged foes fire their own projectiles (warden bolt, ranger arrow, holy light). Foes without a sheet yet (the tracker wolf, Ashen Hamlet, the rest of Greywall) keep their old sprite and pick theirs up automatically once it lands in units/.
