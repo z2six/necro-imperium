@@ -6,7 +6,7 @@ light, particles, Glimpses). No generative image AI, paid service or external AP
 
 - It is kept apart from the game: nothing in `game/` imports it, and it never writes into `game/` by itself.
   Finished assets reach the game only after review (Review Desk, `C:\Programming\DevManagement\Process\ASSET_REVIEW.md`),
-  when the art pipeline commits the approved files under `game/public/assets/`. Naming, layout and review rules: `C:\Programming\NecroImperium\docs\CONTENT_GUIDE.md` on the owner's PC (its only copy).
+  when the art pipeline commits the approved files under `game/public/assets/`. Art direction, process, naming, layout and review rules: the MADD, `C:\Programming\NecroImperium\docs\MASTER_ART_DIRECTION_DOCUMENT.md` on the owner's PC (its only copy).
 - Not committed (rebuilt by the scripts): `venv/`, `out/` (renders and EXRs), `blend/` (the saved Blender scenes).
   Run commands from this folder, as the sections below describe.
 - Delivered packages (backdrops, live layers, unit sheets, previews) also go to the owner's PC under
