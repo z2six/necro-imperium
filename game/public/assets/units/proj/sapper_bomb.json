@@ -1,0 +1,23 @@
+{
+ "w": 32,
+ "h": 32,
+ "pivot": [
+  15,
+  19
+ ],
+ "facing": "left",
+ "states": {
+  "fly": {
+   "row": 0,
+   "frames": 4,
+   "fps": 12,
+   "loop": true
+  },
+  "impact": {
+   "row": 1,
+   "frames": 7,
+   "fps": 14,
+   "loop": false
+  }
+ }
+}

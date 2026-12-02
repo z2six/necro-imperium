@@ -64,11 +64,12 @@ def _band(S, c, rx, ry, tilt, a0, a1, w, n=16, lead=1.0, ramp='white'):
 
 
 def _initiate_cut(u, P, A, B, F, i):
-    """rev2: the cut goes round flat in front of him at chest height, from behind his back to straight out at the dead"""
+    """rev2: the cut goes round flat at chest height, from behind his back to straight out at the dead; rev3 (review
+    20261202-1153): it is his far (sword) arm, so the smear is drawn behind him"""
     PS = poses(u); Ph, Ah = PS[3]; tip = u.tip(Ph, Ah); sh = Ah['sh_f']
     c = (sh[0] - 1.0, tip[1] - 1.5); rx = tip[0] - c[0]; ry = 6.0; tl = 0.12
-    if i == 2: _band(F, c, rx, ry, tl, PI * 0.95, PI * 0.5, 6, lead=0.7)
-    if i == 3: _band(F, c, rx, ry, tl, PI * 0.75, 0.0, 7)
+    if i == 2: _band(B, c, rx, ry, tl, PI * 0.95, PI * 0.5, 6, lead=0.7)
+    if i == 3: _band(B, c, rx, ry, tl, PI * 0.75, 0.0, 7)
 
 
 def initiate_a():
