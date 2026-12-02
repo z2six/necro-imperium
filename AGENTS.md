@@ -46,5 +46,24 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 - Low-end target: Android 8, 2 GB RAM, Snapdragon 4xx class. Battle at ≥ 30 fps, cold start to a playable screen ≤ 5 s, memory ≤ 300 MB.
 - Layouts: 16:9 to 21:9 phones, notches and cutouts, system font scale up to 130 %.
 
+## Main dev workflow (know-how, keep current)
+**Release a local alpha (cloud session, PC via folder tools + Remote Control).** Nothing is ever uploaded.
+1. Bump `game/package.json` version and `android/build.gradle` versionCode (+1) / versionName `'X-alpha'`; add a "What changed in X" section at the top of `README.md` (line 1 holds the version too).
+2. `cd game && npm run verify`, commit (`git pull --rebase origin main` first, never force-push), `git -c push.negotiate=true push origin HEAD:main`.
+3. Zip the repo including `.git`: `(cd necro && { git ls-files; find .git -type f; } | sed 's#^#necro/#') | zip -q necro-src-X.zip -@`, copy it to the project files `necro-alpha/`, wait ~10 s and compare sha256 (network mount).
+4. Commit the zip to `C:\Programming\NecroImperium\alpha\`. With `device_bash` in `alpha`: create the next free `tmpNNN` folder, unzip there, `mv necro ../necro-alpha-X`, `mkdir -p android/src/dev android/src/prod`, copy `android/local.properties`, both `google-services.json` and `game/.env` from the previous `necro-alpha-*` (never print them).
+5. Start Remote Control on folder `C:\Programming` (never a subfolder) and have it run `tools\release.ps1` in `necro-alpha-X` with JDK 21, a shortened PATH, Start-Process with logs in a new `tmpNNN`; it confirms versionCode/versionName and the signatures. Outputs go to `alpha\apk-X\`. Stop Remote Control afterwards.
+6. Update `docs\STATE.md` (Latest build, New in, Owner queue) on the PC.
+
+**Traps.**
+- While Remote Control runs, the folder tools are withheld; after stopping it they may come back only later (or be blocked by a permission rule): do the folder steps before starting it, or ask the owner to re-allow them.
+- Deletes on the PC are not allowed: move old things into a new `tmpNNN` folder instead.
+- `docs/` and `notes/` live only on the PC (see the top of this file); the repo keeps no copies. The art pipeline owns `game/public/assets/` promotions, `art-pipeline/` and `docs\CONTENT_GUIDE.md`; Main dev only wires art in code.
+- Enemy sheets wire themselves: `render/assets.ts` loads `units/<anim ?? sprite>_anim` for every ENEMIES/BOSSES entry and its attack projectile from `units/proj/<sheet>_<projectile>`. Set `anim` on the enemy when the sheet name differs from the atlas `sprite` (the content check requires `sprite` to be in the atlas; e.g. pavise pikeman: `sprite: 'pikeman', anim: 'pavise'`). Missing sheets show as harmless 404s at start-up.
+- Lobbed shots: enemy field `lob` (arc factor) makes ranged attacks `kind: 'bomb'` projectiles with `arc`/`d0`; they burst with the explode fx.
+- `npm run simulate` writes to `C:/Programming/NecroImperium/notes/sim-latest.md` only when that folder exists (set `SIM_OUT` elsewhere).
+
+**Visual checks (cloud).** After `verify` (it builds `game/dist-dev`): `FOES=id,id,... node foetest.mjs` spawns up to 8 foes against undead and writes `shots/foe-0..9.png`; `rimtest.mjs` and `relieftest.mjs` cover rim light and relief armies. Downscale or crop before looking.
+
 ## Forbidden without the owner
 Publishing anything, spending money, real purchases, clicking live ads, changing product IDs or prices, deleting data or console items, adding SDKs or paid services, changing the concept.
