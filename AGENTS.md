@@ -2,7 +2,7 @@
 
 Last updated 2026-12-02 · Developer · **Pipeline: 2.7** (`AI_DEVELOPMENT_GUIDELINES.md` 2.7, `TOKEN_EFFICIENCY.md` 1.8). Thread roles and the files each owns: the project folder's `AGENTS.md` (`C:\Programming\NecroImperium\AGENTS.md`).
 
-How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio process, binding). Project documents live only on the owner's PC in `C:\Programming\NecroImperium\docs\` (studio docs layout, `C:\Programming\DevManagement\Process\PROJECT_DOCS_LAYOUT.md`): product `MASTER_GAME_DESIGN_DOCUMENT.md`, status `STATE.md`, decisions `DECISIONS.md`, gate tracker `PROJECT_MASTER_CHECKLIST.md`, economy `ECONOMY.md`, art rules `CONTENT_GUIDE.md`, operator trips in `operator\`. Working documents (WORLD, ENTITIES, ANIMATION_SPEC, ALPHA_SYSTEMS, ART_INVENTORY, DEVICE_TEST, sim-latest, store) are in `C:\Programming\NecroImperium\notes\`, next to `docs\`. This repository keeps no copies of them.
+How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio process, binding). Project documents live only on the owner's PC in `C:\Programming\NecroImperium\docs\` (studio docs layout, `C:\Programming\DevManagement\Process\PROJECT_DOCS_LAYOUT.md`): product `MASTER_GAME_DESIGN_DOCUMENT.md`, status `STATE.md`, decisions `DECISIONS.md`, gate tracker `PROJECT_MASTER_CHECKLIST.md`, economy `ECONOMY.md`, art rules `MASTER_ART_DIRECTION_DOCUMENT.md` (MADD), operator trips in `operator\`. Working documents (WORLD, ENTITIES, ANIMATION_SPEC, ALPHA_SYSTEMS, ART_INVENTORY, DEVICE_TEST, sim-latest, store) are in `C:\Programming\NecroImperium\notes\`, next to `docs\`. This repository keeps no copies of them.
 
 ## Stack and layout
 - **Game:** TypeScript + Vite, canvas renderer, no engine. `game/`
@@ -78,7 +78,7 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 **Traps.**
 - While Remote Control runs, the folder tools are withheld; after stopping it they may come back only later (or be blocked by a permission rule): do the folder steps before starting it, or ask the owner to re-allow them.
 - Deletes on the PC are not allowed: move old things into a new `tmpNNN` folder instead.
-- `docs/` and `notes/` live only on the PC (see the top of this file); the repo keeps no copies. Art owns `game/public/assets/` promotions, `art-pipeline/` and `docs\MASTER_ART_DIRECTION_DOCUMENT.md` (replacing `CONTENT_GUIDE.md`); Developer only wires art in code.
+- `docs/` and `notes/` live only on the PC (see the top of this file); the repo keeps no copies. Art owns `game/public/assets/` promotions, `art-pipeline/` and `docs\MASTER_ART_DIRECTION_DOCUMENT.md`; Developer only wires art in code.
 - Enemy sheets wire themselves: `render/assets.ts` loads `units/<anim ?? sprite>_anim` for every ENEMIES/BOSSES entry and its attack projectile from `units/proj/<sheet>_<projectile>`. Set `anim` on the enemy when the sheet name differs from the atlas `sprite` (the content check requires `sprite` to be in the atlas; e.g. pavise pikeman: `sprite: 'pikeman', anim: 'pavise'`). Missing sheets show as harmless 404s at start-up.
 - Lobbed shots: enemy field `lob` (arc factor) makes ranged attacks `kind: 'bomb'` projectiles with `arc`/`d0`; they burst with the explode fx.
 - `npm run simulate` writes to `C:/Programming/NecroImperium/notes/sim-latest.md` only when that folder exists (set `SIM_OUT` elsewhere).
@@ -88,7 +88,7 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 ## Test map (targeted checks; browser scripts in the repo root, PC copies per the steps above)
 | Area | Main files | Targeted check |
 |---|---|---|
-| Core rules, economy, saves | `core/state.ts`, `save.ts`, `game.ts`, `necro.ts` | `npm run test` (in `verify`); progression values: `npm run simulate` (Balance) |
+| Core rules, economy, saves | `core/state.ts`, `save.ts`, `game.ts`, `necro.ts` | `npm run test` (in `verify`); progression values: `npm run simulate` (Balance; `SIM_ONLY=id,id` for chosen profiles, the whole run needs the owner's OK) |
 | Content data | `content/*.ts`, `validate.ts` | `tsx scripts/check-content.ts` (in `verify`) |
 | Battle, units, enemies | `core/battle.ts`, `content/units.ts`, `enemies.ts`, `render/assets.ts` | `fighttest`, `atktest`, `unittest`, `FOES=... foetest` |
 | Art wiring, stages, light | `render/scene.ts`, `stagefx.ts`, `post.ts`, `game/public/assets/` | `stagetest`, `rimtest`, `bgtest`, `foetest` |
