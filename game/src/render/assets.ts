@@ -73,9 +73,12 @@ export async function loadAssets(onProgress?: (f: number) => void): Promise<Asse
   await Promise.all(Object.values(FORMS).flat().map(async f => { const a = await anim(base + `units/${f}_anim`); if (a) units[f] = a; }));
   const pn = new Set<string>(); for (const [k, fs] of Object.entries(FORMS)) for (const f of fs) { const p = units[f]?.states.attack?.projectile; if (p) pn.add(`${k}_${p}`); }
   const foes: Assets['foes'] = {};
-  await Promise.all([...new Set([...ENEMIES, ...BOSSES].map(d => d.sprite))].map(async s => { const a = await anim(base + `units/${s}_anim`); if (a) foes[s] = a; }));
-  for (const [s, a] of Object.entries(foes)) { const p = a.states.attack?.projectile; if (p) pn.add(`${s}_${p}`); }
+  // keyed by the enemy's atlas sprite; the sheet file may have its own name (anim) where it would clash with an undead form
+  const sheet: Record<string, string> = {}; for (const d of [...ENEMIES, ...BOSSES]) sheet[d.sprite] = d.anim ?? d.sprite;
+  await Promise.all(Object.entries(sheet).map(async ([s, n]) => { const a = await anim(base + `units/${n}_anim`); if (a) foes[s] = a; }));
+  for (const [s, a] of Object.entries(foes)) { const p = a.states.attack?.projectile; if (p) pn.add(`${sheet[s]}_${p}`); }
   await Promise.all([...pn].map(async n => { const a = await anim(base + `units/proj/${n}`); if (a) proj[n] = a; }));
+  for (const [s, a] of Object.entries(foes)) { const p = a.states.attack?.projectile, f = proj[`${sheet[s]}_${p}`]; if (p && f) proj[`${s}_${p}`] = f; }
   const crypt = cImg && cEm && cJson ? { img: cImg, em: cEm, x: cJson.x, top: cJson.top, portal: pImg, portalE: pEm, pf: pJson } : null;
   return { atlas: L['atlas.png'], atlasE: L['atlas_e.png'], white: tinted(L['atlas.png'], 'white'), dim: tinted(L['atlas.png'], 'dim'), meta, bg, fgPine: L['fg_pine.png'], crypt, hero, units, foes, proj };
 }

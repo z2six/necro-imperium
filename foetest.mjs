@@ -10,7 +10,7 @@ await ctx.addInitScript(() => { window.NecroNative = { vibrate() {}, flavor: () 
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); else if (m.text().startsWith('FOES')) console.log(m.text()); });
 await p.goto('https://appassets.necroimperium/index.html'); await p.waitForTimeout(3500);
 await p.evaluate((FOES) => { const { g, ui } = window.__necro; g.st.tut.done = true; ui.coach(null); ui.closeModal();
-  console.log('FOES', Object.keys(ui.scene.A.foes).join(','), 'proj', Object.keys(ui.scene.A.proj).filter(k => /scout|lantern/.test(k)).join(','));
+  console.log('FOES', Object.keys(ui.scene.A.foes).join(','), 'proj', Object.keys(ui.scene.A.proj).filter(k => /xbow|exorcist|lantern|scout/.test(k)).join(','));
   const b = g.battle; b.queue = []; b.foes.length = 0; const ids = FOES.split(',');
   ids.forEach((id, i) => { const e = b.spawnFoe(id); const f = b.foes[b.foes.length - 1]; f.x = f.px = 250 + (i % 4) * 55; f.y = f.py = 380 + Math.floor(i / 4) * 50; });
   const U = window.__necro.UNITS; ['warrior','archer','thrall','spearman'].forEach((k, i) => { const d = U.find(u => u.id === k); b.spawnUnit(d, false, 200, 380 + i * 20); });

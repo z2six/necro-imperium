@@ -26,11 +26,12 @@ export interface Ent {
   state: 'walk' | 'atk' | 'idle' | 'dead'; animT: number; atkT: number; flash: number;
   poison: number; poisonT: number; slow: number; life: number; boss: boolean; float: boolean;
   role: string; kind: string; temp: boolean; taunt: boolean; splash: number; pierce: number; lifesteal: number;
-  heal: number; aura: number; explode: number; rangedResist: number; gold: number; souls: number; corpse: number; deadT: number; enraged: boolean;
+  heal: number; aura: number; explode: number; lob: number; rangedResist: number; gold: number; souls: number; corpse: number; deadT: number; enraged: boolean;
   rise?: number; riseMax?: number; // seconds left climbing out of the grave (units only)
   healing?: boolean;               // the last action was a heal (casters play their heal row)
 }
-export interface Proj { x: number; y: number; tid: number; side: 0 | 1; dmg: number; kind: string; spd: number; magic: boolean; holy: number; splash: number; src: number; life: number }
+/** arc: peak height of a lobbed shot over its straight path, d0: its launch distance */
+export interface Proj { arc?: number; d0?: number; x: number; y: number; tid: number; side: 0 | 1; dmg: number; kind: string; spd: number; magic: boolean; holy: number; splash: number; src: number; life: number }
 export interface Corpse { x: number; y: number; t: number; sprite: string; flip: boolean }
 export interface Ev { t: string; x?: number; y?: number; v?: number; s?: string; crit?: boolean; side?: number; id?: number; r?: number; big?: boolean }
 export interface Zone { kind: 'plague' | 'wall'; x: number; y: number; r: number; t: number; dps: number; hp: number; maxHp: number }
@@ -94,7 +95,7 @@ export class Battle {
       hp: s.hp, maxHp: s.hp, dmg: s.dmg, period: s.period, range: u.range, speed: u.speed, armor: u.armor ?? 0, evade: (u.evade ?? 0) + this.m.evade[u.family],
       magic: !!u.magic, holy: 0, t: this.rng.next() * s.period, target: -1, state: 'walk', animT: 0, atkT: 0, flash: 0, poison: 0, poisonT: 0, slow: 0,
       life: temp ? 25 : 1e9, boss: false, float: !!u.float, role, kind: u.family, temp, taunt: !!u.taunt, splash: u.splash ?? 0, pierce: u.pierce ?? 0,
-      lifesteal: (u.lifesteal ?? 0) + (u.family === 'flesh' ? this.m.fleshSteal : 0), heal: u.heal ?? 0, aura: u.aura ?? 0, explode: 0, rangedResist: 0,
+      lifesteal: (u.lifesteal ?? 0) + (u.family === 'flesh' ? this.m.fleshSteal : 0), heal: u.heal ?? 0, aura: u.aura ?? 0, explode: 0, lob: 0, rangedResist: 0,
       gold: 0, souls: 0, corpse: 0, deadT: 0, enraged: false,
     };
     e.px = e.x; e.py = e.y; this.applyRule(e);
@@ -163,7 +164,7 @@ export class Battle {
       hp: d.hp * hpM, maxHp: d.hp * hpM, dmg: d.dmg * dmM, period: d.period, range: d.range, speed: d.speed, armor: d.armor ?? 0, evade: 0,
       magic: d.kind === 'holy', holy: d.holy ?? 0, t: this.rng.next() * d.period, target: -1, state: 'walk', animT: this.rng.next(), atkT: 0, flash: 0,
       poison: 0, poisonT: 0, slow: 0, life: 1e9, boss: !!d.boss, float: false, role: d.range > 40 ? 'ranged' : 'melee', kind: d.kind, temp: false, taunt: false,
-      splash: d.boss ? .6 : 0, pierce: 0, lifesteal: 0, heal: d.heal ?? 0, aura: d.aura ?? 0, explode: d.explode ?? 0, rangedResist: d.rangedResist ?? 0,
+      splash: d.boss ? .6 : 0, pierce: 0, lifesteal: 0, heal: d.heal ?? 0, aura: d.aura ?? 0, explode: d.explode ?? 0, lob: d.lob ?? 0, rangedResist: d.rangedResist ?? 0,
       gold: d.gold * rw, souls: d.souls * rw, corpse: d.corpse, deadT: 0, enraged: false,
     };
     e.px = e.x; e.py = e.y; this.applyRule(e);
@@ -458,7 +459,8 @@ export class Battle {
           this.damage(e, best, dmg, { magic: e.magic, holy: e.holy });
           if (e.splash) for (const u of this.units) if (u !== best && u.state !== 'dead' && this.dist(best, u) < 22) this.damage(e, u, dmg * e.splash, { holy: e.holy });
           this.emit({ t: 'eswing', x: e.x - 10, y: e.y - 16 });
-        } else this.projs.push({ x: e.x - 8, y: e.y - 22, tid: best.id, side: 1, dmg, kind: e.holy ? 'holy' : 'bolt', spd: 200, magic: !!e.holy, holy: e.holy, splash: e.boss ? .5 : 0, src: e.id, life: 2 });
+        } else if (e.lob) this.projs.push({ x: e.x - 8, y: e.y - 22, tid: best.id, side: 1, dmg, kind: 'bomb', spd: 150, magic: false, holy: 0, splash: .6, src: e.id, life: 3, arc: e.lob * Math.max(40, Math.hypot(best.x - e.x + 8, best.y - 18 - e.y + 22)) * .5, d0: Math.max(40, Math.hypot(best.x - e.x + 8, best.y - 18 - e.y + 22)) });
+        else this.projs.push({ x: e.x - 8, y: e.y - 22, tid: best.id, side: 1, dmg, kind: e.holy ? 'holy' : 'bolt', spd: 200, magic: !!e.holy, holy: e.holy, splash: e.boss ? .5 : 0, src: e.id, life: 2 });
       }
       return;
     }
@@ -495,7 +497,7 @@ export class Battle {
         const src = this.findEnt(p.src) ?? null;
         this.damage(src, t, p.dmg, { magic: p.magic, holy: p.holy, ranged: true });
         if (p.splash) { const arr = p.side === 0 ? this.foes : this.units; for (const o of arr) if (o !== t && o.state !== 'dead' && this.dist(t, o) < 22) this.damage(src, o, p.dmg * p.splash, { magic: true, holy: p.holy }); }
-        this.emit({ t: 'impact', x: tx, y: ty, s: p.kind });
+        if (p.kind === 'bomb') this.emit({ t: 'explode', x: tx, y: t.y }); else this.emit({ t: 'impact', x: tx, y: ty, s: p.kind });
       } else { p.x += dx / d * s; p.y += dy / d * s; }
     }
     this.projs = this.projs.filter(p => p.life > 0);

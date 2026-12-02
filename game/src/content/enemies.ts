@@ -8,6 +8,8 @@ export interface EnemyDef {
   heal?: number;        // heals allies
   aura?: number;        // ally damage bonus
   explode?: number;     // suicide AoE damage multiplier
+  anim?: string;        // animation sheet file under units/ when it differs from the atlas sprite
+  lob?: number;         // ranged attacks are lobbed bombs: arc height factor; they burst for this splash share around the target
   rangedResist?: number;
   gold: number; souls: number; corpse: number; // corpse drop chance
   boss?: boolean; title?: string; lv?: number; light?: [number, number, number];
@@ -34,11 +36,11 @@ export const ENEMIES: EnemyDef[] = [
   // III. Greywall Barricades
   { id: 'xbow', name: 'greywall arbalester', sprite: 'xbow', region: 2, kind: H, hp: 26, dmg: 8, period: 1.9, range: 110, speed: 15, gold: 3, souls: 4, corpse: .6, desc: 'greywall arbalests. they reload behind stakes.' },
   { id: 'initiate', name: 'knight initiate', sprite: 'initiate', region: 2, kind: H, hp: 60, dmg: 8, period: 1.1, range: 13, speed: 16, armor: .25, gold: 5, souls: 5, corpse: .8, desc: 'young, armored, eager.' },
-  { id: 'pikeman', name: 'pavise pikeman', sprite: 'pikeman', region: 2, kind: H, hp: 70, dmg: 7, period: 1.4, range: 24, speed: 12, armor: .2, rangedResist: .6, gold: 5, souls: 5, corpse: .8, desc: 'a wall of wood and a long point.' },
+  { id: 'pikeman', name: 'pavise pikeman', sprite: 'pikeman', anim: 'pavise', region: 2, kind: H, hp: 70, dmg: 7, period: 1.4, range: 24, speed: 12, armor: .2, rangedResist: .6, gold: 5, souls: 5, corpse: .8, desc: 'a wall of wood and a long point.' },
   { id: 'heavy', name: 'heavy footman', sprite: 'heavy', region: 2, kind: H, hp: 160, dmg: 14, period: 1.8, range: 16, speed: 11, armor: .45, gold: 9, souls: 9, corpse: .9, desc: 'greatsword. full plate. slow.' },
   { id: 'templar', name: 'templar novice', sprite: 'templar', region: 2, kind: HO, hp: 80, dmg: 8, period: 1.2, range: 13, speed: 14, armor: .3, holy: .8, gold: 7, souls: 8, corpse: .7, desc: 'consecrated steel. built to unmake the dead.' },
   { id: 'captain', name: 'banner captain', sprite: 'captain', region: 2, kind: H, hp: 90, dmg: 9, period: 1.2, range: 13, speed: 14, armor: .25, aura: .3, gold: 10, souls: 10, corpse: .9, desc: 'where the banner stands, the living fight harder.' },
-  { id: 'sapper', name: 'siege sapper', sprite: 'sapper', region: 2, kind: H, hp: 30, dmg: 6, period: 1.0, range: 10, speed: 26, explode: 6, gold: 4, souls: 4, corpse: .3, light: [255, 170, 80], desc: 'runs at your line with a lit keg.' },
+  { id: 'sapper', name: 'siege sapper', sprite: 'sapper', region: 2, kind: H, hp: 30, dmg: 9, period: 2.2, range: 120, speed: 16, lob: .7, gold: 4, souls: 4, corpse: .3, light: [255, 170, 80], desc: 'lobs lit bombs over the line.' },
 ];
 export const BOSSES: EnemyDef[] = [
   { id: 'huntmaster', name: 'huntmaster brann', title: 'of the high pass', sprite: 'huntmaster', region: 0, kind: H, hp: 1000, dmg: 16, period: 1.4, range: 26, speed: 12, armor: .15, gold: 120, souls: 150, corpse: 1, boss: true, lv: 15, desc: 'calls the pack. every wolf answers.' },

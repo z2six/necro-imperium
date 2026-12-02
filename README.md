@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.17.2
+# Necro Imperium: Idle Defense · private Android alpha 0.17.3
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,11 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.17.3 (Greywall marches in its own colours)
+- Animated sheets for Greywall (arbalester and bolt, pavise pikeman, heavy footman, templar novice, banner captain, the Sunlit Exorcist and her light, Iron Marshal Hadrik), the Priest Acolyte, Mother Mire and the Lantern Priest with his flame.
+- The pavise pikeman uses its own sheet (`units/pavise_anim`, enemy field `anim`) instead of the undead pikeman form.
+- The siege sapper no longer runs in and explodes: it stays back (range 120) and lobs bombs on a high arc that burst on impact (9 damage, 60 % to neighbours, every 2.2 s). Its sheet and `proj/sapper_bomb` come next from the art pipeline.
 
 ## What changed in 0.17.2 (the hamlet takes up arms)
 - Ashen Hamlet foes now use their animated sheets: Torch Farmer, Village Guard, Archer Scout (with its arrow), Plague Hunter and Shieldman.

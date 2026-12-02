@@ -654,13 +654,16 @@ export class Scene {
     // --- projectiles
     const byId = new Map<number, Ent>(); for (const u of b.units) byId.set(u.id, u); for (const f of b.foes) byId.set(f.id, f);
     for (const p of b.projs) {
-      const px = SX(p.x), py = SY(p.y);
+      // a lobbed bomb rides a parabola over its straight path: arc is its peak height at launch distance
+      let lift = 0, slope = 0;
+      if (p.arc && p.d0) { const t0 = byId.get(p.tid); if (t0) { const d = Math.hypot(t0.x - p.x, t0.y - 18 - p.y), f = Math.max(0, Math.min(1, 1 - d / p.d0)); lift = 4 * p.arc * f * (1 - f); slope = 4 * p.arc * (1 - 2 * f) / p.d0; } }
+      const px = SX(p.x), py = SY(p.y - lift);
       const src = p.src >= 0 ? byId.get(p.src) : undefined, an = src ? this.animOf(src) : null;
       const pn = an?.states.attack?.projectile, pa = pn ? A.proj[`${src!.sprite}_${pn}`] : undefined;
       if (pa) {     // the unit's own projectile, matching what it holds on its model, flying nose-first at its target
-        const t = byId.get(p.tid), ang = t ? Math.atan2(t.y - 16 - p.y, t.x - p.x) : 0, S = pa.states.fly, f = Math.floor(this.time * S.fps) % S.frames;
+        const t = byId.get(p.tid), dl = t ? Math.hypot(t.x - p.x, t.y - 16 - p.y) || 1 : 1, ang = t ? Math.atan2((t.y - 16 - p.y) / dl - slope, (t.x - p.x) / dl) : 0, S = pa.states.fly, f = Math.floor(this.time * S.fps) % S.frames;
         for (const [c, im] of [[x, pa.img], [e, pa.em]] as const) { c.save(); c.translate(px, py); c.rotate(ang); c.drawImage(im, f * pa.w, S.row * pa.h, pa.w, pa.h, -pa.pivot[0], -pa.pivot[1], pa.w, pa.h); c.restore(); }
-        light(p.x, p.y, 20, p.side === 0 ? 'rgba(90,255,210,1)' : p.holy ? 'rgba(255,220,150,1)' : 'rgba(255,170,90,1)', .35);
+        light(p.x, p.y - lift, 20, p.side === 0 ? 'rgba(90,255,210,1)' : p.holy ? 'rgba(255,220,150,1)' : 'rgba(255,170,90,1)', .35);
         continue;
       }
       if (p.kind === 'arrow' || p.kind === 'bolt') {
@@ -670,7 +673,7 @@ export class Scene {
         x.fillStyle = '#ffffff'; x.fillRect(px - 1, py - 1, 2, 2);
         e.fillStyle = c; e.fillRect(px - 2, py - 1, 4, 3); e.fillRect(px - 1, py - 2, 2, 5);
         for (let i = 1; i < 4; i++) { e.globalAlpha = .5 / i; e.fillRect(px - (p.side === 0 ? 3 * i : -3 * i), py, 2, 1); } e.globalAlpha = 1;
-        light(p.x, p.y, 22, c, .5);
+        light(p.x, p.y - lift, 22, c, .5);
       }
     }
     // --- fx

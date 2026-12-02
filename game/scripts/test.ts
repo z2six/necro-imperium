@@ -15,6 +15,7 @@ const { newGame, migrate, SAVE_VERSION } = await import('../src/core/state') as 
 const save = await import('../src/core/save');
 const { fmt } = await import('../src/core/format');
 const { AD_LIMITS, PRODUCTS } = await import('../src/core/content');
+const { UNITS } = await import('../src/content/units') as any;
 const { live } = await import('../src/core/live');
 const { applyConfig } = await import('../src/platform/telemetry');
 const { verifyPurchase, voidedOrders, recheck } = await import('../src/platform/verify');
@@ -272,6 +273,9 @@ console.log('blood vials and dark knowledge');
 await test('bosses always drop blood vials', () => { const g = new Game(); const b = g.battle; b.advanceTo(0, 15); const boss = b.foes.find((f: any) => f.boss) ?? b.spawnFoe?.('huntmaster'); const v = g.st.res.vials; if (boss) { b.kill(boss, null); assert.ok(g.st.res.vials >= v + 2); } else { const e: any = { ...b.units[0], side: 1, boss: true, key: 'huntmaster', kind: 'human', armor: 0, gold: 1, souls: 1, corpse: 0 }; b.kill(e, null); assert.ok(g.st.res.vials >= v + 2); } });
 await test('vial research needs vials', () => { const g = new Game(); g.st.structs.library = 1; g.st.maxGw = 20; g.st.res.gold = 1e6; g.st.res.essence = 100; assert.equal(g.startResearch('flesh'), false); g.st.res.vials = 3; assert.equal(g.startResearch('flesh'), true); assert.equal(g.st.res.vials, 0); });
 await test('dark knowledge from research, kept through succession; vials reset', () => { const g = new Game(); g.st.research.active = [{ id: 'graves', left: 0, total: 1 }]; g.economy(0); assert.equal(g.st.res.lore, 1); g.st.res.vials = 9; (g as any).rebirth(16, false); assert.equal(g.st.res.lore, 1 + 3 + 4); assert.equal(g.st.res.vials, 0); });
+await test('siege sapper lobs a bursting bomb instead of exploding', () => { const g = new Game(); const b = g.battle; b.foes.length = 0; b.projs.length = 0; b.spawnFoe('sapper'); const s: any = b.foes[b.foes.length - 1]; assert.equal(s.explode, 0); assert.ok(s.lob > 0);
+  b.spawnUnit(UNITS.find((x: any) => x.id === 'warrior'), false, 200, 380); const u: any = b.units[b.units.length - 1]; s.x = u.x + 100; s.y = u.y; s.t = 0; for (let i = 0; i < 40 && !b.projs.some((p: any) => p.kind === 'bomb'); i++) b.step(.05);
+  const p: any = b.projs.find((q: any) => q.kind === 'bomb'); assert.ok(p, 'no bomb thrown'); assert.ok(p.arc > 0 && p.d0 > 0 && p.splash > 0); assert.ok(s.state !== 'dead'); });
 
 console.log(`test: ${failed ? 'FAILED' : 'OK'} — ${n} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
