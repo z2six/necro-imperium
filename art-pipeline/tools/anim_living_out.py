@@ -11,6 +11,7 @@ import scenes.anim_living as AL
 from scenes.anim_living_cfg import UNITS as FROST_UNITS
 from scenes import anim_living_cfg_ash as ASH
 from scenes import anim_living_cfg_grey as GREY
+from scenes import anim_living_cfg_beasts as BEASTS
 from scenes import anim_projectiles_living as PJ
 from tools.unit_sheet import depth_scale, FONT, FONTB
 
@@ -36,9 +37,10 @@ NOTES = dict(
     huntmaster_a=dict(idle='running in low, the boar spear levelled, the wolf hide stirring', attack='coils back and drives the spear in with a long step',
                       death='drops the spear and falls on his face, the hide draped over him'))
 
-UNITS = dict(FROST_UNITS, **ASH.UNITS, **GREY.UNITS)   # Frostgrave's, the Ashen Hamlet's and Greywall's living
+UNITS = dict(FROST_UNITS, **ASH.UNITS, **GREY.UNITS, **BEASTS.UNITS)   # Frostgrave's, the Ashen Hamlet's and Greywall's living, and the beasts
 SPRITE.update(ASH.SPRITE); NAME.update(ASH.NAME); NOTES.update(ASH.NOTES)
 SPRITE.update(GREY.SPRITE); NAME.update(GREY.NAME); NOTES.update(GREY.NOTES)
+SPRITE.update(BEASTS.SPRITE); NAME.update(BEASTS.NAME); NOTES.update(BEASTS.NOTES)
 
 
 def preview(img, k, bg=BG):
@@ -71,14 +73,16 @@ def col(u, x, W, box):
 
 def export_unit(key, out):
     with AL.living_light(): u = UNITS[key]()
-    R = AL.run(u); W = R['idle'][0][0].width; box = crop_box(R)
+    R = u.run_living() if hasattr(u, 'run_living') else AL.run(u); W = R['idle'][0][0].width; box = crop_box(R)   # a beast: the four-legged rig
     R = {k: [(drop_strays(img.crop(box), em.crop(box)), em.crop(box)) for img, em in v] for k, v in R.items()}
     w, h = R['idle'][0][0].size; slug = SPRITE[key]
-    cx = col(u, (u.J0['an_n'][0] + u.J0['an_f'][0]) / 2, W, box); foot = int(round((u.G + u.oy) * u.k)) + 1 - box[1]
+    fp = lambda st: u.cfg.get('fps', {}).get(st, FPS[st])                 # a unit can play a state at its own speed (the beasts)
+    cx = col(u, u.mid_x() if hasattr(u, 'mid_x') else (u.J0['an_n'][0] + u.J0['an_f'][0]) / 2, W, box); foot = int(round((u.G + u.oy) * u.k)) + 1 - box[1]
     ST = [s for s in STATES if s[0] in R]; ncol = max(len(v) for v in R.values())
     sheet = Image.new('RGBA', (w * ncol, h * len(ST)), (0, 0, 0, 0)); sheet_e = Image.new('RGB', sheet.size, (0, 0, 0))
     meta = dict(w=w, h=h, cx=cx, foot=foot, facing='left', states={})
     for r, (st, fps, loop) in enumerate(ST):
+        fps = fp(st)
         for i, (img, em) in enumerate(R[st]):
             sheet.paste(img, (i * w, r * h)); sheet_e.paste(em.convert('RGB'), (i * w, r * h))
         d = dict(row=r, frames=len(R[st]), fps=fps, loop=loop)
@@ -94,16 +98,16 @@ def export_unit(key, out):
     json.dump(meta, open(f'{out}/{slug}_anim.json', 'w'), indent=1)
     gd = f'{out}/gifs'; os.makedirs(gd, exist_ok=True)
     for st, fps, loop in ST:
-        frs = [preview(img, 4) for img, _ in R[st]]; dur = [int(1000 / fps)] * len(frs)
+        fps = fp(st); frs = [preview(img, 4) for img, _ in R[st]]; dur = [int(1000 / fps)] * len(frs)
         if not loop: dur[-1] = 900
         frs[0].save(f'{gd}/{slug}_{st}.gif', save_all=True, append_images=frs[1:], duration=dur, loop=0, disposal=2)
     # the labelled preview
     f = ImageFont.truetype(FONTB, 16); fs = ImageFont.truetype(FONT, 13); K = 3; N = NOTES[key]; c = u.cfg
-    speed = 2 * c.get('stride', 10.0) * FPS['walk'] / len(R['walk'])
-    text = dict(idle=f"{len(R['idle'])} frames, {FPS['idle']} fps, loop; {N['idle']}",
-                walk=f"{len(R['walk'])} frames, {FPS['walk']} fps, loop; {speed:g} px/s on the ground",
-                attack=f"{len(R['attack'])} frames, {FPS['attack']} fps; hit on frame index {c['hit']}" + ('; the projectile leaves on the hit frame' if c.get('ranged') else '') + f"; {N['attack']}",
-                death=f"{len(R['death'])} frames, {FPS['death']} fps; hold the last; {N['death']}",
+    speed = round(2 * c.get('stride', 10.0) * fp('walk') / len(R['walk']), 1)
+    text = dict(idle=f"{len(R['idle'])} frames, {fp('idle')} fps, loop; {N['idle']}",
+                walk=f"{len(R['walk'])} frames, {fp('walk')} fps, loop; {speed:g} px/s on the ground" + (f"; {N['walk']}" if 'walk' in N else ''),
+                attack=f"{len(R['attack'])} frames, {fp('attack')} fps; hit on frame index {c['hit']}" + ('; the projectile leaves on the hit frame' if c.get('ranged') else '') + f"; {N['attack']}",
+                death=f"{len(R['death'])} frames, {fp('death')} fps; hold the last; {N['death']}",
                 heal=f"{len(R.get('heal', []))} frames, {FPS['heal']} fps; the cast on an ally; {N.get('heal', '')}")
     LW = 250
     pv = Image.new('RGB', (LW + ncol * w * K, 50 + len(ST) * (h * K + 8)), (18, 22, 30)); dr = ImageDraw.Draw(pv)
@@ -121,7 +125,7 @@ def export_unit(key, out):
     pv.save(f'{out}/{slug}_anim_preview.png')
     reach = None
     if 'tip' in c:
-        P, A = AL.poses(u)[c['hit']]; reach = cx - col(u, u.tip(P, A)[0], W, box)
+        P, A = (u.attack_poses() if hasattr(u, 'attack_poses') else AL.poses(u))[c['hit']]; reach = cx - col(u, u.tip(P, A)[0], W, box)
     print('saved', key, slug, 'size', w, h, 'cx', cx, 'foot', foot, 'reach', reach, meta['states']['attack'].get('emit'))
     return dict(key=key, slug=slug, name=NAME[key], R=R, cx=cx, foot=foot, hit=c['hit'], reach=reach, u=u, meta=meta, speed=speed)
 
@@ -136,6 +140,7 @@ def family_gif(units, out, K=3, secs=4.0):
         for r, d in enumerate(units):
             for j, (st, fps, loop) in enumerate(STATES):
                 if st not in d['R']: continue
+                fps = d['u'].cfg.get('fps', {}).get(st, fps)
                 fr = d['R'][st]; L = len(fr)
                 if loop: i = int(T * fps) % L
                 else: cyc = L / fps + 0.9; i = min(L - 1, int((T % cyc) * fps))
