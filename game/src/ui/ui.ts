@@ -42,7 +42,15 @@ export class UI {
     g.on((k, d) => this.onGame(k, d));
     // swipe gestures on the scene
     let sx = 0, sy = 0, st = 0, lx = 0, panning = false, down = false, onScene = false;
+    // pinch-zoom: two fingers on the battlefield step the scene's pixel scale in or out
+    const touches = new Map<number, { x: number; y: number }>(); let pinchD = 0, pinched = false;
+    const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     this.app.addEventListener('pointerdown', e => {
+      if (down) {   // a second finger: a pinch when both are on the battlefield
+        if (onScene && touches.size === 1) { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinchD = spread(); pinched = true; panning = false; }
+        return;
+      }
+      touches.clear(); touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinched = false;
       sx = lx = e.clientX; sy = e.clientY; st = performance.now(); audio.start(); down = true; panning = false;
       const t = e.target as HTMLElement;
       // drags that start on the battlefield (not on the drawer, buttons or the right-edge drawer zone in landscape) pan the camera
@@ -50,12 +58,24 @@ export class UI {
     }, { passive: true });
     this.app.addEventListener('pointermove', e => {
       if (!down || !onScene || this.modal.classList.contains('show')) return;
+      if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinched) {
+        if (touches.size < 2) return;
+        const d = spread(), [a, b] = [...touches.values()], r = this.scene.zoom;
+        const fx = (a.x + b.x) / 2 / window.innerWidth, fy = ((a.y + b.y) / 2 - this.sceneTop()) / (this.scene.vh * this.scene.k / this.dpr);
+        if (d > pinchD * 1.3 && r < Scene.MAX_ZOOM) { this.scene.setZoom(r + 1, fx, fy); pinchD = d; }
+        else if (d < pinchD / 1.3 && r > 0) { this.scene.setZoom(r - 1, fx, fy); pinchD = d; }
+        else this.scene.manualT = 8;
+        return;
+      }
       const dx = e.clientX - sx, dy = e.clientY - sy;
       if (!panning && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) panning = true;
-      if (panning) { this.scene.pan(-(e.clientX - lx) / this.p); lx = e.clientX; }
+      if (panning) { this.scene.pan(-(e.clientX - lx) / (this.scene.k / this.dpr)); lx = e.clientX; }
     }, { passive: true });
-    this.app.addEventListener('pointercancel', () => { down = false; panning = false; }, { passive: true });
+    this.app.addEventListener('pointercancel', e => { touches.delete(e.pointerId); if (touches.size === 0) { down = false; panning = false; } }, { passive: true });
     this.app.addEventListener('pointerup', e => {
+      touches.delete(e.pointerId);
+      if (pinched) { if (touches.size === 0) down = false; return; }   // a pinch never opens or closes the drawer
       down = false; if (panning) { panning = false; return; }
       const dx = e.clientX - sx, dy = e.clientY - sy; const fast = performance.now() - st < 600;
       if (!fast || this.modal.classList.contains('show')) return;
@@ -74,6 +94,9 @@ export class UI {
     document.addEventListener('pointerdown', e => this.holdStart(e));
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) document.addEventListener(ev, () => { clearInterval(this.holdTimer); this.holdTimer = 0; });
   }
+
+  /** the battle canvas's top edge on screen (CSS px), for pinch focus */
+  sceneTop() { return document.getElementById('gl')?.getBoundingClientRect().top ?? 0; }
 
   // ------------------------------------------------------------------ layout
   layout() {
@@ -143,7 +166,7 @@ export class UI {
     return `<div class="sk"><button class="skill" data-a="cast:${id}" id="${label ? 'r' : 'd'}-${id}"><svg viewBox="-14 -14 28 28"><circle r="13" fill="none" stroke="#3c424c" stroke-width=".9"/><circle class="arc" r="13" fill="none" stroke="#6effcd" stroke-width="1" transform="rotate(-90)" stroke-dasharray="81.7" stroke-dashoffset="0"/></svg>${this.ico(s.icon)}</button><span class="t lbl" id="${label ? 'r' : 'd'}l-${id}">${s.id}</span></div>`;
   }
   updateHud() {
-    const ch = document.getElementById('crypthp'); if (ch) ch.style.transform = `translateX(${-Math.round(this.scene.camX) * this.p}px)`;
+    const ch = document.getElementById('crypthp'); if (ch) { ch.style.transform = `translateX(${-Math.round(this.scene.camX) * this.p}px)`; ch.style.visibility = this.scene.zoom ? 'hidden' : ''; }
     const g = this.g, st = g.st, b = g.battle, reg = REGIONS[st.region];
     const set = (id: string, h: string) => { const e = document.getElementById(id); if (e && e.innerHTML !== h) e.innerHTML = h; };
     const chl = st.challenge, cdef = chl ? CHALLENGE[chl.id] : null;

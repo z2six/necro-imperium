@@ -42,8 +42,8 @@ async function boot() {
   ui.onSave = () => { const t = performance.now(); if (t - lastSave > 1500) { lastSave = t; persist(); } };
 
   // ------------------------------------------------------------ layout
-  const layout = () => {
-    ui.layout();
+  const layout = () => { ui.layout(); sizeCanvas(); };
+  const sizeCanvas = () => {
     const dpr = window.devicePixelRatio || 1, H = window.innerHeight;
     const cw = scene.vw * scene.k, ch = scene.vh * scene.k;
     const top = Math.round(H * dpr) - ch; // align the bottom of the scene with the bottom of the screen
@@ -55,6 +55,7 @@ async function boot() {
     if (post) post.resize(scene.vw, scene.vh);
     if (ctx2d) ctx2d.imageSmoothingEnabled = false;
   };
+  scene.onResize = sizeCanvas;   // pinch-zoom changes the scene's pixel scale only, not the UI's
   layout();
   let rz = 0;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(layout, 60); });

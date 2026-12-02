@@ -7,7 +7,7 @@ body { font-family: Vesper, monospace; font-size: calc(var(--p) * 8); line-heigh
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 #app { position: fixed; inset: 0; overflow: hidden; }
 #stage { position: absolute; inset: 0; transition: transform .32s cubic-bezier(.2,.8,.2,1); will-change: transform; }
-#stage canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#stage canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
 .reduce #stage, .reduce #drawer { transition: none; }
 
 .t { text-shadow: calc(var(--p)) 0 0 #0e1014, calc(var(--p) * -1) 0 0 #0e1014, 0 calc(var(--p)) 0 #0e1014, 0 calc(var(--p) * -1) 0 #0e1014; }

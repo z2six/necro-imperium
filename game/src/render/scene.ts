@@ -32,14 +32,30 @@ export class Scene {
   constructor(public A: Assets, public g: Game, public overlay: HTMLCanvasElement) {
     this.x = this.sc.getContext('2d')!; this.e = this.ec.getContext('2d')!; this.l = this.lc.getContext('2d')!; this.o = overlay.getContext('2d')!;
   }
+  /** pinch-zoom (MGDD 18b): whole extra pixel scales on top of the base one, so the pixel art stays crisp */
+  zoom = 0; baseK = 4; devW = 1080; devH = 1920; zoomT = 0; onResize: (() => void) | null = null;
+  static MAX_ZOOM = 2;
   layout(devW: number, devH: number) {
+    this.devW = devW; this.devH = devH;
     const portrait = devH >= devW;
-    const k = portrait ? Math.max(1, Math.round(devW / 270)) : Math.max(1, Math.round(devH / 270), Math.ceil(devW / BW));
+    this.baseK = portrait ? Math.max(1, Math.round(devW / 270)) : Math.max(1, Math.round(devH / 270), Math.ceil(devW / BW));
+    const k = this.baseK + this.zoom;
     this.k = k; this.vw = Math.ceil(devW / k); this.vh = Math.ceil(devH / k);
     for (const c of [this.sc, this.ec, this.lc, this.shc]) { c.width = this.vw; c.height = this.vh; }
     for (const c of [this.x, this.e, this.l]) c.imageSmoothingEnabled = false;
     this.camX = Math.min(this.camX, this.maxCam); this.camY = BH - this.vh;
     this.weather = [];
+  }
+  /** zoom by whole steps, keeping the world point under screen fraction (fx, fy) where it is */
+  setZoom(z: number, fx = .5, fy = .5) {
+    z = Math.max(0, Math.min(Scene.MAX_ZOOM, z)); if (z === this.zoom) return;
+    const wx = this.camX + fx * this.vw, wy = this.camY + fy * this.vh;
+    this.zoom = z; this.layout(this.devW, this.devH);
+    this.camX = this.clampCam(Math.round(wx - fx * this.vw));
+    const lo = Math.min(0, BH - this.vh);
+    this.camY = z ? Math.max(lo, Math.min(BH - this.vh, Math.round(wy - fy * this.vh))) : BH - this.vh;
+    this.manualT = 8; this.zoomT = 0;
+    this.onResize?.();
   }
   get W() { return this.vw; }
   skies: Record<string, [string, string]> = {};
@@ -369,6 +385,8 @@ export class Scene {
     const g = this.g, b = g.battle, A = this.A, x = this.x, e = this.e, l = this.l;
     this.time += dt;
     if (this.manualT > 0) this.manualT -= dt;
+    // zoom shares the pan's idle timer: once it runs out, step back out one level every half second
+    else if (this.zoom > 0 && (this.zoomT += dt) > .5) { this.setZoom(this.zoom - 1); this.manualT = 0; }
     else { const t = this.camTarget(); this.camX += (t - this.camX) * Math.min(1, dt * 1.2); }
     const reg = REGIONS[g.st.region];
     const bgId = bgFor(reg.bg, g.st.wave), bg = A.bg[bgId] ?? A.bg[reg.bg];
