@@ -98,11 +98,24 @@ def bite(J):
 
 
 def fall(J):
-    """struck: the head snaps back with a yelp, the legs fold, it drops and slumps over on its belly, legs splayed,
-    the tail limp, the mouth hanging open"""
+    """struck: the head snaps back with a yelp, the legs buckle, it tips over and falls on its side (the far side, the
+    belly towards us): the legs swing out and up as it goes over, it hits the ground, a hind leg kicks once, and it lies
+    stretched out, the legs stiff and pointing the same way, the head flat on its cheek, the tail limp, the mouth open
+    (review 20261202-1310: not flat on the belly)"""
     from scenes.anim_quad_cfg import FALL
-    JAW = (0.9, 0.5, 0.3, 0.2, 0.35, 0.45, 0.45, 0.45); TAIL = (0.3, 0.1, -0.05, -0.15, -0.25, -0.3, -0.3, -0.3)
-    return [dict(f, jaw=J(j), tail=t) for f, j, t in zip(FALL, JAW, TAIL)]
+    LIE = dict(root=(0, 11), rear=(0, 0.5), front=(0, 0.5), arch=-0.3, head=(2.5, -3), hrot=-0.5)
+    FA = lambda k: dict(hf=1.6 * k, hn=1.6 * k)                         # the hind feet turn back with the legs
+    out = [dict(FALL[0], jaw=J(0.9), tail=0.3),
+           dict(FALL[1], jaw=J(0.5), tail=0.1),
+           dict(root=(-0.5, 4), rear=(0, 3), front=(0, 2), head=(0.5, 1), hrot=0.25, jaw=J(0.3), tail=-0.05, fa=FA(0.3),
+                feet=feet((-3, 0), (-2, -2), (2, 0), (3, -2))),
+           dict(root=(0, 8), rear=(0, 1.5), front=(0, 1), head=(1.5, -1), hrot=-0.1, jaw=J(0.3), tail=-0.15, fa=FA(0.7),
+                feet=feet((-10, -3), (-9, -7), (9, -3), (10, -7))),
+           dict(LIE, jaw=J(0.4), tail=-0.25, impact=True, fa=FA(1), feet=feet((-16, -0.5), (-14, -3.5), (14, -0.5), (10, -6))),
+           dict(LIE, root=(0, 10.5), jaw=J(0.45), tail=-0.3, fa=FA(1.1), feet=feet((-16, -0.5), (-16, -6), (14, -0.5), (10.5, -6))),
+           dict(LIE, jaw=J(0.45), tail=-0.3, fa=FA(1), feet=feet((-16, -0.5), (-14, -3), (14, -0.5), (10, -5.5))),
+           dict(LIE, jaw=J(0.45), tail=-0.3, fa=FA(1), feet=feet((-16, -0.5), (-14, -3), (14, -0.5), (10, -5.5)))]
+    return out
 
 
 def wolf():
