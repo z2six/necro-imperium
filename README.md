@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.17.3
+# Necro Imperium: Idle Defense · private Android alpha 0.17.4
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,10 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.17.4 (the sapper gets his bombs)
+- The siege sapper uses his own animated sheet (`units/sapper_anim`): he lights the fuse and throws, and the bomb he carries goes off when he falls.
+- His bomb flies as its own sprite (`proj/sapper_bomb`, fuse burning) instead of the generic shot.
 
 ## What changed in 0.17.3 (Greywall marches in its own colours)
 - Animated sheets for Greywall (arbalester and bolt, pavise pikeman, heavy footman, templar novice, banner captain, the Sunlit Exorcist and her light, Iron Marshal Hadrik), the Priest Acolyte, Mother Mire and the Lantern Priest with his flame.
