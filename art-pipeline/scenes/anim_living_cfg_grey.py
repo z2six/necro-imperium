@@ -64,18 +64,19 @@ def _band(S, c, rx, ry, tilt, a0, a1, w, n=16, lead=1.0, ramp='white'):
 
 
 def _initiate_cut(u, P, A, B, F, i):
-    """rev2: the cut goes round flat at chest height, from behind his back to straight out at the dead; rev3 (review
-    20261202-1153): it is his far (sword) arm, so the smear is drawn behind him"""
+    """rev2: the cut goes round flat at chest height out at the dead; rev3 (review 20261202-1153): it is his far
+    (sword, right) arm, so the smear is behind him; rev4 (review 20261202-1200): a forehand, from his right to his left,
+    so the blade comes round on the far side of him (the top of the flat circle, away from us), never the near side"""
     PS = poses(u); Ph, Ah = PS[3]; tip = u.tip(Ph, Ah); sh = Ah['sh_f']
     c = (sh[0] - 1.0, tip[1] - 1.5); rx = tip[0] - c[0]; ry = 6.0; tl = 0.12
-    if i == 2: _band(B, c, rx, ry, tl, PI * 0.95, PI * 0.5, 6, lead=0.7)
-    if i == 3: _band(B, c, rx, ry, tl, PI * 0.75, 0.0, 7)
+    if i == 2: _band(B, c, rx, ry, tl, -PI * 0.95, -PI * 0.5, 6, lead=0.7)
+    if i == 3: _band(B, c, rx, ry, tl, -PI * 0.75, 0.0, 7)
 
 
 def initiate_a():
-    """eager (rev2, from review 20261202-1108: a mostly horizontal swing): draws the sword back behind him at chest
-    height, the blade level, then swings it round flat in front of him with a step, the blade coming toward us and out
-    at the dead, the heater shoved forward; it carries on round, and he raises it again. His head bobs as he walks
+    """eager (rev2, from review 20261202-1108: a mostly horizontal swing; rev4: a forehand, right to left): draws the
+    sword back at his right side at chest height, the blade level, then swings it round flat on the far side of him
+    with a step and out at the dead, the heater shoved forward; it carries on a little, and he raises it again. His head bobs as he walks
     (rev1). Drops sword and shield and falls"""
     a0f = -1.95; HF = (18.5, 12.5); tip = add(HF, _dir(a0f, 15.0)); K = lambda k: dict(blade_k=k)
     return Unit('initiate_a', D.initiate_a, dict(n=0.0, f=a0f), weapon='hand_f', pivot='sh_f', tip=tip, hit=3, smear_w=5,
@@ -85,11 +86,11 @@ def initiate_a():
                 attack=[
                     dict(root=(-1, 0.8), lean=-0.08, head=(-0.3, 0.1), hf=(-6, 0), wa_f=-2.9, hn=(8.5, 10.5)),                     # back behind him,
                     dict(root=(-1.6, 1.2), lean=-0.14, head=(-0.5, 0.2), hf=(-7, 1), wa_f=-3.05, hn=(8, 10.5), foot=(2, -1)),     # the blade level
-                    dict(root=(1.5, 1.2), lean=0.1, head=(0.2, 0.1), hf=(3, 2), wa_f=0.7, hn=(10, 10), foot=(4, -1.5), opts=K(0.35),
-                         fx=_initiate_cut),                                                                                          # round toward us
+                    dict(root=(1.5, 1.2), lean=0.1, head=(0.2, 0.1), hf=(3, -1), wa_f=-1.45, hn=(10, 10), foot=(4, -1.5), opts=K(0.35),
+                         fx=_initiate_cut),                                                                                          # round the far side
                     dict(root=(4.5, 2), lean=0.28, head=(0.5, 0.3), hf=(9.5, 1.5), wa_f=0.05, hn=(11, 10.5), foot=(6, 0), fx=_initiate_cut),   # out at the dead
-                    dict(root=(4.6, 2.3), lean=0.3, head=(0.4, 0.5), hf=(6, 4), wa_f=0.6, hn=(11.5, 10), foot=(6, 0), opts=K(0.55)),                    # on round
-                    dict(root=(4, 2.1), lean=0.27, head=(0.3, 0.4), hf=(5.5, 4.5), wa_f=0.7, hn=(11, 10), foot=(6, 0), opts=K(0.55)),
+                    dict(root=(4.6, 2.3), lean=0.3, head=(0.4, 0.5), hf=(8, 3), wa_f=0.45, hn=(11.5, 10), foot=(6, 0), opts=K(0.8)),                     # on round
+                    dict(root=(4, 2.1), lean=0.27, head=(0.3, 0.4), hf=(7.5, 3.5), wa_f=0.5, hn=(11, 10), foot=(6, 0), opts=K(0.8)),
                     dict(root=(1.4, 0.6), lean=0.1, hf=(-2, -5), wa_f=-1.6, hn=(10, 11), foot=(2, -1)),
                     dict(root=(0, 0), wa_f=a0f)])
 
