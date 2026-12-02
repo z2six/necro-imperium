@@ -30,6 +30,7 @@ BX = 12.5            # half length of the bridge span
 Y_END = 236.0        # the gorge's far end wall (the waterfall's lip)
 PORTAL_X = 17.0      # tunnel centre
 PORTAL_Y = 12.3      # tunnel face
+BORE_L = 18.0        # length of the tunnel's hall into the rock
 WIDE = False         # set by --wide: the 1040-px stage needs rock, ground and pines past both old edges
 
 
@@ -81,6 +82,9 @@ def gorge_height(X, Y):
     zs = zs + (util.noise2(X * .3, Y * .3, 305, 3) - .5) * 1.2 * ty
     side = np.where(tx > 0, zs * tx + z * (1 - tx), -1e4)
     z = np.maximum(z, side)
+    # the tunnel's bore runs into the rock: lift the cliff surface over it so the passage stays open (owner, 20261202-2240)
+    bore = (np.abs(X - PORTAL_X) < 2.4) & (Y > PORTAL_Y + 0.2) & (Y < PORTAL_Y + BORE_L + 1.0)
+    z = np.where(bore, np.maximum(z, 5.6), z)
     if WIDE:      # in front of the cliffs (y < 12) the ledges are flat ground right out to the frame edges
         z = np.where((Y < 12.0) & (tx > 0), side, z)
     # under the deck the gorge is deep; in front of the ledges (y < 12) the ground is flat
@@ -130,7 +134,7 @@ def build(quality='final', light='night'):
         tr = track(X, Y)
         cov = n - tr * 0.45 + 0.5 + np.clip((Y - (LANE - 2.5)) / 2.0, 0, 1) * 0.6 + np.clip((-Y - 0.5) / 3, 0, 1) * 0.6
         t = np.clip((cov - 0.30) / 0.1, 0, 1); t = t * t * (3 - 2 * t)
-        drift = np.clip((Y - (LANE - 1.8)) / 1.8, 0, 1) ** 2 * 0.55 + np.clip((-Y - 1.0) / 4, 0, 1) * 1.0
+        drift = np.clip((Y - (LANE - 1.8)) / 1.8, 0, 1) ** 2 * 0.1   # low against the parapet, so its moon shadow starts at its foot (owner, 20261202-2240) + np.clip((-Y - 1.0) / 4, 0, 1) * 1.0
         # the ledges are rock under snow: a little lumpier than the paved deck
         ledge = np.clip((np.abs(X) - BX) / 1.5, 0, 1) * (util.noise2(X * 0.4, Y * 0.4, 27, 3) - .5) * 0.35
         return 0.12 + t * (0.06 + drift - tr * 0.03) + ledge + util.noise2(X * 1.3, Y * 1.3, 22, 2) * 0.03
@@ -145,6 +149,12 @@ def build(quality='final', light='night'):
     M['cliff'] = mats.make('cliff', [(0.15, '#343a48'), (0.4, '#4b5464'), (0.62, '#5a6374'), (0.85, '#444c5b')], 'rock',
                            scale=0.11, detail=8, rough=0.92, bump=0.5, bump_scale=1.2, snow=(0.72, 0.06, 0.25))
     gorge, _ = util.grid_mesh('gorge', xs, ys, gorge_height, M['cliff'], C['terrain'])
+    # open the tunnel mouth: drop the cliff sheet's faces that cross the bore below the vault (they sit behind the portal wall)
+    import bmesh as _bm
+    bmg = _bm.new(); bmg.from_mesh(gorge.data)
+    cut = [f for f in bmg.faces if abs(f.calc_center_median().x - PORTAL_X) < 2.0
+           and PORTAL_Y - 0.6 < f.calc_center_median().y < PORTAL_Y + 1.6 and max(v.co.z for v in f.verts) < 6.0]
+    _bm.ops.delete(bmg, geom=cut, context='FACES'); bmg.to_mesh(gorge.data); bmg.free()
     if WIDE:      # the ground in front of the cliffs out to the frame edges (its own mesh, so no forest is scattered on it)
         util.grid_mesh('ledge_front', xs, np.arange(-8.0, 9.36, 0.35), gorge_height, M['cliff'], C['terrain'])
     xs2 = np.arange(-2500, 2500.01, 10); ys2 = np.arange(240, 2400.01, 10)
@@ -161,6 +171,7 @@ def build(quality='final', light='night'):
     while x < BX - 0.2:
         arch.add_box(mb, (x, yb, 0.43 + 0.29), (0.15, 0.15, 0.58), M['stone'], taper=0.25)
         x += 0.34
+    arch.add_box(mb, (0, yb + 0.05, 0.72), (2 * BX, 0.22, 0.66), M['stone_dark'])   # solid core behind the balusters: a continuous shadow (owner, 20261202-2240)
     arch.add_box(mb, (0, yb, 1.06), (2 * BX, 0.5, 0.14), M['stone'])
     arch.pillow(mb, (0, yb, 1.13), (2 * BX, 0.5, 0.1), M['snow'], r=0.2, seed=401)
     lamps = [-11.0, -5.5, 0.0, 5.5, 11.0]
@@ -204,15 +215,15 @@ def build(quality='final', light='night'):
                       course=(0.36, 0.48), slen=(0.6, 1.2))
     # the bore: side walls, vault and a slushy floor running into the rock; a fire deep inside
     for sgn in (-1, 1):
-        arch.add_box(mb, (PORTAL_X + sgn * 1.85, PORTAL_Y + 6, 2.2), (0.3, 11, 4.4), M['stone_dark'])
+        arch.add_box(mb, (PORTAL_X + sgn * 1.85, PORTAL_Y + BORE_L / 2, 2.2), (0.3, BORE_L, 4.4), M['stone_dark'])
     segs = 10
     for i in range(segs):
         a0 = math.pi * i / segs; a1 = math.pi * (i + 1) / segs; r = 1.75
         xa, za = PORTAL_X - math.cos(a0) * r, 3.1 + math.sin(a0) * r
         xb, zb = PORTAL_X - math.cos(a1) * r, 3.1 + math.sin(a1) * r
-        mb.add([(xa, PORTAL_Y + 0.6, za), (xb, PORTAL_Y + 0.6, zb), (xb, PORTAL_Y + 11.5, zb), (xa, PORTAL_Y + 11.5, za)], [(0, 1, 2, 3)], M['stone_dark'])
-    arch.add_box(mb, (PORTAL_X, PORTAL_Y + 6, 0.03), (3.6, 11.5, 0.06), M['slush'])
-    arch.add_box(mb, (PORTAL_X, PORTAL_Y + 11.6, 2.5), (4.0, 0.3, 5.0), M['stone_dark'])
+        mb.add([(xa, PORTAL_Y + 0.6, za), (xb, PORTAL_Y + 0.6, zb), (xb, PORTAL_Y + BORE_L, zb), (xa, PORTAL_Y + BORE_L, za)], [(0, 1, 2, 3)], M['stone_dark'])
+    arch.add_box(mb, (PORTAL_X, PORTAL_Y + BORE_L / 2, 0.03), (3.6, BORE_L, 0.06), M['slush'])
+    arch.add_box(mb, (PORTAL_X, PORTAL_Y + BORE_L + 0.1, 2.5), (4.0, 0.3, 5.0), M['stone_dark'])
     # icicles hanging from the arch and the cornice
     for i in range(16):
         xx = tx0 + 0.3 + i * (tx1 - tx0 - 0.6) / 15 + R.uniform(-.1, .1)
@@ -229,6 +240,9 @@ def build(quality='final', light='night'):
     props.banner(mb, (PORTAL_X, PORTAL_Y - 0.75, 6.6), 1.0, 1.7, (0, -1), M, 'cloth_red', seed=3)
     stage.point(sc, (PORTAL_X, PORTAL_Y + 3.0, 2.0), 90, '#ff9a48', radius=0.25)
     stage.point(sc, (PORTAL_X, PORTAL_Y + 8.0, 2.0), 50, '#ff8a3a', radius=0.25)
+    for k, yy in enumerate((6.5, 11.5, 16.0)):      # torches down the hall, alternating sides, so it reads as a passage
+        side = -1 if k % 2 == 0 else 1
+        props.wall_torch(mb, sc, (PORTAL_X + side * 1.68, PORTAL_Y + yy, 2.4), (-side, 0), M, seed=520 + k, watts=35)
     ob = mb.build('tunnel', C['architecture']); util.add_modifier_bevel(ob, 0.015)
     # a few crates and barrels by the tunnel mouth (the foes' supplies), kept off the lane
     mb = util.MeshBuilder()
@@ -260,6 +274,21 @@ def build(quality='final', light='night'):
     for sgn in (-1, 1):
         arch.add_box(mb, (cxm, yl + sgn * (dp / 2), zd + 0.95), (span + 4, 0.4, 0.9), M['stone'])
         arch.pillow(mb, (cxm, yl + sgn * (dp / 2), zd + 1.4), (span + 4, 0.45, 0.1), M['snow'], r=0.2, seed=605 + sgn)
+    # the bridge leads somewhere: at each end a small gatehouse stands against the gorge wall, an arched door facing
+    # us at deck level and a lamp inside (owner, review 20261202-2240: the bridge must connect, with a doorway at both ends)
+    gw, gd, gh = 5.5, 6.0, 9.0
+    for sgn in (-1, 1):
+        gx = cxm + sgn * (span / 2 + 3 + gw / 2 - 0.6)
+        arch.add_box(mb, (gx, yl + 2.5, zs - 8 + (zd + gh - (zs - 8)) / 2), (gw, 3.0, zd + gh - (zs - 8)), M['stone_dark'])     # the block, behind a hall
+        arch.add_box(mb, (gx, yl - 0.5, zs - 8 + (zd + 0.5 - (zs - 8)) / 2), (gw, 3.0, zd + 0.5 - (zs - 8)), M['stone_dark'])  # its footing
+        for sx in (-1, 1):
+            arch.add_box(mb, (gx + sx * (gw / 2 - 0.3), yl - 0.5, zd + gh / 2), (0.6, 3.0, gh), M['stone_dark'])     # hall side walls
+        arch.add_box(mb, (gx, yl - 0.5, zd + gh - 0.3), (gw, 3.0, 0.6), M['stone_dark'])                            # hall ceiling
+        door = Opening(gw / 2, 0.0, 2.2, 3.0, 'passage', arch=True, frame=0.3)
+        arch.masonry_wall(mb, (gx - gw / 2, yl - gd / 2 + 1.0), (gx + gw / 2, yl - gd / 2 + 1.0), zd + 0.5, gh - 0.5, 0.8, M,
+                          seed=620 + sgn, openings=[door], cap=True, course=(0.36, 0.48), slen=(0.6, 1.1))
+        arch.pillow(mb, (gx, yl + 1.0, zd + gh), (gw + 0.2, gd + 0.2, 0.14), M['snow'], r=0.3, seed=630 + sgn)
+        stage.point(sc, (gx, yl - 0.3, zd + 2.2), 400, '#ffa050', radius=0.3)
     arch.pillow(mb, (cxm, yl, zd + 0.5), (span + 4, dp - 0.4, 0.12), M['snow'], r=0.3, seed=604)
     for f in (0.32, 0.68):
         props.lantern_post(mb, sc, (xa + span * f, yl - dp / 2 + 0.5, zd + 0.5), M, seed=610 + int(f * 10), watts=90)
