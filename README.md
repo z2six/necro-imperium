@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.17.7
+# Necro Imperium: Idle Defense · private Android alpha 0.18.0
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,11 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.18.0 (the realm opens in order)
+- Unlock order (UNLOCK_PLAN v3): systems open on in-game triggers. Frostgrave's elite at wave 10, Huntmaster Brann at wave 20 with his raisable hound, Aldren at wave 30. Save v8; every gate value lives in `content/gates.ts`.
+- Enemy traits with counters, armour shred and slow.
+- Balance pass-3 values: Summoning Circle opens at wave 9, Bone Yard at wave 12; level 2 needs 130 XP.
 
 ## What changed in 0.17.7 (the crypts wake sooner)
 - Eternal crypts unlock after the 2nd succession instead of the 4th (owner-approved design change, 2 Dec).
