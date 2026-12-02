@@ -18,6 +18,9 @@ CHIMNEY = [[0.0, '#9aa7c6', 0.0], [0.08, '#9aa7c6', 0.55], [0.5, '#7d8aab', 0.35
 FIRES = [('brazier_terrace', (552, 345), 362, True), ('torch_gate_l', (704, 329), 362, False),
          ('torch_gate_r', (771, 329), 362, False), ('brazier_gate', (846, 349), 366, True),
          ('torch_wall_1', (898, 323), 360, False), ('torch_wall_2', (992, 370), 400, False)]
+STAGE = os.environ.get('NI3D_STAGE', 'bg_frost')
+if os.environ.get('NI3D_PFIRES'):              # other stages: [[id, [tip x, tip y], foot row, brazier?], ...]
+    FIRES = [(f[0], tuple(f[1]), f[2], f[3]) for f in json.load(open(os.environ['NI3D_PFIRES']))]
 E_ = []
 for fid, (x, y), foot, big in FIRES:
     E_.append(dict(id=f'embers_{fid}', kind='ember', x=x - (2 if big else 1), y=y - 2, w=5 if big else 3, h=2,
@@ -26,7 +29,7 @@ for fid, (x, y), foot, big in FIRES:
     if big:
         E_.append(dict(id=f'smoke_{fid}', kind='smoke', x=x - 2, y=y - 4, w=5, h=2, rate=2.5, life=[2.5, 3.6], vx=[-1, 4],
                        vy=[-12, -7], gravity=-0.5, sway=[1.0, 0.5], ramp=SMOKE, size=[1, 3], em=0.0, sort_y=foot))
-E_.append(dict(id='smoke_inn_chimney', kind='smoke', x=454, y=172, w=5, h=2, rate=1.8, life=[4.0, 6.0], vx=[1, 5],
+if STAGE == 'bg_frost': E_.append(dict(id='smoke_inn_chimney', kind='smoke', x=454, y=172, w=5, h=2, rate=1.8, life=[4.0, 6.0], vx=[1, 5],
                vy=[-9, -5], gravity=-0.3, sway=[1.5, 0.4], ramp=CHIMNEY, size=[2, 5], em=0.0, sort_y=0,
                note='moonlit chimney smoke drifting right; behind everything in the lane'))
 E_.append(dict(id='snow_far', kind='snow', x=0, y=-12, w=1040, h=10, rate=40, life=[14, 22], vx=[-3, 5], vy=[14, 22],
@@ -41,14 +44,14 @@ mat, dep = D['mat'], D['depth']; m = lum(D['lg_moon']); w_ = lum(D['lg_warm']); 
 snow = (mat == 1) & (drawn == conv).all(-1) & (dep < 120)
 g = snow & (m > np.percentile(m[snow], 70)) & (nz > 0.4) & (m > 0.6 * w_)
 L = drawn.astype(float).mean(-1); g &= L > np.percentile(L[snow], 55)
-Image.fromarray((g * 255).astype(np.uint8)).save(f'{OUT}/bg_frost_glints.png')
-E_.append(dict(id='snow_glints', kind='glint', mask='bg_frost_glints.png', rate=7, life=[0.35, 0.7],
+Image.fromarray((g * 255).astype(np.uint8)).save(f'{OUT}/{STAGE}_glints.png')
+E_.append(dict(id='snow_glints', kind='glint', mask=f'{STAGE}_glints.png', rate=7, life=[0.35, 0.7],
                ramp=[[0.0, '#ffffff', 0.0], [0.3, '#f4f8ff', 1.0], [0.6, '#dbe6ff', 0.7], [1.0, '#dbe6ff', 0.0]],
                size=1, cross=0.2, em=0.6, sort_y=0,
                note='spawn on a random white pixel of the mask, no motion; cross: share drawn as a 3x3 plus at the peak'))
-json.dump(dict(note='Frostgrave particle emitters. x, y, w, h: spawn box in backdrop pixels (1040x480). rate per second, '
+json.dump(dict(note='Particle emitters. x, y, w, h: spawn box in backdrop pixels (1040x480). rate per second, '
                     'life seconds, vx/vy px per second, gravity px/s^2 (+ is down), sway [amplitude px, Hz] side to side. '
                     'size: px, or [start, end] px over the life. ramp: steps [t, colour, alpha]. em: how much it feeds '
                     'the bloom. sort_y: the row it sorts at against units (0 behind all, 480 in front of all).',
-               emitters=E_), open(f'{OUT}/bg_frost.particles.json', 'w'), indent=1)
+               emitters=E_), open(f'{OUT}/{STAGE}.particles.json', 'w'), indent=1)
 print(len(E_), 'emitters; glint px', int(g.sum()))

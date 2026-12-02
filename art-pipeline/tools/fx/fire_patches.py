@@ -27,6 +27,8 @@ warm = [l for l in J['lights'] if l['group'] == 'warm']
 H, W = D['key'].shape; LEFT = 260            # world x = backdrop x - 260
 
 # id, light, kind, amplitude, frames, fps, flame (w, h) or None, seed
+STAGE = os.environ.get('NI3D_STAGE', 'bg_frost')                       # output file stem (bg_frost_1, ...)
+OVR = json.loads(os.environ.get('NI3D_OVR', '{}'))                     # the stage's converter overrides (pixel/run.py's JSON)
 SPEC = [   # (v2 scene: the gate passage fire and the lantern in front of the left gate torch were removed)
     ('brazier_terrace', 'pt.011', 'fire', 0.32, 12, 10, (3.3, 9.0), 11),
     ('torch_gate_l',    'pt',     'fire', 0.32, 12, 10, (1.3, 6.0), 21),
@@ -41,6 +43,8 @@ SPEC = [   # (v2 scene: the gate passage fire and the lantern in front of the le
     ('lantern_tower',   'pt.005', 'lamp', 0.12, 8, 8, None, 76),
     ('lamp_chapel',     'pt.007', 'lamp', 0.12, 8, 8, None, 77),
 ]
+if os.environ.get('NI3D_SPEC'):                                        # other stages: the same list as JSON
+    SPEC = [tuple(tuple(v) if isinstance(v, list) else v for v in r) for r in json.load(open(os.environ['NI3D_SPEC']))]
 RAMP = np.array([[0, 0, 0], [0xd9, 0x50, 0x2a], [0xff, 0x8a, 0x3a], [0xff, 0xc2, 0x6b], [0xff, 0xfd, 0x8d], [0xff, 0xff, 0xd1]], np.uint8)
 TH = [0.12, 0.3, 0.5, 0.7, 0.83]
 
@@ -53,7 +57,7 @@ print('shares', round(time.time() - t0, 1), flush=True)
 LK, AQP = os.path.join(FXD, 'pal_lock.pkl'), os.path.join(FXD, 'aq_lock.npy')
 if not (os.path.exists(LK) and os.path.exists(AQP)):
     # the stage's own palettes and posterized albedo, from one full restyle (it reproduces conv/final.png exactly)
-    cf = dict(SF.PRESETS['final']); cf['_pals'] = {}; cf['_aq'] = None
+    cf = dict(SF.PRESETS['final']); cf.update(OVR); cf['_pals'] = {}; cf['_aq'] = None
     img, _ = SF.stylise(D, cf)
     assert ((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8) == conv).all(), 'restyle does not reproduce the backdrop'
     pickle.dump(dict(cf['_pals']), open(LK, 'wb')); np.save(AQP, cf['_aq'])
@@ -95,11 +99,12 @@ for sid, ln, kind, amp, NF, fps, flame, seed in SPEC:
     t1 = time.time()
     L = LT[ln]; i = names.index(ln)
     terr = (own == i) & (fmax > 0.03)
-    fix = fixture_mask(L, 11 if kind == 'fire' else 21)
+    fix = fixture_mask(L, 11 if kind == 'fire' else 21) if kind != 'pool' else np.zeros(mat.shape, bool)   # pool: a light with no visible fixture
     ys, xs = np.nonzero(terr | fix)
+    if not len(ys): print(sid, 'owns no visible pixels, skipped', flush=True); continue
     x0 = max(0, (xs.min() - 16) // 4 * 4); x1 = min(W, (xs.max() + 17 + 3) // 4 * 4)
     Dc = SF.crop(D, x0, x1); cw = x1 - x0
-    cfg = dict(SF.PRESETS['final']); cfg['pal_lock'] = lock; cfg['aq_lock'] = AQ[:, x0:x1]
+    cfg = dict(SF.PRESETS['final']); cfg.update(OVR); cfg['pal_lock'] = lock; cfg['aq_lock'] = AQ[:, x0:x1]
     base_c = conv[:, x0:x1]; ok = (conv[:, x0:x1] == drawn[:, x0:x1]).all(-1)
     T = terr[:, x0:x1]; FX = fix[:, x0:x1]
     contrib = S[ln]['contrib'][:, x0:x1]
@@ -125,7 +130,7 @@ for sid, ln, kind, amp, NF, fps, flame, seed in SPEC:
     outs = []
     for f in range(NF):
         Dv = dict(Dc); Dv['combined'] = Dc['combined'] + (m[f] - 1) * contrib
-        if kind == 'lamp':                                                    # the lantern glass breathes with it
+        if kind in ('lamp', 'pool'):                                          # the lantern glass breathes with it
             g = 1 + (m[f] - 1) * 1.5
             Dv['combined'] = np.where(FX[..., None], Dv['combined'] * g, Dv['combined'])
             Dv['emit'] = np.where(FX[..., None], Dc['emit'] * g, Dc['emit'])
@@ -150,10 +155,11 @@ for sid, ln, kind, amp, NF, fps, flame, seed in SPEC:
             e = em[f]; e[hole] = 0; e[on] = RAMP[tn[on]]
             newU |= on
         chg |= hole | newU; emA = hole | newU
-    if kind == 'lamp':
+    if kind in ('lamp', 'pool'):
         emA = FX.copy()
         for f in range(NF): em[f][FX] = col[f][FX]
     yy, xx = np.nonzero(chg | emA)
+    if not len(yy): print(sid, 'no visible change, skipped', flush=True); continue
     bx0, by0, bx1, by1 = xx.min(), yy.min(), xx.max() + 1, yy.max() + 1
     def strip(frames, alpha):
         fr = [np.dstack([fm[by0:by1, bx0:bx1], (alpha[by0:by1, bx0:bx1] * 255).astype(np.uint8)]) for fm in frames]
@@ -170,5 +176,5 @@ json.dump(dict(note='Animated light pools and flames. x, y: top-left of the patc
                     'both normal alpha. levels: the light\'s power in each frame relative to the baked backdrop; scale the '
                     'light\'s live glow by it. light: the light\'s lights.json position (world x, y). Start each at a random '
                     'frame; a random hold of 0-2 frames now and then keeps neighbours from syncing.', patches=meta),
-          open(f'{OUT}/bg_frost.fire.json', 'w'), indent=1)
+          open(f'{OUT}/{STAGE}.fire.json', 'w'), indent=1)
 print('total', round(time.time() - t0, 1))

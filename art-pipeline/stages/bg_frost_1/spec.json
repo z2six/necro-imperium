@@ -1,0 +1,18 @@
+[
+ ["lantern_post_1", "pt",     "lamp", 0.12, 8, 8, null, 71],
+ ["lantern_post_2", "pt.001", "lamp", 0.12, 8, 8, null, 72],
+ ["lantern_post_3", "pt.002", "lamp", 0.12, 8, 8, null, 73],
+ ["lantern_post_4", "pt.003", "lamp", 0.12, 8, 8, null, 74],
+ ["lantern_post_5", "pt.004", "lamp", 0.12, 8, 8, null, 75],
+ ["torch_gate_l",   "pt.005", "fire", 0.32, 12, 10, [1.2, 6.0], 21],
+ ["torch_gate_r",   "pt.006", "fire", 0.32, 12, 10, [1.2, 6.0], 31],
+ ["hall_door",      "pt.007", "pool", 0.22, 12, 10, null, 41],
+ ["hall_torch_1",   "pt.008", "pool", 0.25, 12, 10, null, 51],
+ ["hall_torch_2",   "pt.009", "pool", 0.25, 12, 10, null, 61],
+ ["hall_torch_3",   "pt.010", "pool", 0.25, 12, 10, null, 81],
+ ["hall_torch_4",   "pt.011", "pool", 0.25, 12, 10, null, 91],
+ ["far_door_l",     "pt.012", "pool", 0.2, 8, 8, null, 101],
+ ["far_door_r",     "pt.013", "pool", 0.2, 8, 8, null, 102],
+ ["far_lamp_l",     "pt.014", "lamp", 0.12, 8, 8, null, 103],
+ ["far_lamp_r",     "pt.015", "lamp", 0.12, 8, 8, null, 104]
+]
