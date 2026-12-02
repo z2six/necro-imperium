@@ -5,11 +5,11 @@ export interface StructDef { id: string; name: string; icon: string; max: number
 export const STRUCTS: StructDef[] = [
   { id: 'heart', name: 'crypt heart', icon: 'tower', max: 40, base: { gold: 40 }, growth: 1.55, unlockGw: 0, desc: 'the crypt itself. if it falls, the legion falls back.',
     effect: l => `crypt hp x${(Math.pow(1.3, l)).toFixed(1)} · legion cap ${capFromHeart(l)}` },
-  { id: 'circle', name: 'summoning circle', icon: 'portal', max: 30, base: { gold: 60 }, growth: 1.5, unlockGw: 1, desc: 'where your dead return. faster with every rune.',
+  { id: 'circle', name: 'summoning circle', icon: 'portal', max: 30, base: { gold: 60 }, growth: 1.5, unlockGw: 8, desc: 'where your dead return. faster with every rune.',
     effect: l => `respawn ${respawnTime(l).toFixed(1)}s · raise costs -${Math.min(40, l * 2)}%` },
   { id: 'well', name: 'soul well', icon: 'soul', max: 30, base: { gold: 120, bones: 10 }, growth: 1.6, unlockGw: 5, desc: 'deepens soul harvest. can refine souls into essence.',
     effect: l => `souls +${l * 12}% · refine ${(refineEff(l) * 100).toFixed(0)}%` },
-  { id: 'yard', name: 'bone yard', icon: 'bone', max: 30, base: { gold: 90 }, growth: 1.5, unlockGw: 4, desc: 'grinds harvested corpses for bone.',
+  { id: 'yard', name: 'bone yard', icon: 'bone', max: 30, base: { gold: 90 }, growth: 1.5, unlockGw: 11, desc: 'grinds harvested corpses for bone.',
     effect: l => `+${l} bones per corpse harvested` },
   { id: 'graveyard', name: 'graveyard', icon: 'corpse', max: 25, base: { gold: 200, bones: 30 }, growth: 1.65, unlockGw: 9, desc: 'fresh graves turn up bodies even while you sleep.',
     effect: l => `+${(l * 1.5).toFixed(1)} corpses / min` },
