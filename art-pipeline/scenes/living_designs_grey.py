@@ -170,12 +170,37 @@ def keg_lit(S, c, ang=0.0, seed=0, tone=4):
     S.stroke(f, 0.5, 'linen', 2, **FL)
     e = f[-1]; lit = UD.opt('fuse', 1.0)                                               # animated only: 0 = gone out
     if lit <= 0: S.pix([e], 'soot', 2); return
+    fuse_spark(S, e, lit, seed)
+
+
+def fuse_spark(S, e, lit=1.0, seed=0):
+    """a fuse's fizzing end: a glow and a few sparks (animated: new sparks each frame)"""
     S.ellipse(e, 1.1 * lit, 1.1 * lit, 'glow_fire', 4, **GLOW((0, -1), (3, 5)))
     C = UD.CTX; k = int((getattr(C, 'P', None) or {}).get('ft', 0) * 40) + 1 if C is not None else 0
     r = np.random.default_rng(seed + k) if k else None                                 # animated: a new spark each frame
     sp = [(e[0] + 1.4, e[1] - 1.0), (e[0] - 1.0, e[1] - 1.6), (e[0] + 0.6, e[1] - 2.4)] if r is None else \
          [(e[0] + r.uniform(-1.8, 1.8), e[1] - r.uniform(0.6, 2.8)) for _ in range(3)]
     S.pix(sp[:max(1, int(round(3 * lit)))], 'glow_fire', 4)
+
+
+def bomb_lit(S, c, seed=0):
+    """a round iron bomb, a short lit fuse out of its neck; animated: opts fuse (0 = not lit yet / gone out)"""
+    x, y = c
+    S.ellipse(c, 2.3, 2.3, 'iron', 2, **MT); S.pix([(x - 0.9, y - 1.0)], 'iron', 5)
+    S.poly([(x + 0.2, y - 2.7), (x + 1.6, y - 2.3), (x + 1.4, y - 1.3), (x + 0.2, y - 1.7)], 'iron', 3, **FL)          # the neck
+    e = (x + 1.8, y - 4.4); S.stroke([(x + 0.9, y - 2.6), e], 0.5, 'linen', 2, **FL)
+    lit = UD.opt('fuse', 1.0)
+    if lit <= 0: S.pix([e], 'linen', 3); return
+    fuse_spark(S, e, lit, seed)
+
+
+def bomb_bag(S, c, seed=0):
+    """a leather satchel of bombs at the hip, two iron balls showing at its mouth"""
+    x, y = c
+    S.ellipse((x - 1.2, y - 2.8), 1.6, 1.6, 'iron', 3, **MT); S.ellipse((x + 1.4, y - 2.6), 1.5, 1.5, 'iron', 3, **MT)
+    S.pix([(x - 1.8, y - 3.6), (x + 0.9, y - 3.4)], 'iron', 5)
+    S.poly([(x - 3.0, y - 2.4), (x + 3.2, y - 2.6), (x + 3.0, y + 2.6), (x + 1.0, y + 3.4), (x - 2.6, y + 2.8)], 'linen', 2, seed=seed, **CL)
+    S.stroke([(x - 3.0, y - 2.2), (x + 3.2, y - 2.4)], 0.7, 'leather', 4, **FL)
 
 
 def aspergillum(S, hand, ang, L=7.0, r='gold'):
@@ -511,21 +536,28 @@ def sapper_a():
 
 
 def sapper_b():
-    """a sapper running with the keg up on his shoulder, the fuse burning close, his face wrapped and a burning slow
-    match coiled round his wrist; a sooty padded coat"""
-    S = new(50, 50); J = J_(19, 48, lean=0.2, wide=1.3, el_n=(22.5, 21), ha_n=(23, 13.5), el_f=(27, 29), ha_f=(31, 27), head=(23.5, 13))
+    """a sapper with a lit bomb raised behind his head to throw, a satchel of bombs at his hip, his face wrapped and a
+    burning slow match coiled round his wrist; a sooty padded coat (rev1, review 20261202-1055: he throws bombs, where
+    he ran at the line with a lit keg on his shoulder)"""
+    S = new(50, 50); J = J_(19, 48, lean=0.2, wide=1.3, el_n=(14, 16), ha_n=(14.5, 11), el_f=(27, 29), ha_f=(31, 27), head=(23.5, 13))
     J['an_f'] = (28.5, 45.5); J['kn_f'] = (28, 38); J['an_n'] = (10.5, 45); J['kn_n'] = (14.5, 38.5)
     soft_elbow(J, 'n'); soft_elbow(J, 'f')                                    # anim: even arms, a soft elbow
     def far_arm(S):
         UD.carry(S, 'hand_f'); x, y = J['ha_f']; S.stroke([(x - 1, y - 1), (x + 1.4, y + 1.4)], 1.0, 'linen', 2, **FL)               # the slow match round his wrist
         S.pix([(x + 2.2, y + 2.2)], 'glow_fire', 4); S.pix([(x + 2.6, y + 1.0)], 'glow_fire', 3)
-    def torso(S): gambeson(S, J, 'soot', 4, w=8.6, hem=5.5, rows=3, seed=431); px, py = J['pelvis']; S.stroke([(px - 4.2, py - 0.4), (px + 6, py - 0.8)], 1.1, 'leather', 2, **FL)
+    def torso(S):
+        gambeson(S, J, 'soot', 4, w=8.6, hem=5.5, rows=3, seed=431); px, py = J['pelvis']; cx, cy = J['chest']
+        S.stroke([(cx + 3.2, cy - 3.8), (px + 1.0, py + 0.4)], 0.9, 'leather', 2, **FL)                          # the satchel's strap
+        S.stroke([(px - 4.2, py - 0.4), (px + 6, py - 0.8)], 1.1, 'leather', 2, **FL)
     def head(c):
         face(S, c, 'skin', 3, seed=432); x, y = c
         S.poly([(x - 2.4, y - 0.2), (x + 4.4, y - 0.6), (x + 5.0, y + 1.0), (x + 4.0, y + 3.8), (x - 2.4, y + 3.6)], 'crimson', 3, **CLH)
         hair_cap(S, c, 'hair', 3, seed=433)
-    def near_arm(S): UD.carry(S, 'hand_n'); keg_lit(S, (J['ha_n'][0] - 3.2, J['ha_n'][1] - 3.6), seed=434)
-    human(S, J, dict(far_arm=far_arm, torso=torso, near_arm=near_arm), head=head, legs='wool', boots='leather', arms='soot')
+    def near_arm(S):
+        UD.carry(S, 'hand_n')
+        if UD.opt('bomb', True): bomb_lit(S, (J['ha_n'][0] + 0.4, J['ha_n'][1] - 2.4), seed=434)   # animated: thrown, a new one
+    def front(S): bomb_bag(S, (J['pelvis'][0] + 2.4, J['pelvis'][1] + 3.0), seed=435)
+    human(S, J, dict(far_arm=far_arm, torso=torso, near_arm=near_arm, front=front), head=head, legs='wool', boots='leather', arms='soot')
     return S
 
 

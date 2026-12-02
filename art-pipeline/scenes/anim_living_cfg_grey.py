@@ -50,21 +50,22 @@ def xbow_a():
 
 # ------------------------------------------------------------ Knight Initiate (A: sword raised high, the heater before him)
 def initiate_a():
-    """eager: rears back with the sword already high, then brings it over the top and down with a step, the heater
-    shoved forward with it; holds, then raises it again. Drops sword and shield and falls"""
+    """eager (rev1, from review 20261202-1055: a diagonal cut, and his head bobs as he walks): draws the sword back by his
+    head, then drives the hand forward and cuts down and across in front of him with a step, the heater shoved forward
+    with it; the blade follows through low; he raises it again. Drops sword and shield and falls"""
     a0f = -1.95; HF = (18.5, 12.5); tip = add(HF, _dir(a0f, 13.0))
     return Unit('initiate_a', D.initiate_a, dict(n=0.0, f=a0f), weapon='hand_f', pivot='sh_f', tip=tip, hit=3, smear_w=5,
-                stride=8.0, bob=0.8, walk_rise=0.6, foot_lift=(2.4, 2.4), walk_lean=0.06, arm_swing=(0.3, 0.3), idle_wob_f=0.02, walk_wob_f=0.04,
+                stride=8.0, bob=1.9, walk_rise=0.4, foot_lift=(2.4, 2.4), walk_lean=0.06, arm_swing=(0.3, 0.3), idle_wob_f=0.02, walk_wob_f=0.04,
                 fall_set=let_go(dict(f=[((16, 32.0), -0.6), ((12, 46.2), -1.19)], n=[((32, 40.0), 0.3), ((33, 46.4), 0.0)]),   # the sword falls behind him
                                 opts=[{}, {}, {}, dict(shield_flat=True)]),
                 attack=[
-                    dict(root=(-1, 1), lean=-0.08, head=(-0.3, 0), hf=(-7, -6), wa_f=-2.35, hn=(9, 11)),
-                    dict(root=(-1.6, 1.8), lean=-0.16, head=(-0.5, 0.3), hf=(-8, -4), wa_f=-2.75, hn=(8.5, 11.5)),
-                    dict(root=(2, 1.4), lean=0.14, head=(0.3, 0), hf=(1, -9.8), wa_f=-1.35, hn=(11, 10), foot=(3, -1.5), smear='arc'),
-                    dict(root=(4.5, 2), lean=0.3, head=(0.5, 0.3), hf=(9.6, -0.5), wa_f=0.3, hn=(12, 9), foot=(6, 0), smear='arc'),
-                    dict(root=(4.8, 2.4), lean=0.33, head=(0.4, 0.6), hf=(9.5, 1.5), wa_f=0.7, hn=(12, 9.5), foot=(6, 0), fade='arc'),
-                    dict(root=(3.5, 1.6), lean=0.24, head=(0.2, 0.3), hf=(8, 0), wa_f=0.35, hn=(11, 10), foot=(6, 0)),
-                    dict(root=(1.2, 0.5), lean=0.1, hf=(-3, -8), wa_f=-1.5, hn=(10, 11), foot=(2, -1)),
+                    dict(root=(-0.8, 0.8), lean=-0.06, head=(-0.2, 0.1), hf=(-3.5, -7.5), wa_f=-2.25, hn=(9, 11)),                 # back by his head
+                    dict(root=(-1.4, 1.4), lean=-0.12, head=(-0.4, 0.3), hf=(-4, -7), wa_f=-2.45, hn=(9.5, 10.5), foot=(2, -1)),  # coiled
+                    dict(root=(1.5, 1.2), lean=0.1, head=(0.2, 0.1), hf=(3, -8.5), wa_f=-1.15, hn=(11, 10), foot=(4, -1.5)),      # the hand drives forward
+                    dict(root=(4.5, 2), lean=0.3, head=(0.5, 0.3), hf=(9.5, -2.3), wa_f=0.25, hn=(12, 9.5), foot=(6, 0), smear='arc'),   # down and across
+                    dict(root=(4.8, 2.4), lean=0.33, head=(0.4, 0.6), hf=(9, 2.5), wa_f=0.95, hn=(12, 9.5), foot=(6, 0), fade='arc'),   # follows through low
+                    dict(root=(3.6, 1.8), lean=0.25, head=(0.3, 0.4), hf=(8, 3.5), wa_f=1.05, hn=(11, 10), foot=(6, 0)),
+                    dict(root=(1.4, 0.6), lean=0.1, hf=(-2, -6), wa_f=-1.4, hn=(10, 11), foot=(2, -1)),
                     dict(root=(0, 0), wa_f=a0f)])
 
 
@@ -153,22 +154,33 @@ def captain_b():
                     dict(root=(0, 0), wa=a0)])
 
 
-# ------------------------------------------------------------ Siege Sapper (B: running with the lit keg on his shoulder)
+# ------------------------------------------------------------ Siege Sapper (B rev1: the bomb thrower)
+SAPPER_BOMB = (14.9, 8.6)                 # the bomb in his raised hand in the still
+
+
 def sapper_b():
-    """runs hard, bent forward, the keg on his shoulder and the fuse fizzing. (In the game he blows up when he reaches
-    the line, so the attack is rarely seen: both hands heave the keg overhead and slam it down at the dead.) Shot
-    down, he drops the keg, whose fuse sputters out, and falls"""
-    return Unit('sapper_b', D.sapper_b, dict(n=0.0), hit=3, stride=10.0, bob=1.4, walk_rise=0.6, foot_lift=(3.2, 3.2), walk_lean=0.12,
-                arm_swing=(0.2, 0.9), idle_wob=0.02, walk_wob=0.03,
-                fall_set=let_go(dict(n=[((30, 26.0), 0.5), ((38, 38.0), 1.2), ((44.4, 46.0), 1.57)]), opts=[{}, {}, dict(fuse=0.8), dict(fuse=0.5), dict(fuse=0.25), dict(fuse=0.0)]),     # flung ahead, it rolls onto its side
+    """rev1 (review 20261202-1055: a ranged unit that throws bombs): cocks the lit bomb further back, the slow-match
+    hand pointing at the dead, and hurls it overhand with a step (it leaves his hand on the hit frame and arcs over);
+    takes a new bomb from the satchel at his hip, lights its fuse on the slow match and raises it again. Drops the
+    bomb, whose fuse sputters out, and falls"""
+    H = 3; no = dict(bomb=False)
+    def emit(u):                                                       # where the bomb leaves his hand
+        Ph, Ah = poses(u)[H]; return Ctx(u).live('hand_n', {}, Ph, Ah)(*SAPPER_BOMB)
+    return Unit('sapper_b', D.sapper_b, dict(n=0.0), hit=H, ranged=True, projectile='sapper_bomb', emit=emit,
+                stride=8.0, bob=1.2, walk_rise=0.4, foot_lift=(2.6, 2.6), walk_lean=0.08, arm_swing=(0.1, 0.6), idle_wob=0.02, walk_wob=0.03,
+                fall_set=let_go(dict(n=[((24, 26.0), 0.0), ((30, 38.0), 0.0), ((34, 46.4), 0.0)]),            # it drops ahead of him and rolls
+                                opts=[{}, {}, dict(fuse=0.8), dict(fuse=0.5), dict(fuse=0.25), dict(fuse=0.0)]),
                 attack=[
-                    dict(root=(-0.5, 0.5), lean=0.1, hn=(3.5, -7), hf=(2, -6)),
-                    dict(root=(-1, 1), lean=-0.02, head=(-0.3, 0), hn=(3, -11), wa=-0.15, hf=(-1, -11)),
-                    dict(root=(-1.2, 1.2), lean=-0.06, head=(-0.4, 0.1), hn=(2.5, -11.5), wa=-0.2, hf=(-1.5, -11.5), foot=(2, -1)),
-                    dict(root=(4, 2.5), lean=0.35, head=(0.5, 0.5), hn=(10.6, 6), wa=0.5, hf=(9, 6), foot=(5, 0)),          # slams it down
-                    dict(root=(4.2, 2.8), lean=0.36, head=(0.5, 0.6), hn=(10.6, 6.4), wa=0.5, hf=(9, 6.5), foot=(5, 0)),
-                    dict(root=(3, 1.6), lean=0.28, head=(0.3, 0.3), hn=(8, 1), wa=0.2, hf=(8, 5), foot=(3, -1)),
-                    dict(root=(1, 0.5), lean=0.22, hn=(5, -3), wa=0.05, hf=(7, 9)),
+                    dict(root=(-0.6, 0.4), lean=0.06, head=(-0.2, 0), hn=(-5.5, -6.5), hf=(8, 3)),                    # cocks it back,
+                    dict(root=(-1.4, 0.8), lean=-0.06, head=(-0.4, 0.1), hn=(-6.5, -4.5), hf=(8.5, 0.5), foot=(2, -1)),   # the match hand
+                    dict(root=(-1.6, 1.0), lean=-0.1, head=(-0.5, 0.1), hn=(-6.5, -4), hf=(8.5, 0), foot=(2, -1)),      # aiming
+                    dict(root=(3, 1.5), lean=0.3, head=(0.5, 0.3), hn=(9.4, -3.8), hf=(1, 8), foot=(5, 0), opts=no),       # the throw
+                    dict(root=(3.4, 1.8), lean=0.33, head=(0.5, 0.4), hn=(9, 4), hf=(0, 8.5), foot=(5, 0), opts=no),
+                    dict(root=(2, 1.2), lean=0.2, head=(0.3, 0.3), hn=(3, 9.6), hf=(4, 9), foot=(3, -1), opts=no),      # into the satchel
+                    dict(root=(1, 0.8), lean=0.15, head=(0.2, 0.4), hn=(2.8, 9.8), hf=(5, 8.5), opts=dict(fuse=0.0)),     # a new bomb
+                    dict(root=(0.5, 0.4), lean=0.12, head=(0.1, 0.4), hn=(6, 6), hf=(1, -2.5), opts=dict(fuse=0.0)),     # to the match
+                    dict(root=(0.3, 0.2), lean=0.1, head=(0.1, 0.3), hn=(6, 5.5), hf=(1.5, -2), opts=dict(fuse=0.6)),    # lit
+                    dict(root=(0.1, 0.1), lean=0.03, hn=(1, -5), hf=(5, 6)),
                     dict(root=(0, 0))])
 
 
@@ -250,8 +262,8 @@ NOTES = dict(
                    death='drops sword and shield and falls on his face'),
     captain_b=dict(idle='the banner on his back, the falchion low, his hand flung forward', attack='cocks the falchion back and chops over the top and down, his free hand pulling back',
                    death='drops the falchion and falls on his face, the banner with him'),
-    sapper_b=dict(idle='the lit keg on his shoulder, the fuse fizzing', attack='heaves the keg overhead and slams it down (rarely seen: he blows up on reach)',
-                  death='drops the keg, whose fuse sputters out, and falls on his face'),
+    sapper_b=dict(idle='a lit bomb raised behind his head, the fuse fizzing', attack='hurls the bomb overhand (it arcs over and bursts), takes a new one from his satchel and lights it on his slow match',
+                  death='drops the bomb, whose fuse sputters out, and falls on his face'),
     exorcist_b=dict(idle='the blazing palm raised at the dead', attack='draws the palm in as light gathers, then thrusts it out: the noon light flies',
                     death='sinks, the light in her palm dying, and falls'),
     hadrik_a=dict(idle='the warhammer on his shoulder', attack='cocks the hammer back and brings it over the top and down into the ground; heaves it back up',
