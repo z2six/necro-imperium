@@ -1,0 +1,7 @@
+{
+ "x": 520.0,
+ "y": 70.1,
+ "r": 12.2,
+ "glow": "#b8ccff",
+ "note": "moon disc centre and radius in backdrop pixels; draw a soft additive glow here (slow breathing)"
+}
