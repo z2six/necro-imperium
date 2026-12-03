@@ -72,7 +72,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #drawer .head { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: calc(var(--p) * 6); padding: calc(var(--p) * 3) calc(var(--p) * 8) 0; min-height: calc(var(--p) * 14); }
 #drawer .grab { position: absolute; left: 50%; top: calc(var(--p) * 4); transform: translateX(-50%); width: calc(var(--p) * 32); height: calc(var(--p) * 2); background: var(--ink); opacity: .85; }
 .land #drawer .grab { left: calc(var(--p) * 2); top: 50%; transform: translateY(-50%); width: calc(var(--p) * 2); height: calc(var(--p) * 32); }
-#drawer .skills { display: flex; align-items: center; gap: calc(var(--p) * 18); padding: calc(var(--p) * 4) calc(var(--p) * 14) calc(var(--p) * 4); }
+#drawer .skills { display: flex; align-items: center; gap: calc(var(--p) * 8); justify-content: space-between; padding: calc(var(--p) * 4) calc(var(--p) * 14) calc(var(--p) * 4); }
 #drawer .skills .auto { margin-left: auto; }
 #tabs { display: flex; gap: calc(var(--p) * 2); overflow-x: auto; scrollbar-width: none; border-top: var(--p) solid #282c34; margin: 0 calc(var(--p) * 6); padding-top: calc(var(--p) * 3); flex: none; }
 #tabs::-webkit-scrollbar { display: none; }
