@@ -94,10 +94,10 @@ def build(quality='final', light='night'):
                    mat_fn=lambda X, Y: (track(X, Y) + (util.noise2(X * .25, Y * .5, 835, 2) - .5) * 0.35) > 0.5)
 
     # ------------------------------------------------------------------ the frozen lake, the far shore, the peaks
-    xs = np.concatenate([np.arange(-160, -60, 1.0), np.arange(-60, 60, 0.4), np.arange(60, 160.01, 1.0)])
+    xs = np.concatenate([np.arange(-600, -160, 4.0), np.arange(-160, -60, 1.0), np.arange(-60, 60, 0.4), np.arange(60, 160, 1.0), np.arange(160, 600.01, 4.0)])   # wide enough to reach the frame's edges (a gap showed at x +-160)
     ys = np.concatenate([np.arange(14.0, 70, 0.4), np.arange(70, 200.01, 1.0)])
     util.grid_mesh('lake_near', xs, ys, lake_height, M['lake_ice'], C['terrain'], mat2=M['snow'], mat_fn=lake_snow, smooth=False)
-    xs = np.arange(-1600, 1600.01, 6.0); ys = np.arange(200, 900.01, 6.0)
+    xs = np.arange(-1600, 1600.01, 6.0); ys = np.arange(194, 900.01, 6.0)
     util.grid_mesh('lake_far', xs, ys, lake_height, M['lake_ice'], C['far'], mat2=M['snow'], mat_fn=lake_snow, smooth=False)
     xs2 = np.arange(-2500, 2500.01, 10); ys2 = np.arange(860, 2400.01, 10)
     upland, _ = util.grid_mesh('far_shore', xs2, ys2, far_height, M['rock'], C['far'])
