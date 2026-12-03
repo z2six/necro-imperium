@@ -1,5 +1,7 @@
 import { Game, OfflineReport } from '../core/game';
-import { GLIMPSE, KEEPSAKE } from '../content/keepsakes';
+import { KEEPSAKE } from '../content/keepsakes';
+import { revealKeepsake } from './reveal';
+import { keepsakeValue } from '../core/glimpses';
 import { GameState } from '../core/state';
 import { Scene, ZOOM_HOLD } from '../render/scene';
 import { Assets } from '../render/assets';
@@ -101,6 +103,8 @@ export class UI {
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) document.addEventListener(ev, () => { clearInterval(this.holdTimer); this.holdTimer = 0; });
   }
 
+  /** the Keepsake reveal (ui/reveal.ts), above the game and the UI */
+  showReveal(id: string, d: { rank: number; up: boolean }) { const ks = KEEPSAKE[id]; if (!ks) return; void revealKeepsake(ks, { ...d, effect: ks.desc.split('. ').pop()!.replace('{v}', String(Math.round(keepsakeValue(id, d.rank) * 100))) }, this.g.st.settings.reduceMotion); }
   /** the battle canvas on screen (CSS px, with the zoom transform), for pinch focus and Glimpse taps */
   sceneRect() { const r = this.stage.getBoundingClientRect(), S = this.scene; return { left: r.left + S.tx, top: r.top + S.css.top + S.ty, width: S.css.w * S.zoom, height: S.css.h * S.zoom }; }
 
@@ -500,7 +504,7 @@ export class UI {
     if (k === 'relief') { const r = REGIONS[d.i]; this.toast(d.fell ? `the crown has retaken all of ${r.name}. your banner fell.` : `a relief army retook ${d.waves} waves of ${r.name}. its tithe shrinks.`); audio.play('retreat'); track('relief_arrival', { region: r.id, waves: d.waves, fell: d.fell }); }
     if (k === 'unlock') { const u = UNLOCK[d]; if (u) { this.banner(`new: ${u.name}`, 'jade'); audio.play('relic'); track('system_unlocked', { id: d, play_min: Math.round(this.g.st.stats.play / 60) }); } }
     if (k === 'expready') this.toast(`${EXP[d].name}: the party has returned`);
-    if (k === 'keepsake') { const ks = KEEPSAKE[d.keepsake]; this.banner(`${GLIMPSE[this.g.st.glim.drawn[REGIONS[this.g.st.region].id]?.id]?.cry ?? 'caught!'} ${ks.name}`, 'amber'); this.toast(d.up ? (d.rank > 1 ? `${ks.name} rank ${d.rank}/${ks.cap}` : `new keepsake: ${ks.name}`) : `${ks.name} is at its highest rank`); audio.play('relic'); native.vibrate(20); track('glimpse_caught', { keepsake: ks.id, rank: d.rank }); }
+    if (k === 'keepsake') { const ks = KEEPSAKE[d.keepsake]; this.showReveal(d.keepsake, d); this.toast(d.up ? (d.rank > 1 ? `${ks.name} rank ${d.rank}/${ks.cap}` : `new keepsake: ${ks.name}`) : `${ks.name} is at its highest rank`); audio.play('relic'); native.vibrate(20); track('glimpse_caught', { keepsake: ks.id, rank: d.rank }); }
     if (k === 'change' && this.open) this.renderPane();
   }
   battleEvents() {

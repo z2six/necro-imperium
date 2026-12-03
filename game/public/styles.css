@@ -205,3 +205,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .row.chal .tiers .tier.ok { border-color: var(--jade); } .row.chal .tiers .tier.ok b { color: var(--jade); }
 .row.chal .tiers .tier.done { border-color: #5a4c34; } .row.chal .tiers .tier.done b { color: var(--amber); }
 .row.chal .tiers .tier .ico { vertical-align: middle; }
+/* the Keepsake reveal: its own layer above the game and every UI; the toast sits above it (owner 2026-12-03) */
+#reveal { position: absolute; inset: 0; z-index: 30; pointer-events: auto; animation: rvin .25s ease-out; }
+#reveal canvas { position: absolute; left: 0; top: 0; }
+#reveal.out { animation: rvout .3s ease-in forwards; }
+#reveal .rv-txt { position: absolute; left: 6%; right: 6%; top: var(--rvy, 64%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: calc(var(--p) * 4); }
+#reveal .rv-kick { color: var(--amber); letter-spacing: .12em; opacity: 0; animation: rvup .4s .25s ease-out forwards; }
+#reveal .rv-name { font-size: calc(var(--p) * 16); line-height: 1.05; color: #fff4d6; text-shadow: 0 calc(var(--p) * 1) 0 #7a5426, 0 0 calc(var(--p) * 8) rgba(255, 190, 100, .7); opacity: 0; animation: rvname .55s .35s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+#reveal .rv-pips { display: flex; gap: calc(var(--p) * 3); opacity: 0; animation: rvup .4s .6s ease-out forwards; }
+#reveal .rv-pips i { width: calc(var(--p) * 5); height: calc(var(--p) * 5); border: var(--p) solid #7a5426; background: rgba(20, 14, 8, .6); }
+#reveal .rv-pips i.on { background: #ffd36a; border-color: #ffe9a8; box-shadow: 0 0 calc(var(--p) * 4) rgba(255, 200, 100, .8); }
+#reveal .rv-eff { color: var(--jade); opacity: 0; animation: rvup .4s .7s ease-out forwards; }
+#reveal .rv-flav { color: var(--mute); font-size: calc(var(--p) * 7); max-width: 22em; opacity: 0; animation: rvup .5s .9s ease-out forwards; }
+#reveal .rv-tap { position: absolute; left: 0; right: 0; bottom: calc(var(--p) * 30 + env(safe-area-inset-bottom)); text-align: center; color: var(--dim); opacity: 0; animation: rvtap 1.6s 1.4s ease-in-out infinite; }
+@keyframes rvin { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rvout { to { opacity: 0; } }
+@keyframes rvup { from { opacity: 0; transform: translateY(calc(var(--p) * 6)); } to { opacity: 1; transform: none; } }
+@keyframes rvname { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes rvtap { 0%, 100% { opacity: .25; } 50% { opacity: .8; } }
+#toast { z-index: 40; }
+.reduce #reveal * { animation-duration: .01s !important; animation-delay: 0s !important; }
