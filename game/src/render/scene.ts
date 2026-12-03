@@ -11,6 +11,8 @@ import { TRAIT_INFO } from '../content/traits';
 const ELITE_TINT = 'sepia(.6) saturate(2.2) hue-rotate(-28deg) brightness(1.05)';
 
 export const BW = 520, BH = 480, HZ = 330;
+/** seconds the camera holds after a pan, and after a zoom (Balance 2026-12-03; Concepts has the separate zoom hold as a proposal) */
+export const PAN_HOLD = 3.5, ZOOM_HOLD = 12;
 /** the crypt's foot line: set back from the front edge so it stands mid-row in the built stages */
 export const CRYPT_BASE = 470;   // owner 2026-11-30: keep the original placement
 /** perspective gimmick: sprites grow a little the lower (nearer) they stand. Mild on purpose: far units stay readable */
@@ -34,7 +36,7 @@ export class Scene {
     this.x = this.sc.getContext('2d')!; this.e = this.ec.getContext('2d')!; this.l = this.lc.getContext('2d')!; this.o = overlay.getContext('2d')!;
   }
   /** pinch-zoom (MGDD 18b): whole extra pixel scales on top of the base one, so the pixel art stays crisp */
-  zoom = 0; baseK = 4; devW = 1080; devH = 1920; zoomT = 0; onResize: (() => void) | null = null;
+  zoom = 0; zoomHold = 0; baseK = 4; devW = 1080; devH = 1920; zoomT = 0; onResize: (() => void) | null = null;
   static MAX_ZOOM = 2;
   layout(devW: number, devH: number) {
     this.devW = devW; this.devH = devH;
@@ -62,7 +64,7 @@ export class Scene {
     this.camX = this.clampCam(Math.round(wx - fx * this.vw));
     const lo = Math.min(0, BH - this.vh);
     this.camY = z ? Math.max(lo, Math.min(BH - this.vh, Math.round(wy - fy * this.vh))) : BH - this.vh;
-    this.manualT = 8; this.zoomT = 0;
+    this.zoomHold = z ? ZOOM_HOLD : 0; this.zoomT = 0;
     this.onResize?.();
   }
   get W() { return this.vw; }
@@ -379,9 +381,9 @@ export class Scene {
   get minCam() { return this.bgL; }
   get maxCam() { return Math.max(this.bgL, this.bgR - this.vw); }
   clampCam(v: number) { return Math.max(this.minCam, Math.min(this.maxCam, v)); }
-  pan(dx: number) { this.camX = this.clampCam(this.camX + dx); this.manualT = 8; }
+  pan(dx: number) { this.camX = this.clampCam(this.camX + dx); this.manualT = PAN_HOLD; if (this.zoom) this.zoomHold = ZOOM_HOLD; }
   /** start on the necromancer (owner 2026-11-30); the player drags freely from there */
-  home() { this.camX = this.clampCam(F.NECRO_X - this.vw * .4); this.manualT = 8; }
+  home() { this.camX = this.clampCam(F.NECRO_X - this.vw * .4); this.manualT = PAN_HOLD; }
   camTarget() {
     const b = this.g.battle;
     let front = F.HOLD_X; for (const u of b.units) if (u.state !== 'dead' && u.x > front) front = u.x;
@@ -392,10 +394,11 @@ export class Scene {
   frame(dt: number, alpha: number) {
     const g = this.g, b = g.battle, A = this.A, x = this.x, e = this.e, l = this.l;
     this.time += dt;
+    // camera holds (Balance 2026-12-03): a pan holds PAN_HOLD s; a zoom holds ZOOM_HOLD s (the Glimpse tap window is short),
+    // then steps back out one level every half second; the camera follows the fighting again only when fully zoomed out
     if (this.manualT > 0) this.manualT -= dt;
-    // zoom shares the pan's idle timer: once it runs out, step back out one level every half second
-    else if (this.zoom > 0 && (this.zoomT += dt) > .5) { this.setZoom(this.zoom - 1); this.manualT = 0; }
-    else { const t = this.camTarget(); this.camX += (t - this.camX) * Math.min(1, dt * 1.2); }
+    if (this.zoom > 0) { this.zoomHold -= dt; if (this.zoomHold <= 0 && (this.zoomT += dt) > .5) { this.setZoom(this.zoom - 1); this.zoomHold = 0; } }
+    else if (this.manualT <= 0) { const t = this.camTarget(); this.camX += (t - this.camX) * Math.min(1, dt * 1.2); }
     const reg = REGIONS[g.st.region];
     const bgId = bgFor(reg.bg, g.st.wave), bg = A.bg[bgId] ?? A.bg[reg.bg];
     const wide = bg.col.width > BW; this.bgL = wide ? -BG_MARGIN : 0; this.bgR = this.bgL + bg.col.width;

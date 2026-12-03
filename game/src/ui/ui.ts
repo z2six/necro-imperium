@@ -1,7 +1,7 @@
 import { Game, OfflineReport } from '../core/game';
 import { GLIMPSE, KEEPSAKE } from '../content/keepsakes';
 import { GameState } from '../core/state';
-import { Scene } from '../render/scene';
+import { Scene, ZOOM_HOLD } from '../render/scene';
 import { Assets } from '../render/assets';
 import { UNITS, UNIT, STRUCTS, STRUCT, RESEARCH, RELICS, RELIC, SLOTS, EXPEDITIONS, EXP, SIGILS, SPELLS, PRODUCTS, REGIONS, ENEMIES, BOSSES, ENEMY,
   RARITY_COLOR, Cost, Res, SpellId, Slot, WAVES_PER_REGION, AdPlacement } from '../core/content';
@@ -66,7 +66,7 @@ export class UI {
         const fx = (a.x + b.x) / 2 / window.innerWidth, fy = ((a.y + b.y) / 2 - this.sceneTop()) / (this.scene.vh * this.scene.k / this.dpr);
         if (d > pinchD * 1.3 && r < Scene.MAX_ZOOM) { this.scene.setZoom(r + 1, fx, fy); pinchD = d; }
         else if (d < pinchD / 1.3 && r > 0) { this.scene.setZoom(r - 1, fx, fy); pinchD = d; }
-        else this.scene.manualT = 8;
+        else this.scene.zoomHold = ZOOM_HOLD;
         return;
       }
       const dx = e.clientX - sx, dy = e.clientY - sy;
