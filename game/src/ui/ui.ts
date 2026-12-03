@@ -285,6 +285,9 @@ export class UI {
       case 'pin': st.settings.autoHide = !st.settings.autoHide; this.toast(st.settings.autoHide ? 'drawer hides when idle' : 'drawer pinned open'); break;
       case 'mult': st.settings.buyMult = Number(v); break;
       case 'expand': this.expanded = this.expanded === v ? null : v; break;
+      case 'psave': if (g.savePreset(+v)) this.toast(`preset ${+v + 1} saved`); break;
+      case 'pload': this.toast(g.loadPreset(+v) ? `preset ${+v + 1} loaded` : `preset ${+v + 1} is empty`); break;
+      case 'row': { const r = g.setRow(v); if (r) this.toast(`${UNIT[v].name}: ${r} row`); break; }
       case 'lvl': if (g.levelUp(v)) { audio.play('level'); native.vibrate(8); } break;
       case 'raise': { const r = g.summon(v); if (r === 'ok') { audio.play('summon'); native.vibrate(12); } else if (!repeat) this.toast(r === 'capacity' ? 'legion is at capacity. upgrade the crypt heart.' : r === 'cost' ? 'not enough corpses or souls' : r === 'unique' ? 'only one can be raised each reign' : 'locked'); break; }
       case 'build': if (g.upgradeStruct(v)) { audio.play('level'); native.vibrate(10); } break;

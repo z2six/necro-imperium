@@ -1,5 +1,6 @@
 import { GameState, newGame } from './state';
 import { drawGlimpses, catchGlimpse } from './glimpses';
+import { cycleRow, savePreset, loadPreset } from './formation';
 import { REGIONS, UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH, parseGift, CRYPT_MAX, cryptCost } from './content';
 import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats, eternalUnlocked } from './mods';
 import { Battle, grantRandomRelic, tally } from './battle';
@@ -39,6 +40,10 @@ export class Game {
   }
   on(l: Listener) { this.listeners.push(l); }
   notify(kind: string, data?: any) { for (const l of this.listeners) l(kind, data); }
+  // ---------------------------------------------------------------- formation (MGDD §09)
+  setRow(id: string) { const u = UNIT[id]; if (!u) return null; const r = cycleRow(this.st, id, u.role); this.battle.rehome(); this.notify('change'); return r; }
+  savePreset(i: number) { return savePreset(this.st, i); }
+  loadPreset(i: number) { if (!loadPreset(this.st, i, (u, v) => { const ok = setDual(this.st, u, v); if (ok) this.battle.reform(u); return ok; })) return false; this.battle.rehome(); this.recompute(); this.notify('change'); return true; }
   // ---------------------------------------------------------------- Glimpses (MGDD §18b)
   /** a Glimpse caught in the current region: Keepsake granted or ranked up */
   catchGlimpse() { const r = catchGlimpse(this.st, REGIONS[this.st.region].id); if (!r) return null; tally(this.st, 'glimpse'); this.recompute(); this.notify('keepsake', r); return r; }
@@ -297,7 +302,7 @@ export class Game {
       prestige: { count: st.prestige.count + 1, nodes: ascend ? {} : st.prestige.nodes, earned: ascend ? 0 : st.prestige.earned + gain, best: st.prestige.best },
       relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts,
       realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, relief: { ...newRelief(), free: st.relief.free, freeAt: st.relief.freeAt, bought: st.relief.bought }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, necro: st.necro, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
-      dominion: st.dominion, eternal: st.eternal, chal: st.chal, cata: ascend ? resetCata(st.cata) : st.cata, glim: st.glim,
+      dominion: st.dominion, eternal: st.eternal, chal: st.chal, cata: ascend ? resetCata(st.cata) : st.cata, glim: st.glim, formation: st.formation, presets: st.presets,
       settings: st.settings, tut: st.tut, unl: st.unl,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });

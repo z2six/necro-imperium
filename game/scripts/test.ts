@@ -398,5 +398,18 @@ await test('glimpses: drawn per region, caught once per dominion, keepsakes rank
   g.st.res.sigils = 0; const st2 = migrate(JSON.parse(JSON.stringify(g.st))); assert.equal(st2.glim.keep.chamberstick, cap);
 });
 
+console.log('formation and presets');
+await test('formation: rows move units, presets save and load, both survive succession', async () => {
+  const { ROW_X } = await import('../src/core/formation');
+  const g = new Game(); g.st.units.thrall.n = 6; g.battle.syncArmy(); for (let i = 0; i < 30; i++) g.battle.step(.1);
+  const homes = () => g.battle.units.filter(e => e.key === 'thrall' && !e.temp).map(e => e.homeX);
+  assert.ok(Math.max(...homes()) > ROW_X.mid, 'thralls start in the front row');
+  g.savePreset(0); assert.equal(g.setRow('thrall'), 'mid'); assert.equal(g.setRow('thrall'), 'back');
+  assert.ok(Math.max(...homes()) <= ROW_X.back + 5, 'back row after the change'); g.savePreset(1);
+  assert.ok(g.loadPreset(0)); assert.ok(Math.max(...homes()) > ROW_X.mid, 'preset 1 restores the front row');
+  assert.ok(g.loadPreset(1)); assert.equal(g.st.formation.thrall, 'back');
+  const st2 = migrate(JSON.parse(JSON.stringify(g.st))); assert.equal(st2.formation.thrall, 'back'); assert.ok(st2.presets[0]);
+});
+
 console.log(`test: ${failed ? 'FAILED' : 'OK'} — ${n} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

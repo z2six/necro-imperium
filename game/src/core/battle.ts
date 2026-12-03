@@ -1,5 +1,6 @@
 // Deterministic auto-battle simulation. Pure logic: no DOM, no rendering. Runs headless for offline/dev time skips.
 import { GameState } from './state';
+import { rowOf, ROW_X, ROW_STEP, type Row } from './formation';
 import { UNIT, UNITS, ENEMY, EnemyDef, REGIONS, SpellId, SPELLS, WAVES_PER_REGION, UnitDef } from './content';
 import { Mods, gwOf, enemyHpMult, enemyDmgMult, rewardMult, unitStats, awayCount, lvlMult, activeRule } from './mods';
 import { Rng } from './rng';
@@ -35,7 +36,7 @@ export interface Ent {
   poison: number; poisonT: number; slow: number; life: number; boss: boolean; float: boolean; elite?: boolean;
   /** counters (MGDD §12): armour shred per hit, slow on hit; a chilled foe stays slowed for chill seconds */
   shred?: number; slowHit?: number; chill?: number; chillAmt?: number;
-  role: string; kind: string; temp: boolean; taunt: boolean; splash: number; pierce: number; lifesteal: number;
+  role: string; row?: Row; kind: string; temp: boolean; taunt: boolean; splash: number; pierce: number; lifesteal: number;
   heal: number; aura: number; explode: number; lob: number; rangedResist: number; gold: number; souls: number; corpse: number; deadT: number; enraged: boolean;
   rise?: number; riseMax?: number; // seconds left climbing out of the grave (units only)
   healing?: boolean;               // the last action was a heal (casters play their heal row)
@@ -85,6 +86,18 @@ export class Battle {
   /** the form a newly raised unit takes (dual forms roll their split) */
   formFor(id: string) { return this.st.cata.dual[id] !== undefined ? rollForm(this.st, id, this.rng.next()) : formOf(this.st, id); }
   /** a form pick changed: the unit's living bodies take the new form */
+  /** home spot for the n-th unit standing in a row */
+  homeFor(row: Row, n: number, taunt?: boolean): [number, number] {
+    const slot = n % 6, rank = Math.floor(n / 6);
+    return [ROW_X[row] + (row === 'front' && taunt ? 8 : 0) - rank * ROW_STEP[row] - (slot % 2) * 5 + this.rng.next() * 4,
+      F.Y0 + 8 + slot * (F.Y1 - F.Y0 - 16) / 5 + (rank % 2) * 7 + this.rng.next() * 3];
+  }
+  /** after a formation change: every unit takes its row's spot again (they walk there) */
+  rehome() {
+    const n: Record<string, number> = {};
+    for (const e of this.units) { if (e.temp || e.state === 'dead') continue;
+      e.row = rowOf(this.st, e.key, e.role); const i = n[e.row] = (n[e.row] ?? -1) + 1; [e.homeX, e.homeY] = this.homeFor(e.row, i, e.taunt); }
+  }
   reform(id: string) { for (const e of this.units) if (e.key === id && !e.temp) e.form = this.formFor(id); this.refreshStats(); }
   refreshStats() {
     for (const e of this.units) {
@@ -103,15 +116,13 @@ export class Battle {
     const s = unitStats(this.st, this.m, u);
     const idx = this.units.length;
     const role = u.role;
-    // loose formation: files of 6 across the lanes, ranks stepping back toward the crypt
-    const same = this.units.filter(o => o.role === role && !o.temp).length;
-    const slot = same % 6, rank = Math.floor(same / 6);
-    const front = role === 'melee' ? F.HOLD_X + (u.taunt ? 8 : 0) : role === 'ranged' ? 150 : 128;
-    const hx = front - rank * (role === 'melee' ? 13 : 10) - (slot % 2) * 5 + this.rng.next() * 4;
-    const hy = F.Y0 + 8 + slot * (F.Y1 - F.Y0 - 16) / 5 + (rank % 2) * 7 + this.rng.next() * 3;
+    // formation rows (core/formation.ts): files of 6 across the lanes, ranks stepping back toward the crypt
+    const row = rowOf(this.st, u0.id, role);
+    const same = this.units.filter(o => o.row === row && !o.temp).length;
+    const [hx, hy] = this.homeFor(row, same, u.taunt);
     void idx;
     const e: Ent = {
-      id: this.nid++, side: 0, key: u.id, sprite: u.sprite, x: x ?? hx, y: y ?? hy, px: 0, py: 0, homeX: hx, homeY: hy,
+      id: this.nid++, side: 0, key: u.id, sprite: u.sprite, x: x ?? hx, y: y ?? hy, px: 0, py: 0, homeX: hx, homeY: hy, row,
       hp: s.hp, maxHp: s.hp, dmg: s.dmg, period: s.period, range: u.range, speed: u.speed, armor: u.armor ?? 0, evade: (u.evade ?? 0) + this.m.evade[u.family],
       magic: !!u.magic, holy: 0, t: this.rng.next() * s.period, target: -1, state: 'walk', animT: 0, atkT: 0, flash: 0, poison: 0, poisonT: 0, slow: 0,
       life: temp ? 25 : 1e9, boss: false, float: !!u.float, role, kind: u.family, temp, taunt: !!u.taunt, splash: u.splash ?? 0, pierce: u.pierce ?? 0,

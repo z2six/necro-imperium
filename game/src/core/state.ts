@@ -2,6 +2,7 @@ import { newRelief, type ReliefState } from './relief';
 import { checkUnlocks } from './unlocks';
 import { newCata, syncKeys, type CataState } from './catacombs';
 import { newGlim, type GlimState } from './glimpses';
+import type { Preset } from './formation';
 import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
 export const SAVE_VERSION = 10;
@@ -63,6 +64,10 @@ export interface GameState {
   cata: CataState;
   /** Glimpses drawn this Dominion cycle, caught ones, and the permanent Keepsakes with their ranks (core/glimpses.ts) */
   glim: GlimState;
+  /** formation: unit id -> 'front' | 'mid' | 'back' where it differs from the role's default (core/formation.ts); kept */
+  formation: Record<string, string>;
+  /** army presets (core/formation.ts): formation and dual splits per slot; kept */
+  presets: (Preset | null)[];
   daily: { day: string; claimed: boolean; streak: number };
   rates: { gold: number; souls: number; corpses: number; bones: number; essence: number; kps: number; wps: number };
   log: string[];
@@ -93,6 +98,8 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     unl: {},
     cata: newCata(),
     glim: newGlim(),
+    formation: {},
+    presets: [null, null],
     daily: { day: '', claimed: false, streak: 0 },
     rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     log: [],

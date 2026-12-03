@@ -1,5 +1,6 @@
 // Drawer tabs: one function per tab. A new tab = a function here + an entry in TABS (ui/shared.ts).
 import { Game, OfflineReport } from '../core/game';
+import { rowOf } from '../core/formation';
 import { GLIMPSE, KEEPSAKES } from '../content/keepsakes';
 import { keepsakeValue } from '../core/glimpses';
 import { GameState } from '../core/state';
@@ -39,6 +40,7 @@ function cataRow(ui: UI) {
 export function paneLegion(ui: UI) {
     const g = ui.g, st = g.st, m = g.m; const bm = st.settings.buyMult;
     let h = necroRow(ui) + cataRow(ui) + `<div class="ph"><span>legion ${usedCap(st, m)}/${m.cap}</span><span class="opts">${[1, 10, 0].map(v => `<button data-a="mult:${v}" class="${bm === v ? 'on' : 'mute'}">${v ? 'x' + v : 'max'}</button>`).join('')}</span></div>`;
+    h += `<div class="note" title="formation and dual splits">presets ${st.presets.map((p, i) => `<button class="chip" data-a="psave:${i}">save ${i + 1}</button><button class="chip ${p ? '' : 'mute'}" data-a="pload:${i}">load ${i + 1}</button>`).join('')}</div>`;
     for (const u of UNITS) {
       const us = st.units[u.id]; const unl = g.unitUnlocked(u.id);
       if (!unl) {
@@ -51,7 +53,7 @@ export function paneLegion(ui: UI) {
       const exp = ui.expanded === u.id;
       h += `<div class="row">${ui.portrait(u.sprite)}<div class="mid" data-a="expand:${u.id}"><span class="nm">${fu.name} <span class="mute">×${us.n}${away ? ` (${away} away)` : ''}</span></span>
         <span class="st"><span class="jade">lv ${us.lvl}</span><span class="mute">${statTxt}</span><span class="mute">hp ${fmt(s.hp)}</span></span>
-        <div class="pb"><i style="width:${(us.lvl % 25) / 25 * 100}%"></i></div>${exp ? `<span class="ds">${u.desc} cap ${unitCap(m, u)} · ${u.family} · ${u.role}. next milestone lv ${Math.ceil((us.lvl + 1) / 25) * 25} (x1.35).</span>` : ''}</div>
+        <div class="pb"><i style="width:${(us.lvl % 25) / 25 * 100}%"></i></div>${exp ? `<span class="ds">${u.desc} cap ${unitCap(m, u)} · ${u.family} · ${u.role}. next milestone lv ${Math.ceil((us.lvl + 1) / 25) * 25} (x1.35).</span><button class="chip" data-a="row:${u.id}">formation: ${rowOf(st, u.id, u.role)} row</button>` : ''}</div>
         <div class="side">${us.n > 0 ? `<button class="cta ${lu.ok ? 'ok' : ''}" data-a="lvl:${u.id}" data-hold="1"><span class="l">level up${lu.n > 1 ? ' x' + lu.n : ''}</span><span class="c">${ui.ico('soul')}${fmt(lu.cost)}</span></button>` : `<div class="cta"><span class="l mute">raise one first</span><span class="c mute">joins at lv ${g.joinLevel(u.id)}</span></div>`}
         <button class="cta sm ${canAfford(st, sc) && capOk ? 'ok' : ''}" data-a="raise:${u.id}"><span>${capOk ? 'raise +1' : 'no cap'}</span>${ui.costs(sc)}</button></div></div>`;
     }
