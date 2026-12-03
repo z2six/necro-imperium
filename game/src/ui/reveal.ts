@@ -39,8 +39,13 @@ interface Mote { x: number; y: number; vx: number; vy: number; t: number; life: 
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const back = (t: number) => { t = Math.min(1, Math.max(0, t)); const c = 2.2; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
-/** shows the reveal; resolves when the player closes it */
-export function revealKeepsake(k: KeepsakeDef, info: { rank: number; up: boolean; effect: string }, reduce: boolean): Promise<void> {
+/** Art's sprite for a Keepsake (assets/keepsakes/<id>.png, MADD 2.7b), else the code placeholder */
+function loadSprite(id: string): Promise<HTMLCanvasElement | HTMLImageElement> {
+  return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(placeholderSprite(id)); i.src = `./assets/keepsakes/${id}.png`; });
+}
+/** shows the reveal; resolves when the player closes it. One effect for every Keepsake: only REVEAL_LOOK, the sprite and the texts differ */
+export async function revealKeepsake(k: KeepsakeDef, info: { rank: number; up: boolean; effect: string }, reduce: boolean): Promise<void> {
+  const spr = await loadSprite(k.id);
   const look: RevealLook = REVEAL_LOOK[k.id] ?? REVEAL_LOOK.default;
   const host = document.getElementById('app')!;
   const el = document.createElement('div'); el.id = 'reveal';
@@ -53,7 +58,6 @@ export function revealKeepsake(k: KeepsakeDef, info: { rank: number; up: boolean
   let W = 0, H = 0;
   const size = () => { W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; };
   size(); window.addEventListener('resize', size);
-  const spr = placeholderSprite(k.id);
   // the sprite's own silhouette in white, for the shine sweep and the pop flash
   const white = document.createElement('canvas'); white.width = spr.width; white.height = spr.height;
   { const w = white.getContext('2d')!; w.drawImage(spr, 0, 0); w.globalCompositeOperation = 'source-in'; w.fillStyle = '#fff'; w.fillRect(0, 0, spr.width, spr.height); }
