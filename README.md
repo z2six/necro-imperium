@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.19.0
+# Necro Imperium: Idle Defense · private Android alpha 0.20.0
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,14 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.20.0
+- **Pinch-zoom** on the battle view, smooth with the fingers up to 3x; two fingers also move the view. It eases back 12 s after the last zoom; a pan returns after 3.5 s.
+- **Glimpses and Keepsakes:** zoom in on Frostgrave's inn door while the innkeeper peeks out and tap him. He startles and drops a brass chamberstick, a permanent Keepsake (+10% gold per rank, rank 5 max). New codex shelf and Glimpses page. Save v10.
+- **Formation:** each unit stands in the front, middle or back row (expand a unit in the legion tab). **Two army presets** save and load formation and dual-form splits.
+- The **necromancer** stands mid-lane before his crypt door; raised units walk out of the door.
+- **Drawer:** pinned by default (it stays until you swipe it down; older saves switch too, save v11); the pin button is quieter; the spell row fits on narrow phones.
+- **Tutorial:** "level up your thralls" and "raise" now point at the thrall's own buttons.
 
 ## What changed in 0.19.0
 - **The Catacombs** (MGDD §07b, basic version): a maze behind locked doors, one wing per region (a wing opens with that region's first conquest). Doors open only next to an open one and cost **Tomb Keys** (first conquest of each region, first kill of each boss, each Dominion; keys bank up before the Catacombs open and never reset). Door types: small chambers, shrines, sealed vaults, a spell crypt (new spell **drinking dark**), and 13 unit tombs. Opens with the first Blackfen conquest (`GATES.catacombs`). Entry: the legion tab.
