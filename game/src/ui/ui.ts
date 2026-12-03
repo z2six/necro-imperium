@@ -43,12 +43,15 @@ export class UI {
     g.on((k, d) => this.onGame(k, d));
     // swipe gestures on the scene
     let sx = 0, sy = 0, st = 0, lx = 0, panning = false, down = false, onScene = false;
-    // pinch-zoom: two fingers on the battlefield step the scene's pixel scale in or out
-    const touches = new Map<number, { x: number; y: number }>(); let pinchD = 0, pinched = false;
+    // pinch-zoom: two fingers on the battlefield zoom smoothly; the point between them stays under the fingers
+    const touches = new Map<number, { x: number; y: number }>(); let pinchD = 0, pinched = false, z0 = 1, Lx = 0, Ly = 0;
     const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    const mid = () => { const [a, b] = [...touches.values()]; return [(a.x + b.x) / 2, (a.y + b.y) / 2]; };
+    const box = () => { const r = this.stage.getBoundingClientRect(); return [r.left, r.top + this.scene.css.top]; };
+    const pinchStart = () => { const [mx, my] = mid(), [bx, by] = box(), S = this.scene; pinchD = spread(); z0 = S.zoom; Lx = (mx - bx - S.tx) / S.zoom; Ly = (my - by - S.ty) / S.zoom; };
     this.app.addEventListener('pointerdown', e => {
       if (down) {   // a second finger: a pinch when both are on the battlefield
-        if (onScene && touches.size === 1) { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinchD = spread(); pinched = true; panning = false; }
+        if (onScene && touches.size === 1) { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinchStart(); pinched = true; panning = false; }
         return;
       }
       touches.clear(); touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinched = false;
@@ -62,26 +65,23 @@ export class UI {
       if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pinched) {
         if (touches.size < 2) return;
-        const d = spread(), [a, b] = [...touches.values()], r = this.scene.zoom;
-        const fx = (a.x + b.x) / 2 / window.innerWidth, fy = ((a.y + b.y) / 2 - this.sceneTop()) / (this.scene.vh * this.scene.k / this.dpr);
-        if (d > pinchD * 1.3 && r < Scene.MAX_ZOOM) { this.scene.setZoom(r + 1, fx, fy); pinchD = d; }
-        else if (d < pinchD / 1.3 && r > 0) { this.scene.setZoom(r - 1, fx, fy); pinchD = d; }
-        else this.scene.zoomHold = ZOOM_HOLD;
+        const S = this.scene, z = Math.max(1, Math.min(Scene.MAX_ZOOM, z0 * spread() / Math.max(1, pinchD))), [mx, my] = mid(), [bx, by] = box();
+        S.setView(z, mx - bx - z * Lx, my - by - z * Ly); S.zoomHold = ZOOM_HOLD;
         return;
       }
       const dx = e.clientX - sx, dy = e.clientY - sy;
       if (!panning && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) panning = true;
-      if (panning) { this.scene.pan(-(e.clientX - lx) / (this.scene.k / this.dpr)); lx = e.clientX; }
+      if (panning) { this.scene.pan(-(e.clientX - lx) / (this.scene.k / this.dpr * this.scene.zoom)); lx = e.clientX; }
     }, { passive: true });
     this.app.addEventListener('pointercancel', e => { touches.delete(e.pointerId); if (touches.size === 0) { down = false; panning = false; } }, { passive: true });
     this.app.addEventListener('pointerup', e => {
       touches.delete(e.pointerId);
-      if (pinched) { if (touches.size === 0) down = false; return; }   // a pinch never opens or closes the drawer
+      if (pinched) { if (touches.size === 0) down = false; else if (touches.size === 1) { const [p] = [...touches.values()]; sx = lx = p.x; sy = p.y; } return; }   // a pinch never opens or closes the drawer
       down = false; if (panning) { panning = false; return; }
       const dx = e.clientX - sx, dy = e.clientY - sy; const fast = performance.now() - st < 600;
       // a still tap on the battlefield while zoomed in may catch a Glimpse (MGDD §18b)
-      if (onScene && Math.abs(dx) < 12 && Math.abs(dy) < 12 && this.scene.zoom && !this.modal.classList.contains('show')) {
-        const fx = e.clientX / window.innerWidth, fy = (e.clientY - this.sceneTop()) / (this.scene.vh * this.scene.k / this.dpr);
+      if (onScene && Math.abs(dx) < 12 && Math.abs(dy) < 12 && this.scene.zoomed && !this.modal.classList.contains('show')) {
+        const r = this.sceneRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
         if (this.scene.glimpseTap(fx, fy)) { this.g.catchGlimpse(); return; }
       }
       if (!fast || this.modal.classList.contains('show')) return;
@@ -101,8 +101,8 @@ export class UI {
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) document.addEventListener(ev, () => { clearInterval(this.holdTimer); this.holdTimer = 0; });
   }
 
-  /** the battle canvas's top edge on screen (CSS px), for pinch focus */
-  sceneTop() { return document.getElementById('gl')?.getBoundingClientRect().top ?? 0; }
+  /** the battle canvas on screen (CSS px, with the zoom transform), for pinch focus and Glimpse taps */
+  sceneRect() { const r = this.stage.getBoundingClientRect(), S = this.scene; return { left: r.left + S.tx, top: r.top + S.css.top + S.ty, width: S.css.w * S.zoom, height: S.css.h * S.zoom }; }
 
   // ------------------------------------------------------------------ layout
   layout() {
@@ -172,7 +172,7 @@ export class UI {
     return `<div class="sk"><button class="skill" data-a="cast:${id}" id="${label ? 'r' : 'd'}-${id}"><svg viewBox="-14 -14 28 28"><circle r="13" fill="none" stroke="#3c424c" stroke-width=".9"/><circle class="arc" r="13" fill="none" stroke="#6effcd" stroke-width="1" transform="rotate(-90)" stroke-dasharray="81.7" stroke-dashoffset="0"/></svg>${this.ico(s.icon)}</button><span class="t lbl" id="${label ? 'r' : 'd'}l-${id}">${s.id}</span></div>`;
   }
   updateHud() {
-    const ch = document.getElementById('crypthp'); if (ch) { ch.style.transform = `translateX(${-Math.round(this.scene.camX) * this.p}px)`; ch.style.visibility = this.scene.zoom ? 'hidden' : ''; }
+    const ch = document.getElementById('crypthp'); if (ch) { ch.style.transform = `translateX(${-Math.round(this.scene.camX) * this.p}px)`; ch.style.visibility = this.scene.zoomed ? 'hidden' : ''; }
     const g = this.g, st = g.st, b = g.battle, reg = REGIONS[st.region];
     const set = (id: string, h: string) => { const e = document.getElementById(id); if (e && e.innerHTML !== h) e.innerHTML = h; };
     const chl = st.challenge, cdef = chl ? CHALLENGE[chl.id] : null;

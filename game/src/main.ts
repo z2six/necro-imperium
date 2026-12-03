@@ -42,8 +42,8 @@ async function boot() {
   ui.onSave = () => { const t = performance.now(); if (t - lastSave > 1500) { lastSave = t; persist(); } };
 
   // ------------------------------------------------------------ layout
-  const layout = () => { ui.layout(); sizeCanvas(); };
-  const sizeCanvas = () => {
+  const layout = () => {
+    ui.layout();
     const dpr = window.devicePixelRatio || 1, H = window.innerHeight;
     const cw = scene.vw * scene.k, ch = scene.vh * scene.k;
     const top = Math.round(H * dpr) - ch; // align the bottom of the scene with the bottom of the screen
@@ -52,10 +52,17 @@ async function boot() {
       c.width = cw; c.height = ch;
       Object.assign(c.style, { width: cw / dpr + 'px', height: ch / dpr + 'px', top: top / dpr + 'px', left: '0px' });
     }
+    scene.css = { top: top / dpr, w: cw / dpr, h: ch / dpr, W: window.innerWidth, H }; scene.setView(1, 0, 0); viewKey = '';
     if (post) post.resize(scene.vw, scene.vh);
     if (ctx2d) ctx2d.imageSmoothingEnabled = false;
   };
-  scene.onResize = sizeCanvas;   // pinch-zoom changes the scene's pixel scale only, not the UI's
+  // pinch-zoom: the scene's view transform goes onto both battle canvases
+  let viewKey = '';
+  const applyView = () => {
+    const k = `${scene.zoom.toFixed(4)},${scene.tx.toFixed(1)},${scene.ty.toFixed(1)}`; if (k === viewKey) return; viewKey = k;
+    const tf = scene.zoom === 1 ? '' : `translate(${scene.tx}px, ${scene.ty}px) scale(${scene.zoom})`;
+    for (const c of [document.getElementById('gl') as HTMLElement, ovc]) { c.style.transformOrigin = '0 0'; c.style.transform = tf; }
+  };
   layout();
   let rz = 0;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(layout, 60); });
@@ -170,7 +177,7 @@ async function boot() {
     ui.frame(dt);
     g.battle.events.length = 0;
     // slow motion (dev 0.25x) also slows effects and animation so they can be inspected
-    scene.frame(dt * Math.min(1, runtime.speed), runtime.paused ? 1 : acc / DT);
+    scene.frame(dt * Math.min(1, runtime.speed), runtime.paused ? 1 : acc / DT); applyView();
     const reg = REGIONS[g.st.region].grade, q = g.st.settings.quality;
     if (post) {
       post.upload('sc', scene.sc); post.upload('em', scene.ec); post.upload('lt', scene.lc);

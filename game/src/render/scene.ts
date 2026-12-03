@@ -11,7 +11,7 @@ import { TRAIT_INFO } from '../content/traits';
 const ELITE_TINT = 'sepia(.6) saturate(2.2) hue-rotate(-28deg) brightness(1.05)';
 
 export const BW = 520, BH = 480, HZ = 330;
-/** seconds the camera holds after a pan, and after a zoom (Balance 2026-12-03; Concepts has the separate zoom hold as a proposal) */
+/** seconds the camera holds after a pan, and after a zoom (Balance 2026-12-03, owner-approved split timers, MGDD §18b) */
 export const PAN_HOLD = 3.5, ZOOM_HOLD = 12;
 /** the crypt's foot line: set back from the front edge so it stands mid-row in the built stages */
 export const CRYPT_BASE = 470;   // owner 2026-11-30: keep the original placement
@@ -35,37 +35,35 @@ export class Scene {
   constructor(public A: Assets, public g: Game, public overlay: HTMLCanvasElement) {
     this.x = this.sc.getContext('2d')!; this.e = this.ec.getContext('2d')!; this.l = this.lc.getContext('2d')!; this.o = overlay.getContext('2d')!;
   }
-  /** pinch-zoom (MGDD 18b): whole extra pixel scales on top of the base one, so the pixel art stays crisp */
-  zoom = 0; zoomHold = 0; baseK = 4; devW = 1080; devH = 1920; zoomT = 0; onResize: (() => void) | null = null;
-  static MAX_ZOOM = 2;
+  /** pinch-zoom (MGDD 18b, owner 2026-12-03: smooth with the fingers): a view transform on the battle canvases, screen =
+   *  box + t + zoom * local (CSS px, origin top-left). main.ts applies it; css is the canvas box set by main.ts */
+  zoom = 1; tx = 0; ty = 0; zoomHold = 0; baseK = 4; css = { top: 0, w: 412, h: 915, W: 412, H: 915 };
+  static MAX_ZOOM = 3;
   layout(devW: number, devH: number) {
-    this.devW = devW; this.devH = devH;
     const portrait = devH >= devW;
     this.baseK = portrait ? Math.max(1, Math.round(devW / 270)) : Math.max(1, Math.round(devH / 270), Math.ceil(devW / BW));
-    const k = this.baseK + this.zoom;
+    const k = this.baseK;
     this.k = k; this.vw = Math.ceil(devW / k); this.vh = Math.ceil(devH / k);
     for (const c of [this.sc, this.ec, this.lc, this.shc]) { c.width = this.vw; c.height = this.vh; }
     for (const c of [this.x, this.e, this.l]) c.imageSmoothingEnabled = false;
     this.camX = Math.min(this.camX, this.maxCam); this.camY = BH - this.vh;
     this.weather = [];
   }
-  /** a tap on the battlefield at screen fraction (fx, fy): catches a peeking Glimpse, only while zoomed in (MGDD §18b) */
+  get zoomed() { return this.zoom > 1.01; }
+  /** a tap on the battlefield at fraction (fx, fy) of the battle canvas: catches a peeking Glimpse, only while zoomed in (MGDD §18b) */
   glimpseTap(fx: number, fy: number) {
-    if (!this.zoom) return false;
+    if (this.zoom < 1.15) return false;
     const reg = REGIONS[this.g.st.region], bgId = bgFor(reg.bg, this.g.st.wave), run = this.fxRun.get(bgId);
     if (!run || !activeGlimpse(this.g.st, reg.id, bgId)) return false;
     return run.tap(this.camX + fx * this.vw - this.bgL, this.camY + fy * this.vh);
   }
-  /** zoom by whole steps, keeping the world point under screen fraction (fx, fy) where it is */
-  setZoom(z: number, fx = .5, fy = .5) {
-    z = Math.max(0, Math.min(Scene.MAX_ZOOM, z)); if (z === this.zoom) return;
-    const wx = this.camX + fx * this.vw, wy = this.camY + fy * this.vh;
-    this.zoom = z; this.layout(this.devW, this.devH);
-    this.camX = this.clampCam(Math.round(wx - fx * this.vw));
-    const lo = Math.min(0, BH - this.vh);
-    this.camY = z ? Math.max(lo, Math.min(BH - this.vh, Math.round(wy - fy * this.vh))) : BH - this.vh;
-    this.zoomHold = z ? ZOOM_HOLD : 0; this.zoomT = 0;
-    this.onResize?.();
+  /** set the zoom and offset, clamped so the canvas always covers the screen */
+  setView(z: number, tx: number, ty: number) {
+    const c = this.css; z = Math.max(1, Math.min(Scene.MAX_ZOOM, z));
+    this.zoom = z;
+    this.tx = Math.max(c.W - z * c.w, Math.min(0, tx));
+    this.ty = Math.max(c.H - c.top - z * c.h, Math.min(-c.top, ty));
+    if (z === 1) { this.tx = 0; this.ty = 0; }
   }
   get W() { return this.vw; }
   skies: Record<string, [string, string]> = {};
@@ -381,7 +379,7 @@ export class Scene {
   get minCam() { return this.bgL; }
   get maxCam() { return Math.max(this.bgL, this.bgR - this.vw); }
   clampCam(v: number) { return Math.max(this.minCam, Math.min(this.maxCam, v)); }
-  pan(dx: number) { this.camX = this.clampCam(this.camX + dx); this.manualT = PAN_HOLD; if (this.zoom) this.zoomHold = ZOOM_HOLD; }
+  pan(dx: number) { this.camX = this.clampCam(this.camX + dx); this.manualT = PAN_HOLD; if (this.zoomed) this.zoomHold = ZOOM_HOLD; }
   /** start on the necromancer (owner 2026-11-30); the player drags freely from there */
   home() { this.camX = this.clampCam(F.NECRO_X - this.vw * .4); this.manualT = PAN_HOLD; }
   camTarget() {
@@ -395,10 +393,10 @@ export class Scene {
     const g = this.g, b = g.battle, A = this.A, x = this.x, e = this.e, l = this.l;
     this.time += dt;
     // camera holds (Balance 2026-12-03): a pan holds PAN_HOLD s; a zoom holds ZOOM_HOLD s (the Glimpse tap window is short),
-    // then steps back out one level every half second; the camera follows the fighting again only when fully zoomed out
+    // then eases back out; the camera follows the fighting again only when fully zoomed out
     if (this.manualT > 0) this.manualT -= dt;
-    if (this.zoom > 0) { this.zoomHold -= dt; if (this.zoomHold <= 0 && (this.zoomT += dt) > .5) { this.setZoom(this.zoom - 1); this.zoomHold = 0; } }
-    else if (this.manualT <= 0) { const t = this.camTarget(); this.camX += (t - this.camX) * Math.min(1, dt * 1.2); }
+    if (this.zoom > 1) { this.zoomHold -= dt; if (this.zoomHold <= 0) { const z0 = this.zoom, z = z0 < 1.01 ? 1 : 1 + (z0 - 1) * Math.exp(-dt * 3), f = (z - 1) / (z0 - 1); this.setView(z, this.tx * f, this.ty * f); } }
+    if (!this.zoomed && this.manualT <= 0) { const t = this.camTarget(); this.camX += (t - this.camX) * Math.min(1, dt * 1.2); }
     const reg = REGIONS[g.st.region];
     const bgId = bgFor(reg.bg, g.st.wave), bg = A.bg[bgId] ?? A.bg[reg.bg];
     const wide = bg.col.width > BW; this.bgL = wide ? -BG_MARGIN : 0; this.bgR = this.bgL + bg.col.width;
