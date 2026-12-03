@@ -84,10 +84,10 @@ def build(quality='final', light=None, wide=False):
     mb.build('wall_fires', C['far'])
     # spires of the city over the wall
     mb = util.MeshBuilder()
-    for (sx, sy, h) in [(-50.0, 140.0, 46.0), (10.0, 180.0, 58.0), (35.0, 130.0, 42.0), (80.0, 200.0, 50.0), (-110.0, 220.0, 40.0)]:
+    for (sx, sy, h) in []:
         arch.round_masonry(mb, (sx, sy), 4.0, 3.4, 0, h, M, seed=1450 + int(sx), course=(1.0, 1.2), slen=(1.4, 2.4))
         arch.cone_roof(mb, (sx, sy), 4.3, h, 12.0, M, seed=1451 + int(sx), mat='slate', snow_cover=0.0)
-    mb.build('spires', C['far'])
+    pass   # (no spires: the owner, 20261203-0018 - we see the wall from outside the city)
 
     # ------------------------------------------------------------------ the palisade with its gap, chevaux-de-frise, banners
     mb = util.MeshBuilder(); rp = util.rng(1460)

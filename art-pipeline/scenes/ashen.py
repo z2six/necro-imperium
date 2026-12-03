@@ -71,15 +71,17 @@ def lights(sc, M, light, C):
         if o.type == 'LIGHT' and o.data.type in ('POINT', 'AREA'): o.data.energy *= LP['warm']
     import bmesh
     mb = util.MeshBuilder()
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=420)
-    disc = mats.emissive('sun_disc_' + light, LP['sun_disc'], 12.0, 'moon')
+    ecl = LP.get('eclipse')
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4 if ecl else 3, radius=1040 if ecl else 420)
+    disc = (mats.make('eclipse_disc', [(0.3, '#040203'), (0.7, '#060304')], 'moon', rough=1.0) if ecl
+            else mats.emissive('sun_disc_' + light, LP['sun_disc'], 12.0, 'moon'))
     mb.add_bm(bm, disc)
     o = mb.build('moon_disc', C['far'], location=tuple(Vector((0, -33, 18.2)) + Vector((-0.24, 0.96, 0.165)).normalized() * 20000))
     o.visible_shadow = False
     if LP.get('eclipse'):            # the corona: a glowing sphere just behind the black disc; run() keeps it centred
-        cm = mats.emissive('corona', '#ff3a2a', 9.0, 'moon')
+        cm = mats.emissive('corona', '#ff4a3c', 5.0, 'moon')      # the thin bright ring of the original painted eclipse
         mb = util.MeshBuilder()
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=640)
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1330)
         mb.add_bm(bm, cm)
         r = mb.build('corona', C['far']); r.visible_shadow = False
     for i, o in enumerate(sorted(bpy.data.objects, key=lambda o: o.name)):

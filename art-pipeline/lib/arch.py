@@ -128,16 +128,18 @@ def masonry_wall(mb, p0, p1, z0, H, T, M, seed=0, openings=(), course=(0.30, 0.4
         # mortar core (slightly inset) - shows through joints
         core_t = T - 2 * 0.06
         if openings:
-            # build the core around openings in vertical strips
-            cuts = sorted([(o.s - o.w / 2, o.s + o.w / 2, o) for o in openings], key=lambda t: t[0])
-            x = 0.0
-            for a, b, o in cuts:
-                if a > x: _core_piece(mb, p0, u, n, x, a, z0, z0 + H, core_t, M['mortar'])
-                if o.z > 0.01: _core_piece(mb, p0, u, n, a, b, z0, z0 + o.z, core_t, M['mortar'])
-                tp = o.top()
-                if tp < H: _core_piece(mb, p0, u, n, a, b, z0 + tp, z0 + H, core_t, M['mortar'])
-                x = b
-            if x < L: _core_piece(mb, p0, u, n, x, L, z0, z0 + H, core_t, M['mortar'])
+            # build the core around openings in vertical strips; openings stacked above each other (a door with a
+            # window over it) are cut together, so one never fills the other back in
+            xs_ = sorted({0.0, L} | {min(L, max(0.0, v)) for o in openings for v in (o.s - o.w / 2, o.s + o.w / 2)})
+            for a, b in zip(xs_[:-1], xs_[1:]):
+                if b - a < 1e-6: continue
+                m_ = (a + b) / 2
+                holes = sorted((o.z, o.top()) for o in openings if o.s - o.w / 2 < m_ < o.s + o.w / 2)
+                z = 0.0
+                for hz0, hz1 in holes:
+                    if hz0 > z + 0.01: _core_piece(mb, p0, u, n, a, b, z0 + z, z0 + hz0, core_t, M['mortar'])
+                    z = max(z, hz1)
+                if z < H: _core_piece(mb, p0, u, n, a, b, z0 + z, z0 + H, core_t, M['mortar'])
         else:
             _core_piece(mb, p0, u, n, 0, L, z0, z0 + H, core_t, M['mortar'])
     sd = 0.16  # stone depth

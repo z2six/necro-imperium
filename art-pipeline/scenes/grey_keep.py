@@ -50,7 +50,13 @@ def build(quality='final', light=None, wide=False):
     mb = util.MeshBuilder()
     arch.stair(mb, (0, ST_Y, 0.0), (0, 1), 10.0, N_ST, RISE, RUN, M, seed=1610, cheek=True, cheek_w=0.9, snow=False)
     ly0 = ST_Y + N_ST * RUN
-    arch.add_box(mb, (0, (ly0 + KY) / 2, LAND_Z / 2), (16.0, KY - ly0, LAND_Z), M['stone'])
+    TW = KW / 2 + 3.2                                          # out to the curtain walls (owner: no open air beside the stair)
+    arch.add_box(mb, (0, (ly0 + KY + 2) / 2, LAND_Z / 2 - 0.1), (2 * TW, KY + 2 - ly0, LAND_Z - 0.2), M['stone_dark'])
+    for sgn in (-1, 1):
+        a, b = (sgn * 5.0, sgn * TW)
+        p0, p1 = ((min(a, b), ly0), (max(a, b), ly0))
+        arch.masonry_wall(mb, p0, p1, 0, LAND_Z, 1.0, M, seed=1612 + sgn, cap=True, snow=False, course=(0.5, 0.7), slen=(0.8, 1.4))
+        arch.battlements(mb, p0, p1, LAND_Z, 1.0, M, seed=1613 + sgn, merlon=0.9, crenel=0.7, mh=1.0)
     for sgn in (-1, 1):
         for k in (0, N_ST // 2, N_ST):
             yy = ST_Y + k * RUN; zz = k * RISE
@@ -60,7 +66,7 @@ def build(quality='final', light=None, wide=False):
 
     # ------------------------------------------------------------------ the keep
     mb = util.MeshBuilder()
-    door = Opening(KW / 2, 0.0, 4.0, 6.5, 'passage', arch=True, frame=0.5)
+    door = Opening(KW / 2, 0.0, 4.0, 6.5, 'door', arch=True, frame=0.5)   # closed double doors (owner, 20261203-0018)
     wins = [Opening(KW / 2 + dx, z, 1.0, 2.2, 'window', arch=True, frame=0.25) for dx in (-6.0, 0.0, 6.0) for z in (11.0, 18.0)]
     arch.masonry_wall(mb, (-KW / 2, KY), (KW / 2, KY), LAND_Z, KH, 2.5, M, seed=1620, openings=[door] + wins, cap=False, snow=False,
                       course=(0.6, 0.8), slen=(0.9, 1.6))
@@ -73,13 +79,12 @@ def build(quality='final', light=None, wide=False):
             cx, cy = sx * KW / 2, KY + sy * KD
             arch.round_masonry(mb, (cx, cy), 3.0, 2.8, LAND_Z, KH + 6.0, M, seed=1625 + sx + sy * 3, course=(0.6, 0.8))
             arch.cone_roof(mb, (cx, cy), 3.2, LAND_Z + KH + 6.0, 7.0, M, seed=1626 + sx + sy * 3, mat='slate', snow_cover=0.0)
-    arch.add_box(mb, (0, KY + 1.0, LAND_Z + 3.0), (3.8, 0.2, 6.0), M['glass_dim'])
-    for k, (bx_, col) in enumerate([(-7.5, 'cloth_white'), (-3.0, 'cloth_gold'), (3.0, 'cloth_gold'), (7.5, 'cloth_white')]):
+    arch.add_box(mb, (0, KY - 1.12, LAND_Z + 4.2), (0.06, 0.06, 8.4), M['iron'])     # the seam between the two leaves
+    for k, (bx_, col) in enumerate([(-9.0, 'cloth_white'), (-3.0, 'cloth_gold'), (3.0, 'cloth_gold'), (9.0, 'cloth_white')]):
         props.banner(mb, (bx_, KY - 1.35, LAND_Z + KH - 3.0), 2.0, 11.0, (0, -1), M, col, seed=1630 + k)
     props.wall_torch(mb, sc, (-3.2, KY - 1.3, LAND_Z + 3.5), (0, -1), M, seed=1635, watts=120)
     props.wall_torch(mb, sc, (3.2, KY - 1.3, LAND_Z + 3.5), (0, -1), M, seed=1636, watts=120)
     mb.build('keep', C['architecture'])
-    stage.area(sc, (0, KY + 0.4, LAND_Z + 3.0), (math.radians(90), 0, 0), 3.4, 900, '#ffb060', size_y=6.0)
 
     # ------------------------------------------------------------------ arcaded curtain walls either side of the court
     mb = util.MeshBuilder()

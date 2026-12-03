@@ -55,12 +55,6 @@ def build(quality='final', light=None, wide=False):
         if rr.random() < 0.2: continue
         arch.add_box(mb, (xx, 8.5 + rr.uniform(-.3, .3), 0.05), (1.5, 1.0, 0.07), M['wood_grey'], rz=rr.uniform(-.05, .05))
     # gabions and powder barrels on the bank, ladders leaning on it
-    for k in range(18 if wide else 10):
-        gx = -xw + 6 + k * (2 * xw - 12) / (17 if wide else 9)
-        if abs(gx - MX) < 4: continue
-        arch.round_masonry(mb, (gx, BANK_Y + 1.2), 0.6, 0.6, BANK_H + 0.2, 1.1, M, seed=1510 + k, course=(0.2, 0.25), stone='wood') if False else None
-        bm = __import__('bmesh').new(); __import__('bmesh').ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.6, radius2=0.6, depth=1.1)
-        mb.add_bm(bm, M['wood'], util.mat_trs((gx, BANK_Y + 1.2, BANK_H + 0.9), (0, 0, 0), (1, 1, 1)))
     for (bx_, by_) in [(MX + 3.2, BANK_Y + 2.0), (MX + 4.0, BANK_Y + 2.4), (-14.0, BANK_Y + 1.8)]:
         props.barrel(mb, (bx_, by_, BANK_H + 0.4), M, seed=int(bx_ * 10), snow=False)
     for lx in (-22.0, 17.0):
@@ -75,9 +69,22 @@ def build(quality='final', light=None, wide=False):
     for (a, b) in [(-200.0, -40.0), (-40.0, 0.0), (0.0, 40.0), (40.0, 200.0)]:
         arch.masonry_wall(mb, (a, WY + 3.0), (b, WY + 3.0), 0, WH, 6.0, M, seed=1520 + int(a), cap=False, snow=False, course=(0.9, 1.2), slen=(1.4, 2.6))
     for bx_ in range(-180, 181, 22):
-        if abs(bx_ - MX) < 8: continue
-        arch.add_box(mb, (bx_, WY - 2.0, WH * 0.4), (4.0, 4.0, WH * 0.8), M['stone'], taper=0.35)
-    arch.round_masonry(mb, (-34.0, WY - 1.0), 8.0, 7.5, 0, WH + 10.0, M, seed=1530, course=(0.8, 1.0), slen=(1.2, 2.0))
+        if abs(bx_ - MX) < 8 or abs(bx_ - (-52.0)) < 12: continue
+        for k, (dp, hz) in enumerate(((4.0, 0.35), (3.0, 0.6), (2.0, 0.8))):   # stepped, back face flush on the wall
+            z0_ = WH * ([0.0, 0.35, 0.6][k]); z1_ = WH * hz
+            arch.add_box(mb, (bx_, WY - dp / 2 + 0.05, (z0_ + z1_) / 2), (3.6, dp, z1_ - z0_), M['stone'])
+            arch.add_box(mb, (bx_, WY - dp / 2 - 0.1, z1_ + 0.15), (3.8, dp * 0.7, 0.3), M['stone'], taper=0.3)
+    TXW = -52.0; zt_ = WH + 4.0                               # the round tower, further left, with corbels and merlons
+    arch.round_masonry(mb, (TXW, WY - 1.0), 8.0, 7.5, 0, zt_, M, seed=1530, course=(0.8, 1.0), slen=(1.2, 2.0))
+    for i in range(40):
+        a = 2 * math.pi * i / 40
+        arch.add_oriented_box(mb, (TXW + math.cos(a) * 7.4, WY - 1.0 + math.sin(a) * 7.4, zt_ - 0.4), (-math.sin(a), math.cos(a)),
+                              (math.cos(a), math.sin(a)), (0.5, 0.9, 0.8), M['stone'])
+    arch.round_masonry(mb, (TXW, WY - 1.0), 7.9, 7.9, zt_, 1.4, M, seed=1531, course=(0.6, 0.7), slen=(0.9, 1.4))
+    for i in range(20):
+        a = 2 * math.pi * (i + 0.5) / 20
+        arch.add_oriented_box(mb, (TXW + math.cos(a) * 7.7, WY - 1.0 + math.sin(a) * 7.7, zt_ + 2.1), (-math.sin(a), math.cos(a)),
+                              (math.cos(a), math.sin(a)), (1.4, 0.7, 1.5), M['stone'])
     # the mine: a timbered portal into the foundation, spoil heap, windlass, lantern
     mw, mh = 3.4, 3.8
     mz = float(ground(np.array([MX]), np.array([WY - 1.0]))[0]) - 0.2

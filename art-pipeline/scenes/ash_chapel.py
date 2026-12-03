@@ -39,12 +39,15 @@ def build(quality='final', light=None, wide=False):
         return np.exp(-((Y - 6.4 - (util.noise2(X * 0.04, 3.0, 1202, 2) - .5) * 1.2) / 4.3) ** 4)
     def ground_h(X, Y):
         return land(X, Y) - track(X, Y) * 0.04 + util.noise2(X * 1.1, Y * 1.1, 1203, 2) * 0.04
-    xs = np.arange(-xw, xw + 0.01, 0.2); ys = np.arange(-7, 60.0, 0.25)
+    xs = np.arange(-xw, xw + 0.01, 0.2); ys = np.arange(-7, 44.0, 0.25)
     util.grid_mesh('ground', xs, ys, ground_h, M['grass_dry'], C['terrain'], mat2=M['cobble'],
                    mat_fn=lambda X, Y: (track(X, Y) + (util.noise2(X * .25, Y * .5, 1204, 2) - .5) * 0.3) > 0.5)
-    xs2 = np.arange(-3000, 3000.01, 12); ys2 = np.arange(58, 6000.01, 12)
-    far, _ = util.grid_mesh('far', xs2, ys2, lambda X, Y: farmland(X, Y, 58.0, float(land(np.array([0.0]), np.array([58.0]))[0])),
-                            M['grass_dry'], C['far'])
+    def far_h(X, Y):          # continuous with the churchyard ground, easing into the far farmland (no seam)
+        w_ = np.clip((Y - 42.0) / 150.0, 0, 1)
+        return land(X, Y) * (1 - w_) + farmland(X, Y, 42.0, -6.0) * w_
+    xs2 = np.concatenate([np.arange(-3000, -100, 12.0), np.arange(-100, 100, 1.0), np.arange(100, 3000.01, 12.0)])
+    ys2 = np.concatenate([np.arange(42.0, 200, 1.0), np.arange(200, 6000.01, 12.0)])
+    far, _ = util.grid_mesh('far', xs2, ys2, far_h, M['grass_dry'], C['far'])
 
     # ------------------------------------------------------------------ the churchyard wall and lychgate
     mb = util.MeshBuilder()
@@ -65,7 +68,7 @@ def build(quality='final', light=None, wide=False):
     x0, x1, y0, y1 = CX - nw / 2, CX + nw / 2, CY - nd / 2, CY + nd / 2
     # the doors in the west gable end face us at an angle: the nave runs along y, gable toward the camera
     x0, x1, y0, y1 = CX - nd / 2, CX + nd / 2, CY - nw / 2, CY + nw / 2
-    ops = [Opening(nd / 2, 0.0, 2.6, 4.2, 'passage', arch=True, frame=0.3), Opening(nd / 2, 4.6, 1.2, 1.6, 'window', arch=True, frame=0.2)]
+    ops = [Opening(nd / 2, 0.0, 2.6, 3.4, 'passage', arch=True, frame=0.3), Opening(nd / 2, 5.3, 1.0, 1.2, 'window', arch=True, frame=0.2)]
     arch.masonry_wall(mb, (x0, y0), (x1, y0), zb, nh, 0.8, M, seed=1220, openings=ops, cap=False, snow=False, stone='stone_warm')
     side_w = [Opening(3.0 + 3.0 * i, 1.6, 0.9, 2.2, 'window', arch=True, frame=0.18) for i in range(3)]
     arch.masonry_wall(mb, (x0, y1), (x0, y0), zb, nh, 0.8, M, seed=1221, openings=side_w, cap=False, snow=False, stone='stone_warm')
@@ -73,7 +76,24 @@ def build(quality='final', light=None, wide=False):
     arch.masonry_wall(mb, (x1, y1), (x0, y1), zb, nh, 0.8, M, seed=1223, cap=False, snow=False, stone='stone_warm')
     arch.gable_roof(mb, x0, y0, x1, y1, zb + nh, 52, M, seed=1224, axis='y', over=0.5, mat='slate', snow_cover=0.0, gable_fill='stone_warm')
     # the inside glows: candles all the way to the altar
-    arch.add_box(mb, (CX, y0 + 1.0, zb + 1.8), (nd - 1.8, 0.1, 3.6), M['glass_dim'])
+    # the nave inside, seen through the open doors (owner, 20261203-0012: no glowing panel, show the inside)
+    arch.add_box(mb, (CX, CY, zb + 0.05), (nd - 1.6, nw - 1.6, 0.1), M['cobble'])
+    for k in range(7):                                         # pews either side of the aisle
+        yy = y0 + 2.6 + k * 1.3
+        for sgn in (-1, 1):
+            arch.add_box(mb, (CX + sgn * 2.1, yy, zb + 0.45), (2.6, 0.35, 0.1), M['wood'])
+            arch.add_box(mb, (CX + sgn * 2.1, yy + 0.2, zb + 0.75), (2.6, 0.08, 0.6), M['wood'])
+            for ex in (-1.2, 1.2):
+                arch.add_box(mb, (CX + sgn * 2.1 + ex, yy, zb + 0.3), (0.08, 0.35, 0.5), M['wood'])
+    arch.add_box(mb, (CX, y1 - 1.6, zb + 0.55), (2.2, 1.0, 1.1), M['stone'])                 # the altar, candles on it
+    arch.add_box(mb, (CX, y1 - 1.6, zb + 1.12), (2.3, 1.05, 0.04), M['cloth_red'])
+    rgc = util.rng(1235)
+    for k in range(7):
+        cxk = CX - 0.9 + k * 0.3
+        arch.add_box(mb, (cxk, y1 - 1.75, zb + 1.3), (0.06, 0.06, 0.32 + 0.1 * (k % 3)), M['bone'])
+        props.flame(mb, (cxk, y1 - 1.75, zb + 1.46 + 0.1 * (k % 3)), 0.12, 0.05, M['fire'], rgc)
+    for sgn in (-1, 1):                                        # the two door leaves stand open inward
+        arch.add_box(mb, (CX + sgn * 1.42, y0 + 1.1, zb + 1.7), (0.08, 1.3, 3.4), M['wood'])   # swung right back, clear of the view in
     # the bell tower on the far right corner, squat and square, a lantern in its open belfry
     tx, ty, ts, th = x1 + 1.8, y1 - 3.0, 4.8, 16.0
     for (p0, p1) in [((tx - ts / 2, ty - ts / 2), (tx + ts / 2, ty - ts / 2)), ((tx + ts / 2, ty - ts / 2), (tx + ts / 2, ty + ts / 2)),
@@ -85,8 +105,9 @@ def build(quality='final', light=None, wide=False):
     props.wall_torch(mb, sc, (CX - 1.8, y0 - 0.45, zb + 2.6), (0, -1), M, seed=1233, watts=60)
     props.wall_torch(mb, sc, (CX + 1.8, y0 - 0.45, zb + 2.6), (0, -1), M, seed=1234, watts=60)
     mb.build('chapel', C['architecture'])
-    stage.area(sc, (CX, y0 + 0.2, zb + 1.8), (math.radians(90), 0, 0), 2.0, 260, '#ffb060', size_y=3.4)
-    stage.point(sc, (CX, y0 - 2.0, zb + 1.2), 120, '#ffa050', radius=0.5)
+    stage.point(sc, (CX, y1 - 2.3, zb + 1.8), 160, '#ffb060', radius=0.4)          # the altar candles
+    stage.point(sc, (CX, CY - 1.0, zb + 4.5), 140, '#ffa050', radius=0.6)          # a candle wheel over the aisle
+    stage.point(sc, (CX, y0 + 2.5, zb + 2.6), 220, '#ffa050', radius=0.4)
 
     # ------------------------------------------------------------------ graves, each with its lantern on a crook
     mb = util.MeshBuilder(); rg = util.rng(1240)
@@ -96,12 +117,14 @@ def build(quality='final', light=None, wide=False):
     for i, (x, y) in enumerate(pts):
         z = float(land(np.array([x]), np.array([y]))[0])
         props.gravestone(mb, (x, y, z), M, seed=1300 + i, kind=i % 4, rz=rg.uniform(-.2, .2), lean=rg.uniform(-.12, .12))
-        if rg.random() < 0.45 and nl < 26:
+        if False:   # (owner: no lantern on every grave)
             nl += 1
             arch.add_box(mb, (x + 0.6, y, z + 0.9), (0.06, 0.06, 1.8), M['iron'])
             arch.add_box(mb, (x + 0.42, y, z + 1.78), (0.4, 0.05, 0.05), M['iron'])
             arch.add_box(mb, (x + 0.25, y, z + 1.55), (0.16, 0.16, 0.24), M['lantern'])
             stage.point(sc, (x + 0.25, y - 0.2, z + 1.55), 12, '#ffb060', radius=0.08)
+    for k, (lx, ly) in enumerate([(gx + 1.2, WALL_Y + 4.0), (CX - 2.2, y0 - 2.5), (CX + 2.2, y0 - 2.5)]):
+        props.lantern_post(mb, sc, (lx, ly, float(land(np.array([lx]), np.array([ly]))[0])), M, seed=1290 + k, watts=30)
     mb.build('graves', C['props'])
 
     # ------------------------------------------------------------------ yews and a couple of hamlet cottages beyond
