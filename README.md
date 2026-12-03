@@ -1,4 +1,4 @@
-# Necro Imperium: Idle Defense · private Android alpha 0.20.0
+# Necro Imperium: Idle Defense · private Android alpha 0.20.1
 
 ## Install
 Two APKs, signed with a throwaway alpha key. They install side by side.
@@ -9,6 +9,9 @@ Two APKs, signed with a throwaway alpha key. They install side by side.
 | `apk/necro-imperium-0.4.1-alpha-prod.apk` | Necro Imperium | production flavor. No dev tooling in the package at all, store shows "not connected", no ads. |
 
 Copy the APK to the phone and open it (allow "install unknown apps" for your file manager when Android asks). Android 7.0+.
+
+## What changed in 0.20.1
+- **Keepsake reveal:** catching a Glimpse opens a full-screen reveal above the game and the menus: the item breathes in front of turning multicolour rays, with a glow, a shine, item-specific particles, its name, rank pips, effect and a flavour line. Tap to close. The toast shows above it.
 
 ## What changed in 0.20.0
 - **Pinch-zoom** on the battle view, smooth with the fingers up to 3x; two fingers also move the view. It eases back 12 s after the last zoom; a pan returns after 3.5 s.
