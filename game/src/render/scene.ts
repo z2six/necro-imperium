@@ -587,6 +587,28 @@ export class Scene {
     // --- entities, depth sorted
     const ents: Ent[] = [...b.units, ...b.foes].sort((p, q) => p.y - q.y);
     const lerp = (p: number, c: number) => p + (c - p) * alpha;
+    // --- necromancer before his crypt door, depth-sorted with the fighters (owner 2026-12-03)
+    let necroDone = false;
+    const drawNecro = () => { if (necroDone) return; necroDone = true;
+      const nm = M.necromancer; const nx = F.NECRO_X, ny = F.CIRCLE_Y + 2;
+      const casting = b.necroCast > 0;
+      if (A.hero) {
+        this.hero.t += dt;
+        const [hs, hf] = this.heroFrame(b.necroCast), H = A.hero;
+        if (shA) { const sh = this.sil(H.img); this.castShadow(SX(nx), SY(ny), key, c => this.drawHero(c, sh, hs, hf, SX(nx), SY(ny))); this.flushShadows(shA); }
+        this.drawHero(x, H.img, hs, hf, SX(nx), SY(ny));
+        e.globalCompositeOperation = 'lighter'; this.drawHero(e, H.em, hs, hf, SX(nx), SY(ny)); e.globalCompositeOperation = 'source-over';
+        { const k = depthScale(SY(ny) + this.camY), si = this.sil(H.img); this.rim(SX(nx), SY(ny), H.foot * k, rimKey, (c, lx, ly) => this.drawAnim(c, H, si, hs, hf, lx, ly, k)); }
+        const castLit = hs === 'cast' && hf >= 2 && hf <= 4;
+        light(nx + 30, ny - 56, castLit ? 70 : 44, 'rgba(60,255,190,1)', castLit ? 1 : hs === 'spawn' ? .9 : .5);
+      } else {
+        const no = { t: this.time, mode: casting ? 'atk' : 'idle', atk: casting ? .2 : 0 };
+        if (shA) { const sa = this.sil(A.atlas); this.castShadow(SX(nx), SY(ny), key, c => this.spr(c, sa, nm, SX(nx), SY(ny), no)); this.flushShadows(shA); }
+        this.spr(x, A.atlas, nm, SX(nx), SY(ny), no);
+        e.globalAlpha = casting ? 1 : .7; this.spr(e, A.atlasE, nm, SX(nx), SY(ny), no); e.globalAlpha = 1;
+        light(nx + 12, ny - 50, casting ? 70 : 50, 'rgba(60,255,190,1)', casting ? 1 : .6);
+      }
+    };
     if (shA) {     // the fighters' cast shadows, all on the ground before any of them is drawn
       const sa = this.sil(A.atlas);
       for (const en of ents) {
@@ -610,6 +632,7 @@ export class Scene {
       }
     };
     for (const en of ents) {
+      if (en.y > F.CIRCLE_Y + 2) drawNecro();
       const m = M[en.sprite]; if (!m) continue;
       drawWall(en.y);
       const ex = SX(lerp(en.px, en.x)), ey = SY(lerp(en.py, en.y));
@@ -664,25 +687,7 @@ export class Scene {
       else if (en.float) light(en.x, en.y - 18, 26, 'rgba(90,255,210,1)', .35);
     }
     drawWall(1e9);
-    // --- necromancer at the crypt door
-    const nm = M.necromancer; const nx = F.NECRO_X, ny = F.CIRCLE_Y + 2;
-    const casting = b.necroCast > 0;
-    if (A.hero) {
-      this.hero.t += dt;
-      const [hs, hf] = this.heroFrame(b.necroCast), H = A.hero;
-      if (shA) { const sh = this.sil(H.img); this.castShadow(SX(nx), SY(ny), key, c => this.drawHero(c, sh, hs, hf, SX(nx), SY(ny))); this.flushShadows(shA); }
-      this.drawHero(x, H.img, hs, hf, SX(nx), SY(ny));
-      e.globalCompositeOperation = 'lighter'; this.drawHero(e, H.em, hs, hf, SX(nx), SY(ny)); e.globalCompositeOperation = 'source-over';
-      { const k = depthScale(SY(ny) + this.camY), si = this.sil(H.img); this.rim(SX(nx), SY(ny), H.foot * k, rimKey, (c, lx, ly) => this.drawAnim(c, H, si, hs, hf, lx, ly, k)); }
-      const castLit = hs === 'cast' && hf >= 2 && hf <= 4;
-      light(nx + 30, ny - 56, castLit ? 70 : 44, 'rgba(60,255,190,1)', castLit ? 1 : hs === 'spawn' ? .9 : .5);
-    } else {
-      const no = { t: this.time, mode: casting ? 'atk' : 'idle', atk: casting ? .2 : 0 };
-      if (shA) { const sa = this.sil(A.atlas); this.castShadow(SX(nx), SY(ny), key, c => this.spr(c, sa, nm, SX(nx), SY(ny), no)); this.flushShadows(shA); }
-      this.spr(x, A.atlas, nm, SX(nx), SY(ny), no);
-      e.globalAlpha = casting ? 1 : .7; this.spr(e, A.atlasE, nm, SX(nx), SY(ny), no); e.globalAlpha = 1;
-      light(nx + 12, ny - 50, casting ? 70 : 50, 'rgba(60,255,190,1)', casting ? 1 : .6);
-    }
+    drawNecro();
     // --- projectiles
     const byId = new Map<number, Ent>(); for (const u of b.units) byId.set(u.id, u); for (const f of b.foes) byId.set(f.id, f);
     for (const p of b.projs) {

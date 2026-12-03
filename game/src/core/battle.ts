@@ -25,7 +25,7 @@ export const FOE_GONE = { foe: 1.1, boss: 1.8 };
 export const tally = (st: GameState, k: string, n = 1) => { st.tally[k] = (st.tally[k] ?? 0) + n; };
 
 // the necromancer stands on the summoning circle in front of the crypt (crypt face at x≈86)
-export const F = { CRYPT_X: 84, NECRO_X: 104, HOLD_X: 182, ADV_X: 270, SPAWN_X: 500, MARCH_X: 312, Y0: 366, Y1: 460, CIRCLE_X: 104, CIRCLE_Y: 452 };
+export const F = { CRYPT_X: 84, NECRO_X: 96, HOLD_X: 182, ADV_X: 270, SPAWN_X: 500, MARCH_X: 312, Y0: 366, Y1: 460, CIRCLE_X: 96, CIRCLE_Y: 418, DOOR_X: 60, DOOR_Y: 412 };   // necromancer mid-lane before the crypt door (owner 2026-12-03)
 
 export interface Ent {
   id: number; side: 0 | 1; key: string; sprite: string;
@@ -122,7 +122,7 @@ export class Battle {
     const [hx, hy] = this.homeFor(row, same, u.taunt);
     void idx;
     const e: Ent = {
-      id: this.nid++, side: 0, key: u.id, sprite: u.sprite, x: x ?? hx, y: y ?? hy, px: 0, py: 0, homeX: hx, homeY: hy, row,
+      id: this.nid++, side: 0, key: u.id, sprite: u.sprite, x: x ?? (temp ? hx : F.DOOR_X + this.rng.next() * 6), y: y ?? (temp ? hy : F.DOOR_Y + this.rng.next() * 6 - 3), px: 0, py: 0, homeX: hx, homeY: hy, row,   // the raised walk out of the crypt door
       hp: s.hp, maxHp: s.hp, dmg: s.dmg, period: s.period, range: u.range, speed: u.speed, armor: u.armor ?? 0, evade: (u.evade ?? 0) + this.m.evade[u.family],
       magic: !!u.magic, holy: 0, t: this.rng.next() * s.period, target: -1, state: 'walk', animT: 0, atkT: 0, flash: 0, poison: 0, poisonT: 0, slow: 0,
       life: temp ? 25 : 1e9, boss: false, float: !!u.float, role, kind: u.family, temp, taunt: !!u.taunt, splash: u.splash ?? 0, pierce: u.pierce ?? 0,
