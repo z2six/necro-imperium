@@ -22,6 +22,9 @@ LIGHTS_ASH = {
     # the chapel: a russet night, the moon behind thin cloud, lanterns everywhere
     'ash_night': dict(zenith='#100c14', horizon='#4a2e2a', ground='#100c0c', sky=2.4, key=1.6, key_col='#e8c8b0',
                       key_angle=1.2, warm=1.2, sun_disc='#f0dcc8'),
+    # Greywall: the crimson eclipse; a black disc in a red corona, the land lit by a weak blood-red key and fires
+    'eclipse': dict(zenith='#0e0608', horizon='#4a1216', ground='#0c0808', sky=2.6, key=1.6, key_col='#ff5a48',
+                    key_angle=2.5, warm=1.3, sun_disc='#140406', eclipse=True),
 }
 
 
@@ -73,6 +76,12 @@ def lights(sc, M, light, C):
     mb.add_bm(bm, disc)
     o = mb.build('moon_disc', C['far'], location=tuple(Vector((0, -33, 18.2)) + Vector((-0.24, 0.96, 0.165)).normalized() * 20000))
     o.visible_shadow = False
+    if LP.get('eclipse'):            # the corona: a glowing sphere just behind the black disc; run() keeps it centred
+        cm = mats.emissive('corona', '#ff3a2a', 9.0, 'moon')
+        mb = util.MeshBuilder()
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=640)
+        mb.add_bm(bm, cm)
+        r = mb.build('corona', C['far']); r.visible_shadow = False
     for i, o in enumerate(sorted(bpy.data.objects, key=lambda o: o.name)):
         o.pass_index = i + 1
 
@@ -99,6 +108,9 @@ def run(build, marks, default_out):
     if a.moon:
         mx, my = (float(v) for v in a.moon.split(','))
         aim_moon(sc, mx - (WPX - 520) / 2, my)
+    m, r = bpy.data.objects.get('moon_disc'), bpy.data.objects.get('corona')
+    if m and r:
+        cam_p = Vector((0, -33.0, 18.2)); r.location = m.location + (m.location - cam_p).normalized() * 3000
     for nm, p in marks:
         x, y, z = stage.project(sc, cam, p); k = a.scale; print(f'{nm:14s} -> px ({x / k:6.1f}, {y / k:6.1f})')
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))
