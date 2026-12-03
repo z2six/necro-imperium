@@ -31,6 +31,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .chip { pointer-events: auto; background: var(--glass); border: var(--p) solid var(--line); padding: calc(var(--p) * 2) calc(var(--p) * 5); color: var(--ink); white-space: nowrap; }
 .chip.on { background: var(--cta); border-color: var(--jade2); color: #e6fff8; }
 .chip.warn { border-color: #6a4a2a; color: var(--amber); }
+/* the drawer pin: quiet, it is a setting, not a call to action (owner 2026-12-03) */
+#pin { background: transparent; border-color: transparent; color: var(--mute); opacity: .8; }
+#pin.on { background: transparent; border-color: var(--line); color: var(--dim); opacity: .6; }
 #boss { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--p) * 66 + env(safe-area-inset-top)); width: calc(var(--p) * 176); display: none; }
 #boss .bh { display: flex; justify-content: space-between; }
 #boss .bar { position: relative; height: var(--p); background: #3c3630; margin-top: calc(var(--p) * 3); }

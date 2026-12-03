@@ -5,7 +5,7 @@ import { newGlim, type GlimState } from './glimpses';
 import type { Preset } from './formation';
 import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface UnitState { lvl: number; n: number }
 export interface ObjState { id: string; target: number; base: number; done: boolean; claimed: boolean }
@@ -93,7 +93,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     stats: { kills: 0, play: 0, spells: 0, raised: 0, deaths: 0, retreats: 0 },
     ads: { day: '', used: {} }, surgeUntil: 0,
     ent: {}, gifts: {}, realm: { held: {}, record: {}, crypts: {} }, relief: newRelief(), reclaim: null, tally: {}, obj: { day: '', week: '', daily: [], weekly: [], dailyBonus: false, weeklyBonus: false }, necro: { xp: 0, talents: {}, seen: 1 }, challenge: null, chal: { week: '', done: {} }, contract: '', dominion: { count: 0, shards: 0, earned: 0, doctrine: '', ranks: {}, edicts: {} }, eternal: { count: 0, crowns: 0 }, cosmetic: { crypt: 'default', vfx: 'jade' },
-    settings: { autoHide: true, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
+    settings: { autoHide: false, hideDelay: 6, reduceMotion: false, quality: 'high', sound: true, buyMult: 1, shake: true, numbers: true, reminders: false },
     tut: { step: 0, done: false, seen: {} },
     unl: {},
     cata: newCata(),
@@ -123,6 +123,7 @@ export function migrate(raw: any): GameState {
   if ((raw?.v ?? 0) < 6) { const t = st.tally; st.necro.xp = (t.wave ?? 0) * 5 + (t.boss ?? 0) * 30 + (t.conquer ?? 0) * 150; } // 0.14: earlier play counts
   if ((raw?.v ?? 0) < 8) checkUnlocks(st); // 0.18: systems a player already reached stay open
   if ((raw?.v ?? 0) < 9) syncKeys(st); // 0.19: keys for conquests, bosses and Dominions already behind you
+  if ((raw?.v ?? 0) < 11) st.settings.autoHide = false; // owner 2026-12-03: the drawer is pinned by default; earlier saves start pinned too
   st.v = SAVE_VERSION;
   for (const k of Object.keys(st.res) as Res[]) if (!isFinite(st.res[k]) || st.res[k] < 0) st.res[k] = 0;
   return st;

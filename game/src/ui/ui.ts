@@ -529,6 +529,7 @@ export class UI {
     const c = $('#coach'), p = $('#pulse');
     if (!target || !text) { c.dataset.t = ''; c.classList.remove('show'); p.style.display = 'none'; this.coachStep = -1; return; }
     const el = document.querySelector(target) as HTMLElement | null; if (!el || !el.offsetParent) { c.classList.remove('show'); p.style.display = 'none'; return; }
+    if (c.dataset.t !== text && el.closest('#pane')) el.scrollIntoView({ block: 'nearest' });   // the target must be on screen
     const r = el.getBoundingClientRect();
     if (c.dataset.t !== text) { c.dataset.t = text; c.innerHTML = `<div>${text}</div><div class="skip"><span data-a="coachok">ok</span> · <span data-a="skiptut">skip tutorial</span></div>`; }
     c.classList.add('show');
@@ -543,10 +544,10 @@ export class UI {
     const steps: [() => boolean, string, string][] = [
       [() => true, '#hud .tl', 'the living climb the pass to burn your crypt. your legion fights on its own. every kill gives souls.'],
       [() => st.res.souls >= lvlCost(UNIT.thrall, st.units.thrall.lvl) && !this.open, this.land ? '#handle' : '#handle', 'souls gathered. swipe up (or tap here) to open the drawer.'],
-      [() => this.open && this.tab === 'legion', '#pane .row .cta', 'level up your thralls. hold the button to buy repeatedly.'],
-      [() => this.open && this.tab === 'legion' && st.res.corpses >= 3, '#pane .row .cta.sm', 'fallen enemies leave corpses. raise them into new skeletons.'],
+      [() => this.open && this.tab === 'legion', '#pane [data-a="lvl:thrall"]', 'level up your thralls. hold the button to buy repeatedly.'],
+      [() => this.open && this.tab === 'legion' && st.res.corpses >= 3, '#pane [data-a="raise:thrall"]', 'fallen enemies leave corpses. raise them into new skeletons.'],
       [() => this.open && st.res.gold >= 40, '#tab-crypt', 'gold builds your crypt. the crypt heart raises your legion capacity.'],
-      [() => this.open, '#pin', 'tip: pin the drawer to keep it open while you upgrade. you can change auto-hide in the menu too.'],
+      [() => this.open, '#pin', 'the pin keeps the drawer open until you swipe it down. unpin it to let it hide on its own.'],
       [() => g.battle.castable('burst'), this.open ? '#d-burst' : '#r-burst', 'cast soul burst on a crowd. kills from it give extra souls.'],
     ];
     if (t.step >= steps.length) { t.done = true; return this.coach(null); }

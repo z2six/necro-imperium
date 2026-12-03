@@ -40,7 +40,7 @@ function cataRow(ui: UI) {
 export function paneLegion(ui: UI) {
     const g = ui.g, st = g.st, m = g.m; const bm = st.settings.buyMult;
     let h = necroRow(ui) + cataRow(ui) + `<div class="ph"><span>legion ${usedCap(st, m)}/${m.cap}</span><span class="opts">${[1, 10, 0].map(v => `<button data-a="mult:${v}" class="${bm === v ? 'on' : 'mute'}">${v ? 'x' + v : 'max'}</button>`).join('')}</span></div>`;
-    h += `<div class="note" title="formation and dual splits">presets ${st.presets.map((p, i) => `<button class="chip" data-a="psave:${i}">save ${i + 1}</button><button class="chip ${p ? '' : 'mute'}" data-a="pload:${i}">load ${i + 1}</button>`).join('')}</div>`;
+    if (st.tut.done) h += `<div class="note" title="formation and dual splits">presets ${st.presets.map((p, i) => `<button class="chip" data-a="psave:${i}">save ${i + 1}</button><button class="chip ${p ? '' : 'mute'}" data-a="pload:${i}">load ${i + 1}</button>`).join('')}</div>`;
     for (const u of UNITS) {
       const us = st.units[u.id]; const unl = g.unitUnlocked(u.id);
       if (!unl) {
