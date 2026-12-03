@@ -1,4 +1,5 @@
 import { GATES } from '../content/gates';
+import { keepsakeMods } from './glimpses';
 import { cataMods } from './catacombs';
 import { titheShare } from './relief';
 import { GameState } from './state';
@@ -96,6 +97,7 @@ export function computeMods(st: GameState): Mods {
   applyTalents(st, m);
   applyDominion(st, m);
   if (st.cata) cataMods(st, m);
+  if (st.glim) keepsakeMods(st, m);
   // conquest: tithe from regions held this reign, plus eternal crypts
   for (const r of REGIONS) {
     const k = (st.realm?.held[r.id] ? r.tithe.held * titheShare(st, r.id) * (st.research.done.sovereign ? 1.25 : 1) : 0) + (st.realm?.crypts[r.id] ?? 0) * r.tithe.perCrypt;

@@ -383,5 +383,20 @@ await test('every B and C form differs from its A unit', async () => {
   for (const id of Object.keys(FORM_STATS)) { const u = UNITS.find((x: any) => x.id === id); for (const f of [1, 2]) assert.notDeepEqual({ ...formDef(u, f), name: '', desc: '' }, { ...u, name: '', desc: '' }, id + f); }
 });
 
+console.log('glimpses and keepsakes');
+await test('glimpses: drawn per region, caught once per dominion, keepsakes rank to their cap and survive every prestige', async () => {
+  const { DOMINION_GATE } = await import('../src/content/dominion');
+  const { KEEPSAKE } = await import('../src/content/keepsakes');
+  const { activeGlimpse } = await import('../src/core/glimpses');
+  const g = new Game(); const d = g.st.glim.drawn.frost; assert.ok(d, 'frostgrave has a draw'); assert.equal(d.id, 'innkeeper');
+  assert.ok(activeGlimpse(g.st, 'frost', d.bg)); assert.equal(activeGlimpse(g.st, 'frost', 'frost_2'), null);
+  const gold = g.m.gold; const r = g.catchGlimpse(); assert.ok(r && r.up && r.rank === 1); assert.ok(g.m.gold > gold, 'keepsake raises gold');
+  assert.equal(g.catchGlimpse(), null, 'caught: gone for the rest of the dominion'); assert.equal(activeGlimpse(g.st, 'frost', d.bg), null);
+  g.st.prestige.count = DOMINION_GATE.reigns - 1; g.st.prestige.earned = 400; g.st.realm.held[DOMINION_GATE.region] = true; g.recompute();
+  assert.ok(g.ascend() > 0); assert.equal(g.st.glim.keep.chamberstick, 1, 'keepsake kept'); assert.ok(!g.st.glim.caught.frost, 'dominion rerolls'); assert.ok(g.st.glim.drawn.frost);
+  const cap = KEEPSAKE.chamberstick.cap; for (let i = 0; i < cap + 2; i++) { g.st.glim.caught = {}; g.catchGlimpse(); } assert.equal(g.st.glim.keep.chamberstick, cap);
+  g.st.res.sigils = 0; const st2 = migrate(JSON.parse(JSON.stringify(g.st))); assert.equal(st2.glim.keep.chamberstick, cap);
+});
+
 console.log(`test: ${failed ? 'FAILED' : 'OK'} — ${n} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

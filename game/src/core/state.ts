@@ -1,9 +1,10 @@
 import { newRelief, type ReliefState } from './relief';
 import { checkUnlocks } from './unlocks';
 import { newCata, syncKeys, type CataState } from './catacombs';
+import { newGlim, type GlimState } from './glimpses';
 import { Res, Slot, SpellId, AdPlacement, UNITS, STRUCTS, REGIONS, WAVES_PER_REGION } from './content';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface UnitState { lvl: number; n: number }
 export interface ObjState { id: string; target: number; base: number; done: boolean; claimed: boolean }
@@ -60,6 +61,8 @@ export interface GameState {
   unl: Record<string, number>;
   /** the Catacombs: Tomb Keys, open doors, B/C form picks, writs, dual forms (core/catacombs.ts) */
   cata: CataState;
+  /** Glimpses drawn this Dominion cycle, caught ones, and the permanent Keepsakes with their ranks (core/glimpses.ts) */
+  glim: GlimState;
   daily: { day: string; claimed: boolean; streak: number };
   rates: { gold: number; souls: number; corpses: number; bones: number; essence: number; kps: number; wps: number };
   log: string[];
@@ -89,6 +92,7 @@ export function newGame(now = Date.now(), keep?: Partial<GameState>): GameState 
     tut: { step: 0, done: false, seen: {} },
     unl: {},
     cata: newCata(),
+    glim: newGlim(),
     daily: { day: '', claimed: false, streak: 0 },
     rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     log: [],

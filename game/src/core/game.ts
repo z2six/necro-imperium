@@ -1,4 +1,5 @@
 import { GameState, newGame } from './state';
+import { drawGlimpses, catchGlimpse } from './glimpses';
 import { REGIONS, UNIT, UNITS, STRUCT, RESEARCH_BY, RELIC, EXP, EXPEDITIONS, SIGIL, SpellId, Cost, Res, AdPlacement, AD_LIMITS, WAVES_PER_REGION, Slot, Rarity, RESEARCH, parseGift, CRYPT_MAX, cryptCost } from './content';
 import { computeMods, Mods, lvlCost, summonCost, structCost, canAfford, pay, usedCap, unitCap, awayCount, sigilsForSuccession, sigilNodeCost, rewardMult, unitStats, eternalUnlocked } from './mods';
 import { Battle, grantRandomRelic, tally } from './battle';
@@ -31,12 +32,16 @@ export class Game {
   listeners: Listener[] = []; dirty = true; acc = 0; objT = 0;
   constructor(st?: GameState) {
     this.st = st ?? newGame();
+    drawGlimpses(this.st, () => this.rng.next());   // new games and older saves get their Glimpse draw
     this.m = computeMods(this.st);
     this.battle = new Battle(this.st, this.m, (Date.now() & 0xffffff) + 1);
     this.battle.syncArmy();
   }
   on(l: Listener) { this.listeners.push(l); }
   notify(kind: string, data?: any) { for (const l of this.listeners) l(kind, data); }
+  // ---------------------------------------------------------------- Glimpses (MGDD §18b)
+  /** a Glimpse caught in the current region: Keepsake granted or ranked up */
+  catchGlimpse() { const r = catchGlimpse(this.st, REGIONS[this.st.region].id); if (!r) return null; tally(this.st, 'glimpse'); this.recompute(); this.notify('keepsake', r); return r; }
   // ---------------------------------------------------------------- catacombs (MGDD §07b)
   openDoor(id: string) { if (!openDoor(this.st, id)) return false; tally(this.st, 'door'); this.recompute(); return true; }
   pickForm(unit: string, f: number) { if (!pickForm(this.st, unit, f)) return false; this.battle.reform(unit); this.recompute(); this.notify('form', unit); return true; }
@@ -292,7 +297,7 @@ export class Game {
       prestige: { count: st.prestige.count + 1, nodes: ascend ? {} : st.prestige.nodes, earned: ascend ? 0 : st.prestige.earned + gain, best: st.prestige.best },
       relics: st.relics, codex: st.codex, stats: st.stats, ent: st.ent, gifts: st.gifts,
       realm: { held: {}, record: st.realm.record, crypts: st.realm.crypts }, relief: { ...newRelief(), free: st.relief.free, freeAt: st.relief.freeAt, bought: st.relief.bought }, tally: { ...st.tally, succession: (st.tally.succession ?? 0) + 1 }, obj: st.obj, necro: st.necro, cosmetic: st.cosmetic, // realm: the villagers retake the land; banners and eternal crypts remain
-      dominion: st.dominion, eternal: st.eternal, chal: st.chal, cata: ascend ? resetCata(st.cata) : st.cata,
+      dominion: st.dominion, eternal: st.eternal, chal: st.chal, cata: ascend ? resetCata(st.cata) : st.cata, glim: st.glim,
       settings: st.settings, tut: st.tut, unl: st.unl,
       daily: st.daily, ads: st.ads, log: st.log, clock: st.clock, lastSeen: st.lastSeen, rates: { gold: 0, souls: 0, corpses: 0, bones: 0, essence: 0, kps: 0, wps: 0 },
     });
@@ -317,6 +322,7 @@ export class Game {
     const D = this.st.dominion; D.count += 1; D.shards += gain; D.earned += gain; D.doctrine = '';
     tally(this.st, 'ascend'); gainXp(this.st, XP.ascend);
     this.rebirth(0, true);
+    drawGlimpses(this.st, () => this.rng.next(), true);   // a new Dominion cycle rerolls every region's Glimpse
     this.st.res.sigils = keep; this.recompute();
     this.notify('ascend', gain); this.notify('change');
     return gain;
@@ -337,7 +343,7 @@ export class Game {
   }
   /** swap in a whole state (save import, dev test profiles). */
   replaceState(st: GameState) {
-    this.st = st; this.m = computeMods(st);
+    this.st = st; drawGlimpses(st, () => this.rng.next()); this.m = computeMods(st);
     this.battle = new Battle(st, this.m, (Date.now() & 0xffffff) + 11); this.battle.syncArmy();
     this.notify('change');
   }

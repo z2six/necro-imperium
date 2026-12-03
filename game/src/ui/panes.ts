@@ -1,5 +1,7 @@
 // Drawer tabs: one function per tab. A new tab = a function here + an entry in TABS (ui/shared.ts).
 import { Game, OfflineReport } from '../core/game';
+import { GLIMPSE, KEEPSAKES } from '../content/keepsakes';
+import { keepsakeValue } from '../core/glimpses';
 import { GameState } from '../core/state';
 import { Scene } from '../render/scene';
 import { Assets } from '../render/assets';
@@ -237,7 +239,20 @@ export function paneCodex(ui: UI) {
         h += `<div class="row ${seen ? '' : 'locked'}">${seen ? ui.portrait(e.sprite) : '<div class="pt"></div>'}<div class="mid"><span class="nm ${e.boss ? 'amber' : ''}">${seen ? e.name : '???'}${e.boss && seen ? ', ' + e.title : ''}</span><span class="mute">${seen ? e.desc : 'not yet slain'}</span><span class="mute">${seen ? `slain ${fmt(k)} · ${e.kind}${e.trait ? ` · <span style="color:${TRAIT_INFO[e.trait].col}">${e.trait}</span> (counter: ${TRAIT_INFO[e.trait].counter})` : ''}${e.armor ? ' · armor ' + Math.round(e.armor * 100) + '%' : ''}${e.holy ? ' · holy' : ''}` : ''}</span></div></div>`;
       }
     }
+    h += keepsakeShelf(ui);
     return h + `<div class="sec"><span>chronicle</span></div><div class="note">kills ${fmt(st.stats.kills)} · spells ${fmt(st.stats.spells)} · raised ${fmt(st.stats.raised)} · retreats ${st.stats.retreats} · played ${fmtTime(st.stats.play)} · best wave ${st.prestige.best}</div>`;
+}
+
+/** the Keepsake shelf and the Glimpses page (MGDD §18b): nothing is named before it is first caught */
+function keepsakeShelf(ui: UI) {
+    const st = ui.g.st, G = st.glim;
+    let h = `<div class="ph"><span>keepsakes</span><span class="mute">${Object.keys(G.keep).length}/${KEEPSAKES.length} found</span></div>`;
+    for (const k of KEEPSAKES) { const r = G.keep[k.id] ?? 0;
+      h += `<div class="row ${r ? '' : 'locked'}"><div class="pt"></div><div class="mid"><span class="nm ${r ? 'amber' : ''}">${r ? `${k.name} <span class="mute">${r}/${k.cap}</span>` : '???'}</span><span class="mute">${r ? k.desc.replace('{v}', String(Math.round(keepsakeValue(k.id, r) * 100))) : 'something in the backdrops is watching you back.'}</span></div></div>`; }
+    h += `<div class="sec"><span>glimpses</span></div>`;
+    for (const r of REGIONS) { const d = G.drawn[r.id]; if (!d) continue; const g = GLIMPSE[d.id], known = (G.keep[g.keepsake] ?? 0) > 0;
+      h += `<div class="note">${r.name}: ${G.caught[r.id] ? `caught this dominion (${g.name})` : known ? `${g.name} lingers here again` : 'something stirs here. watch closely.'}</div>`; }
+    return h;
 }
 
 /** daily orders and weekly decrees, with their set bonus */

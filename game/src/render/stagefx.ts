@@ -1,6 +1,7 @@
 // Live stage layers from the art pipeline (art/imported/frostgrave-fx/README.md): animated fire and lamp patches whose
 // light power changes per frame, particle emitters (embers, smoke, snow, glints) and the Glimpse at a door.
 // All coordinates are backdrop pixels; the scene passes the backdrop's screen offset (bx, by).
+import { GLIMPSE_GAP } from '../content/keepsakes';
 
 export interface FirePatch { id: string; kind: string; x: number; y: number; w: number; h: number; frames: number; fps: number; levels: number[]; light: [number, number]; colImg: HTMLImageElement; emImg: HTMLImageElement }
 type Ramp = [number, string, number][];
@@ -64,7 +65,7 @@ function rampAt(r: Ramp, k: number): [string, number] { let c = r[0]; for (const
 export class StageFxRunner {
   pf: { f: number; t: number; hold: number }[];
   pts: Pt[] = []; acc: number[];
-  g = { mode: 'idle' as 'idle' | 'peek' | 'startle' | 'done', t: 0, next: 40 + Math.random() * 50 };
+  g = { mode: 'idle' as 'idle' | 'peek' | 'startle' | 'done', t: 0, next: rnd(GLIMPSE_GAP) * .5 };
   wisps: Wisp[] = []; mc: HTMLCanvasElement | null = null;
   constructor(public fx: StageFx) {
     this.pf = fx.fire.map(p => ({ f: Math.floor(Math.random() * p.frames), t: 0, hold: 0 }));
@@ -92,7 +93,7 @@ export class StageFxRunner {
     else { x = (e.x ?? 0) + Math.random() * (e.w ?? 1); y = (e.y ?? 0) + Math.random() * (e.h ?? 1); }
     return { e, x, y, vx: rnd(e.vx), vy: rnd(e.vy), t: 0, life: rnd(e.life, 1), ph: Math.random() * 6.28, cross: Math.random() < (e.cross ?? 0) };
   }
-  step(dt: number, reduce: boolean, quality: string) {
+  step(dt: number, reduce: boolean, quality: string, glimpseOn = false) {
     this.fx.fire.forEach((p, i) => { const s = this.pf[i]; if (reduce) return; s.t += dt; const fd = 1 / p.fps;
       while (s.t >= fd) { s.t -= fd; if (s.hold > 0) { s.hold--; continue; } s.f = (s.f + 1) % p.frames; if (Math.random() < .08) s.hold = 1 + Math.floor(Math.random() * 2); } });
     if (this.fx.mist && !reduce) { const W = this.mc!.width;
@@ -102,11 +103,19 @@ export class StageFxRunner {
     for (const p of this.pts) { p.t += dt; p.vy += (p.e.gravity ?? 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     this.pts = this.pts.filter(p => p.t < p.life && p.y < 482 && p.y > -20);
     if (this.pts.length > 1400) this.pts.splice(0, this.pts.length - 1400);
-    // the Glimpse: the peek plays now and then (the click and zoom come later)
-    const g = this.g; g.t += dt;
-    if (g.mode === 'idle' && g.t >= g.next && !reduce) { g.mode = 'peek'; g.t = 0; }
-    const G = this.fx.glimpse;
-    if (G && g.mode === 'peek' && g.t >= G.peek.frames / G.peek.fps) { g.mode = 'idle'; g.t = 0; g.next = 40 + Math.random() * 50; }
+    // the Glimpse (MGDD §18b): the peek plays often while it is drawn here and not caught; a zoomed-in tap startles it
+    const g = this.g, G = this.fx.glimpse; g.t += dt; if (!G) return;
+    if (g.mode === 'idle' && g.t >= g.next && !reduce && glimpseOn) { g.mode = 'peek'; g.t = 0; }
+    else if (g.mode === 'peek' && g.t >= G.peek.frames / G.peek.fps) { g.mode = 'idle'; g.t = 0; g.next = rnd(GLIMPSE_GAP); }
+    else if (g.mode === 'startle' && g.t >= G.startle.frames / G.startle.fps) { g.mode = 'done'; g.t = 0; }
+    else if (g.mode === 'done' && g.t >= 6) { g.mode = 'idle'; g.t = 0; g.next = rnd(GLIMPSE_GAP); }
+  }
+  /** a tap at backdrop pixel (px, py): true when it catches the peeking Glimpse (a clickable frame, inside its hit box) */
+  tap(px: number, py: number) {
+    const G = this.fx.glimpse, g = this.g; if (!G || g.mode !== 'peek') return false;
+    const f = Math.floor(g.t * G.peek.fps), [hx, hy, hw, hh] = G.peek.hit_box, pad = 4;
+    if (!G.peek.clickable.includes(f) || px < hx - pad || px > hx + hw + pad || py < hy - pad || py > hy + hh + pad) return false;
+    g.mode = 'startle'; g.t = 0; return true;
   }
   /** fire patches and the Glimpse: right after the backdrop */
   drawUnder(x: CanvasRenderingContext2D, e: CanvasRenderingContext2D, bx: number, by: number) {

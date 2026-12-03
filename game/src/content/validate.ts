@@ -2,6 +2,7 @@
 // product fails the build instead of the game. Returns a list of problems; empty = fine.
 import { DOORS, DOOR, CATA_ROOT } from './catacombs';
 import { FORM_STATS } from './forms';
+import { GLIMPSES, KEEPSAKE } from './keepsakes';
 import { UNITS, UNIT, ENEMIES, BOSSES, ENEMY, REGIONS, SPELLS, STRUCTS, RESEARCH, RESEARCH_BY, RELICS, EXPEDITIONS, SIGILS, PRODUCTS, AD_LIMITS, SLOTS } from './index';
 
 export function validateContent(sprites?: Set<string>): string[] {
@@ -39,6 +40,12 @@ export function validateContent(sprites?: Set<string>): string[] {
   if (sprites) {
     for (const u of UNITS) if (!sprites.has(u.sprite)) out.push(`unit ${u.id}: sprite "${u.sprite}" missing from the atlas`);
     for (const e of [...ENEMIES, ...BOSSES]) if (!sprites.has(e.sprite)) out.push(`enemy ${e.id}: sprite "${e.sprite}" missing from the atlas`);
+  }
+  // Glimpses and Keepsakes (MGDD §18b)
+  for (const g of GLIMPSES) {
+    if (!REGIONS.some(r => r.id === g.region)) out.push(`glimpse ${g.id}: unknown region ${g.region}`);
+    if (!KEEPSAKE[g.keepsake]) out.push(`glimpse ${g.id}: unknown keepsake ${g.keepsake}`);
+    if (!g.bgs.length || g.bgs.some(b => !b.startsWith(REGIONS.find(r => r.id === g.region)?.bg ?? '?'))) out.push(`glimpse ${g.id}: bgs must be backdrops of its region`);
   }
   return out;
 }

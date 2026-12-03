@@ -1,6 +1,7 @@
 import { Anim, Assets, BG_MARGIN, SpriteMeta, bgFor } from './assets';
 import { FORMS } from '../content/forms';
 import { StageFxRunner } from './stagefx';
+import { activeGlimpse } from '../core/glimpses';
 import { Game } from '../core/game';
 import { Ent, F, Ev, FOE_GONE } from '../core/battle';
 import { REGIONS, ENEMY } from '../core/content';
@@ -45,6 +46,13 @@ export class Scene {
     for (const c of [this.x, this.e, this.l]) c.imageSmoothingEnabled = false;
     this.camX = Math.min(this.camX, this.maxCam); this.camY = BH - this.vh;
     this.weather = [];
+  }
+  /** a tap on the battlefield at screen fraction (fx, fy): catches a peeking Glimpse, only while zoomed in (MGDD §18b) */
+  glimpseTap(fx: number, fy: number) {
+    if (!this.zoom) return false;
+    const reg = REGIONS[this.g.st.region], bgId = bgFor(reg.bg, this.g.st.wave), run = this.fxRun.get(bgId);
+    if (!run || !activeGlimpse(this.g.st, reg.id, bgId)) return false;
+    return run.tap(this.camX + fx * this.vw - this.bgL, this.camY + fy * this.vh);
   }
   /** zoom by whole steps, keeping the world point under screen fraction (fx, fy) where it is */
   setZoom(z: number, fx = .5, fy = .5) {
@@ -405,7 +413,7 @@ export class Scene {
     // live stage layers: animated fire and lamp pools, the Glimpse at its door
     let run = bg.fx ? this.fxRun.get(bgId) : undefined;
     if (bg.fx && !run) { run = new StageFxRunner(bg.fx); this.fxRun.set(bgId, run); }
-    if (run) { run.step(dt, this.reduce, this.quality); run.drawUnder(x, e, bx, by); }
+    if (run) { run.step(dt, this.reduce, this.quality, !!activeGlimpse(g.st, reg.id, bgId)); run.drawUnder(x, e, bx, by); }
     // tall portrait screens: extend the sky by stretching the top rows of the backdrop upward
     if (by > 0) {
       const top = this.skyCol(bgId, bg.col);
