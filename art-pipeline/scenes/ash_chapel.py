@@ -156,22 +156,28 @@ def build(quality='final', light=None, wide=False):
     # the hamlet climbing the slope behind the churchyard, either side of the chapel: cottages along a lane, a few
     # windows lit; then hedged fields over the first ridge, the windmill (bg_ash's) on it, the farmstead burning far
     # off to the left, woods and low hills: the far-field plan (owner, review 20261203-0558: no empty far field)
+    # no hamlet (owner, review 20261205-1505: "its a graveyard, not a town"): the graves run on up the slope, broken
+    # by a few small mausoleums, stone, unlit
     mb = util.MeshBuilder(); rc = util.rng(1262)
-    homes = [(-30.0, 52.0), (-41.0, 58.0), (-22.0, 64.0), (-52.0, 66.0), (-34.0, 74.0), (36.0, 56.0), (48.0, 62.0), (28.0, 70.0),
-             (60.0, 72.0), (42.0, 80.0), (-64.0, 54.0), (72.0, 58.0)] + ([(-86.0, 62.0), (-100.0, 72.0), (90.0, 66.0), (104.0, 76.0)] if wide else [])
-    for i, (hx, hy) in enumerate(homes):
-        hz = float(terrain(np.array([hx]), np.array([hy]))[0]); w2, d2 = rc.uniform(2.6, 3.4), rc.uniform(2.2, 2.6)
-        lit = rc.random() < 0.35
+    gp = nature.poisson(rc, (-xw - 40 if wide else -xw, xw + 40 if wide else xw), (50.0, 84.0), 4.2, 3000)
+    for i, (x, y) in enumerate(gp):
+        z = float(terrain(np.array([x]), np.array([y]))[0])
+        props.gravestone(mb, (x, y, z), M, seed=1500 + i, kind=i % 4, rz=rc.uniform(-.2, .2), lean=rc.uniform(-.14, .14))
+    mb.build('graves_far', C['props'])
+    mb = util.MeshBuilder()
+    maus = [(-26.0, 40.0), (-48.0, 58.0), (34.0, 46.0), (54.0, 66.0)] + ([(-84.0, 50.0), (88.0, 56.0)] if wide else [])
+    for i, (hx, hy) in enumerate(maus):
+        hz = float(terrain(np.array([hx]), np.array([hy]))[0]); w2, d2 = rc.uniform(1.4, 1.8), rc.uniform(1.8, 2.3)
+        arch.add_box(mb, (hx, hy, hz + 0.15), (w2 * 2 + 0.6, d2 * 2 + 0.6, 0.5), M['stone_warm'])          # plinth
         for (p0, p1) in [((hx - w2, hy - d2), (hx + w2, hy - d2)), ((hx + w2, hy - d2), (hx + w2, hy + d2)), ((hx + w2, hy + d2), (hx - w2, hy + d2)), ((hx - w2, hy + d2), (hx - w2, hy - d2))]:
-            ops = [Opening(w2, 0.8, 0.8, 0.9, 'window', frame=0.14)] if (p0[1] == hy - d2 and p1[1] == hy - d2) else []
-            arch.masonry_wall(mb, p0, p1, hz - 0.6, 3.4, 0.5, M, seed=1260 + i, openings=ops, cap=False, snow=False, stone='stone_warm')
-        if lit: arch.add_box(mb, (hx, hy - d2 + 0.1, hz - 0.6 + 1.25), (0.8, 0.12, 0.9), M['glass_dim'])
-        else: arch.add_box(mb, (hx, hy - d2 + 0.1, hz - 0.6 + 1.25), (0.8, 0.12, 0.9), M['glass_dark'])
-        arch.gable_roof(mb, hx - w2, hy - d2, hx + w2, hy + d2, hz + 2.8, 50, M, seed=1263 + i, axis='x', over=0.4, mat='thatch', snow_cover=0.0)
-        if rc.random() < 0.5: arch.add_box(mb, (hx + w2 * 0.6, hy, hz + 2.8 + d2 * 1.1), (0.6, 0.6, 1.6), M['stone_warm'])
-    mb.build('cottages', C['far'])
+            ops = [Opening(w2, 0.4, 1.0, 1.7, 'door', frame=0.16)] if (p0[1] == hy - d2 and p1[1] == hy - d2) else []
+            arch.masonry_wall(mb, p0, p1, hz + 0.4, 2.4, 0.45, M, seed=1560 + i, openings=ops, cap=False, snow=False, stone='stone_warm')
+        arch.add_box(mb, (hx, hy - d2 + 0.25, hz + 0.4 + 0.85), (1.0, 0.1, 1.7), M['iron'])                  # the iron door
+        arch.gable_roof(mb, hx - w2 - 0.2, hy - d2 - 0.2, hx + w2 + 0.2, hy + d2 + 0.2, hz + 2.8, 32, M, seed=1570 + i, axis='y', over=0.25, mat='stone_warm', snow_cover=0.0, gable_fill='stone_warm')
+        if i % 2 == 0: arch.add_box(mb, (hx, hy - d2 - 0.1, hz + 2.8 + w2 * 0.62 + 0.5), (0.14, 0.14, 1.0), M['stone_warm'])  # a cross
+    mb.build('mausoleums', C['architecture'])
     D = FF.Dresser(M, C, terrain, seed=2711)
-    for x0_, y0_, x1_, y1_ in [(-110, 86, 110, 96), (-160, 60, -70, 50), (70, 50, 160, 64)]:
+    for x0_, y0_, x1_, y1_ in [(-160, 88, 160, 96)]:                               # the graveyard's back hedge
         xs_ = np.linspace(x0_, x1_, 40); ys_ = np.linspace(y0_, y1_, 40) + (util.noise2(xs_ * 0.05, 1.0, 1270, 2) - .5) * 6
         D.line(list(zip(xs_, ys_)), 1.6, 'moss', 2.4, skip=0.05, seed=2712)
     xr = 1.2 if wide else 0.7
