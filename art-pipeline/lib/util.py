@@ -106,7 +106,7 @@ def _vnoise(x, y, seed):
     a = _hash(ix, iy, seed); b = _hash(ix + 1, iy, seed); c = _hash(ix, iy + 1, seed); d = _hash(ix + 1, iy + 1, seed)
     return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uy
 
-def grid_mesh(name, xs, ys, zfun, mat, collection=None, pass_index=0, smooth=True, mat2=None, mat_fn=None):
+def grid_mesh(name, xs, ys, zfun, mat, collection=None, pass_index=0, smooth=True, mat2=None, mat_fn=None, mats=None, mat_idx_fn=None):
     """a heightfield over the rectilinear grid xs × ys, z = zfun(X, Y) (numpy, vectorised).
     mat2 + mat_fn(Xc, Yc) -> bool per face assigns a second material (e.g. trampled snow along a path)"""
     X, Y = np.meshgrid(xs, ys)
@@ -126,6 +126,11 @@ def grid_mesh(name, xs, ys, zfun, mat, collection=None, pass_index=0, smooth=Tru
         me.materials.append(mat2)
         Xc = (X[:-1, :-1] + X[1:, 1:]) / 2; Yc = (Y[:-1, :-1] + Y[1:, 1:]) / 2
         sel = np.asarray(mat_fn(Xc, Yc)).ravel().astype(np.int32)
+        me.polygons.foreach_set('material_index', sel)
+    elif mats:                       # several materials: mat_idx_fn(Xc, Yc) -> int per face (0 = mat, k = mats[k-1])
+        for m_ in mats: me.materials.append(m_)
+        Xc = (X[:-1, :-1] + X[1:, 1:]) / 2; Yc = (Y[:-1, :-1] + Y[1:, 1:]) / 2
+        sel = np.clip(np.asarray(mat_idx_fn(Xc, Yc)).ravel(), 0, len(mats)).astype(np.int32)
         me.polygons.foreach_set('material_index', sel)
     me.polygons.foreach_set('use_smooth', [smooth] * len(me.polygons))
     ob = bpy.data.objects.new(name, me); ob.pass_index = pass_index

@@ -54,7 +54,10 @@ class Scene:
         self.moon_c = (xs.mean() + .5, ys.mean() + .5, math.sqrt(len(xs) / math.pi))
         sk = self.sky & (rows < 30); self.sky_top = self.img[sk].mean(0)
         sk = self.sky & (rows > rows[self.sky].max() - 14); self.sky_bot = self.img[sk].mean(0)
-        self.hz = int(np.nonzero(self.mtn.any(1))[0].max()) + 1     # the mountains' foot: the drawn horizon
+        if self.mtn.any():
+            self.hz = int(np.nonzero(self.mtn.any(1))[0].max()) + 1     # the mountains' foot: the drawn horizon
+        else:                                                           # no mountains (Ashen, Greywall): the sky's foot
+            self.hz = int(np.nonzero((self.sky | self.moon).any(1))[0].max()) + 1
 
     # ---------------------------------------------------------------- old-style layers, each masked by the 3D passes
     def old_sky(self, out, em, clouds=True, aurora=False, stars=110):

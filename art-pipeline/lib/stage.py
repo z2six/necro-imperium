@@ -1,4 +1,5 @@
 """Scene-level setup: empty scene, render settings, passes, camera helpers, world sky, light groups."""
+import os
 import bpy, math
 from mathutils import Vector
 
@@ -24,6 +25,16 @@ def render_settings(sc, w, h, samples=64, denoise=True, bounces=4, clamp_ind=4.0
     sc.render.film_transparent = False
     sc.cycles.pixel_filter_type = 'BLACKMAN_HARRIS'; sc.cycles.filter_width = 1.2
     if threads: sc.render.threads_mode = 'FIXED'; sc.render.threads = threads
+    if os.environ.get('NI3D_GPU'):           # opt-in GPU (OPTIX/CUDA); CPU stays the default so old outputs reproduce
+        pr = bpy.context.preferences.addons['cycles'].preferences
+        for kind in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
+            try:
+                pr.compute_device_type = kind; pr.get_devices()
+                gpus = [d for d in pr.devices if d.type == kind]
+                if gpus:
+                    for d in pr.devices: d.use = d.type == kind
+                    sc.cycles.device = 'GPU'; print('render on', kind, [d.name for d in gpus]); break
+            except Exception: pass
 
 def enable_passes(sc, lightgroups=('moon', 'sky', 'warm')):
     vl = sc.view_layers[0]

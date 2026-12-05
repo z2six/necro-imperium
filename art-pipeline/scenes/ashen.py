@@ -48,6 +48,10 @@ def library_ash():
     L['water'] = mk('water', [(0.3, '#121a14'), (0.7, '#1a241c')], 'ice', scale=0.3, rough=0.04, spec=0.8)
     L['moss'] = mk('moss', [(0.3, '#2a3420'), (0.7, '#38442a')], 'needles', scale=1.0, rough=0.95)
     L['leaf_dead'] = mk('leaf_dead', [(0.3, '#4a2e1a'), (0.7, '#6a3e20')], 'needles', scale=1.2, rough=0.9)
+    L['plaster_burnt'] = mk('plaster_burnt', [(0.25, '#7a6a58'), (0.55, '#8e7e68'), (0.85, '#6e5e4e')], 'plaster', scale=0.9, rough=0.95)
+    L['stubble'] = mk('stubble', [(0.25, '#5e5032'), (0.55, '#6c5c38'), (0.85, '#625434')], 'ground', scale=0.4, rough=0.95, bump=0.3, bump_scale=4)
+    L['plough'] = mk('plough', [(0.25, '#3c2e22'), (0.55, '#463628'), (0.85, '#403024')], 'ground', scale=0.6, rough=0.9, bump=0.5, bump_scale=6)
+    L['cloth_white'] = mk('cloth_white', [(0.3, '#c8c0ae'), (0.7, '#ddd6c4')], 'cloth', scale=2, rough=0.9)
     L['snow'] = L['moss']           # helpers that cap walls and sills with "snow" get moss instead
     L['snow_road'] = L['mud']
     return L
@@ -113,8 +117,12 @@ def run(build, marks, default_out):
     m, r = bpy.data.objects.get('moon_disc'), bpy.data.objects.get('corona')
     if m and r:
         cam_p = Vector((0, -33.0, 18.2)); r.location = m.location + (m.location - cam_p).normalized() * 3000
+    mk = {}
     for nm, p in marks:
         x, y, z = stage.project(sc, cam, p); k = a.scale; print(f'{nm:14s} -> px ({x / k:6.1f}, {y / k:6.1f})')
+        mk[nm] = [round(x / k, 1), round(y / k, 1)]
+    if os.environ.get('NI3D_MARKS'):          # the projected marks as json (flame seats for the layout still, fx specs)
+        import json; json.dump(mk, open(os.environ['NI3D_MARKS'], 'w'), indent=1)
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))
     if a.passes:
         stage.enable_passes(sc); sc.render.filepath = a.out

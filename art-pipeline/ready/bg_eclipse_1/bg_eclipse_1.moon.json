@@ -1,0 +1,7 @@
+{
+ "x": 520.0,
+ "y": 60.7,
+ "r": 33.3,
+ "glow": "#ff5a48",
+ "note": "disc centre and radius in backdrop pixels; draw a soft additive glow here (slow breathing)"
+}

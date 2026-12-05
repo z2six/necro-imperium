@@ -42,8 +42,9 @@ E_.append(dict(id='snow_near', kind='snow', x=0, y=-12, w=1040, h=10, rate=12, l
 drawn = np.array(Image.open(f'{FG}/drawn/final.png').convert('RGB')); conv = np.array(Image.open(f'{FG}/conv/final.png').convert('RGB'))
 mat, dep = D['mat'], D['depth']; m = lum(D['lg_moon']); w_ = lum(D['lg_warm']); nz = D['normal'][..., 2]
 snow = (mat == 1) & (drawn == conv).all(-1) & (dep < 120)
-g = snow & (m > np.percentile(m[snow], 70)) & (nz > 0.4) & (m > 0.6 * w_)
-L = drawn.astype(float).mean(-1); g &= L > np.percentile(L[snow], 55)
+g = np.zeros(snow.shape, bool) if not snow.any() else snow & (m > np.percentile(m[snow], 70)) & (nz > 0.4) & (m > 0.6 * w_)
+L = drawn.astype(float).mean(-1)
+if snow.any(): g &= L > np.percentile(L[snow], 55)
 Image.fromarray((g * 255).astype(np.uint8)).save(f'{OUT}/{STAGE}_glints.png')
 E_.append(dict(id='snow_glints', kind='glint', mask=f'{STAGE}_glints.png', rate=7, life=[0.35, 0.7],
                ramp=[[0.0, '#ffffff', 0.0], [0.3, '#f4f8ff', 1.0], [0.6, '#dbe6ff', 0.7], [1.0, '#dbe6ff', 0.0]],

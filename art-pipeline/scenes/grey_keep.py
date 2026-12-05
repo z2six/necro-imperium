@@ -15,6 +15,7 @@ from mathutils import Vector
 from lib import stage, arch, nature, props, util, mats
 from lib.arch import Opening
 from scenes.ashen import LANE, library_ash, farmland, lights, run
+from scenes import farfield as FF
 
 ST_Y = LANE + 4.0            # the stair's foot
 N_ST, RISE, RUN = 20, 0.3, 0.5
@@ -35,9 +36,10 @@ def build(quality='final', light=None, wide=False):
 
     # ------------------------------------------------------------------ the court: big worn flagstones
     mb = util.MeshBuilder(); rf = util.rng(1601)
-    arch.add_box(mb, (0, (ST_Y - 7) / 2 + 3, -0.3), (2 * xw + 40, ST_Y + 14, 0.6), M['stone_dark'])
+    # the court runs on under the stair, the landing and the curtain walls (owner: no dead space under the foundations)
+    arch.add_box(mb, (0, (KY + 3 - 7) / 2, -0.3), (2 * xw + 40, KY + 3 + 7, 0.6), M['stone_dark'])
     y = -7.0
-    while y < ST_Y + 2:
+    while y < KY + 2:
         d = rf.uniform(0.9, 1.3); x = -xw - 20 + rf.uniform(0, 0.8)
         while x < xw + 20:
             w = rf.uniform(1.0, 1.8)
@@ -99,20 +101,59 @@ def build(quality='final', light=None, wide=False):
         for k in range(3 if not wide else 6):
             props.hanging_lantern(mb, sc, (x0 + sgn * (6.0 + k * 12.0), ST_Y + 2.6, 3.6), M, seed=1645 + k + sgn * 10, watts=30)
     mb.build('curtain', C['architecture'])
-    mb = util.MeshBuilder()                                    # the city's roofs and spires beyond the court
+    # the city beyond the court, all the way to its outer wall; then the hills outside, where the siege camp's fires
+    # burn (owner, review 20261203-0558: the valley behind was an empty desert). The far field's plan: roofs in
+    # receding bands, the outer wall and its towers as one band, the hills with their fires as the last.
+    mb = util.MeshBuilder()
     rc = util.rng(1650)
-    for k in range(70 if wide else 40):
-        hx = rc.uniform(-160, 160); hy = rc.uniform(ST_Y + 14, 140)
+    def roof_house(hx, hy, w_, d_, h_, k):
+        arch.add_box(mb, (hx, hy, h_ / 2), (w_, d_, h_), M['stone'] if k % 3 else M['stone_warm'])
+        rh = d_ * 0.55
+        arch.add_vprism(mb, (hx, hy, h_), (0, 1), (1, 0), [(-d_ / 2 - 0.3, 0), (d_ / 2 + 0.3, 0), (0, rh)], w_ + 0.4, M['slate'])
+        if k % 4 == 0: arch.add_box(mb, (hx + w_ * 0.3, hy, h_ + rh * 0.7), (0.8, 0.8, 1.6), M['stone_dark'])
+        if rc.random() < 0.25: arch.add_box(mb, (hx + rc.uniform(-w_ / 3, w_ / 3), hy - d_ / 2 - 0.05, h_ * 0.6), (0.8, 0.1, 1.1), M['glass_dim'])
+    for k in range(110 if wide else 60):                       # the near city: full houses with shingled roofs
+        hx = rc.uniform(-170, 170); hy = rc.uniform(ST_Y + 14, 120)
         if abs(hx) < KW / 2 + 8 and hy < KY + KD + 6: continue
         w_, d_, h_ = rc.uniform(5, 9), rc.uniform(5, 8), rc.uniform(8, 16)
         arch.add_box(mb, (hx, hy, h_ / 2), (w_, d_, h_), M['stone'])
         arch.gable_roof(mb, hx - w_ / 2, hy - d_ / 2, hx + w_ / 2, hy + d_ / 2, h_, 50, M, seed=1651 + k, axis='x', over=0.3, mat='slate', snow_cover=0.0)
-    for (sx, sy, h) in [(-50.0, 110.0, 44.0), (70.0, 95.0, 50.0), (-95.0, 130.0, 40.0), (90.0, 140.0, 46.0)]:
+    for k in range(700 if wide else 380):                      # the far city, packed roofs on rising ground to the outer wall
+        hy = rc.uniform(120, 520); span = 170 + (hy - 120) * 0.8
+        hx = rc.uniform(-span, span)
+        lift = (hy - 120) * 0.05
+        roof_house(hx, hy, rc.uniform(6, 12), rc.uniform(6, 10), rc.uniform(9, 18) + lift, k)
+    for (sx, sy, h) in [(-50.0, 110.0, 44.0), (70.0, 95.0, 50.0), (-95.0, 130.0, 40.0), (90.0, 140.0, 46.0), (-160.0, 260.0, 60.0),
+                        (30.0, 300.0, 70.0), (210.0, 230.0, 56.0), (-260.0, 380.0, 64.0), (-120.0, 420.0, 72.0)]:
         arch.round_masonry(mb, (sx, sy), 3.5, 3.0, 0, h, M, seed=1660 + int(sx), course=(1.0, 1.2), slen=(1.4, 2.4))
         arch.cone_roof(mb, (sx, sy), 3.8, h, 11.0, M, seed=1661 + int(sx), mat='slate', snow_cover=0.0)
+    OW = 560.0                                                 # the outer wall: a long grey band with round towers
+    arch.add_box(mb, (0, OW, 14.0), (1800.0, 8.0, 28.0), M['stone'])
+    for k in range(-14, 15):
+        tx = k * 60.0 + rc.uniform(-6, 6)
+        bm = __import__('bmesh').new(); __import__('bmesh').ops.create_cone(bm, cap_ends=True, segments=12, radius1=9.0, radius2=8.0, depth=40.0)
+        mb.add_bm(bm, M['stone'], util.mat_trs((tx, OW - 2, 20.0), (0, 0, 0), (1, 1, 1)))
+        bm = __import__('bmesh').new(); __import__('bmesh').ops.create_cone(bm, cap_ends=True, segments=12, radius1=10.0, radius2=0.5, depth=16.0)
+        mb.add_bm(bm, M['slate'], util.mat_trs((tx, OW - 2, 48.0), (0, 0, 0), (1, 1, 1)))
+        if k % 3 == 0: stage.point(sc, (tx, OW - 12, 34.0), 3000, '#ff8a4a', radius=1.0)
     mb.build('city', C['far'])
-    xs2 = np.arange(-3000, 3000.01, 20); ys2 = np.arange(KY + KD, 3000.01, 20)
-    util.grid_mesh('beyond', xs2, ys2, lambda X, Y: farmland(X, Y, KY + KD, 0.0), M['grass_dry'], C['far'])
+    def hills(X, Y): return FF.ridge_land(X, Y, OW + 20, base=0.0, seed=2620, crests=((900.0, 30.0, 120.0), (1700.0, 70.0, 220.0), (3600.0, 170.0, 400.0)))
+    xs2 = np.arange(-6000, 6000.01, 24); ys2 = np.arange(OW + 4, 9000.01, 24)
+    util.grid_mesh('beyond', xs2, ys2, hills, M['grass_dry'], C['far'])
+    mb = util.MeshBuilder()
+    cr = ((900.0, 30.0, 120.0), (1700.0, 70.0, 220.0), (3600.0, 170.0, 400.0))
+    for i, n in ((0, 26), (1, 18)):
+        xs_ = np.sort(rc.uniform(-cr[i][0] * 1.1, cr[i][0] * 1.1, n))
+        cx, cy, cz = FF.crest(i, xs_, OW + 20, 0.0, seed=2620, crests=cr)
+        FF.camp_fires(mb, sc, M, hills, list(zip(cx, cy - 20)), watts=30000 if i == 0 else 90000, k=2.5 if i == 0 else 4.0)
+    mb.build('siege_camp', C['far'])
+    D = FF.Dresser(M, C, hills, seed=2780)
+    for i in (0, 1, 2):
+        xs_ = np.arange(-cr[i][0] * 1.2, cr[i][0] * 1.2, 40.0 * (i + 1))
+        cx, cy, cz = FF.crest(i, xs_, OW + 20, 0.0, seed=2620, crests=cr, back=0.6)
+        for x, y in zip(cx, cy):
+            if util.noise2(np.array([x * 0.004]), np.array([i * 2.0]), 2790, 2)[0] > 0.45:
+                D.copse(x, y, 30.0 * (i + 1), 6, 'leaf_dead', 20.0 * (i + 1), seed=2791 + i)
     lights(sc, M, light, C)
     return sc, M
 

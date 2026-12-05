@@ -1,0 +1,98 @@
+{
+ "note": "Animated light pools and flames. x, y: top-left of the patch in backdrop pixels (1040x480, not world). Each PNG holds the frames side by side (frame width w). col goes over the backdrop, em over the emissive map, both normal alpha. levels: the light's power in each frame relative to the baked backdrop; scale the light's live glow by it. light: the light's lights.json position (world x, y). Start each at a random frame; a random hold of 0-2 frames now and then keeps neighbours from syncing.",
+ "patches": [
+  {
+   "id": "beacon",
+   "kind": "fire",
+   "x": 709,
+   "y": 99,
+   "w": 50,
+   "h": 60,
+   "frames": 12,
+   "fps": 10,
+   "col": "beacon_col.png",
+   "em": "beacon_em.png",
+   "levels": [
+    1.014,
+    0.959,
+    1.148,
+    1.258,
+    1.211,
+    1.076,
+    1.025,
+    0.982,
+    0.803,
+    0.707,
+    0.832,
+    0.985
+   ],
+   "light": [
+    489.0,
+    112.2
+   ],
+   "opaque_px": 379
+  },
+  {
+   "id": "door_torch",
+   "kind": "fire",
+   "x": 694,
+   "y": 216,
+   "w": 9,
+   "h": 66,
+   "frames": 12,
+   "fps": 10,
+   "col": "door_torch_col.png",
+   "em": "door_torch_em.png",
+   "levels": [
+    0.913,
+    1.038,
+    0.932,
+    0.988,
+    1.29,
+    1.133,
+    1.106,
+    1.153,
+    0.801,
+    0.859,
+    0.901,
+    0.886
+   ],
+   "light": [
+    432.6,
+    278.0
+   ],
+   "opaque_px": 28
+  },
+  {
+   "id": "door_glow",
+   "kind": "pool",
+   "x": 695,
+   "y": 277,
+   "w": 14,
+   "h": 7,
+   "frames": 12,
+   "fps": 10,
+   "col": "door_glow_col.png",
+   "em": "door_glow_em.png",
+   "levels": [
+    0.909,
+    1.051,
+    1.152,
+    1.111,
+    1.033,
+    1.071,
+    1.16,
+    1.116,
+    0.946,
+    0.819,
+    0.8,
+    0.831
+   ],
+   "light": [
+    458.3,
+    300.7
+   ],
+   "opaque_px": 4
+  }
+ ]
+}

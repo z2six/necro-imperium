@@ -15,15 +15,24 @@ from mathutils import Vector
 from lib import stage, arch, nature, props, util
 from lib.arch import Opening
 from scenes.ashen import LANE, library_ash, farmland, lights, run
+from scenes import farfield as FF
 
 CX, CY = 8.0, 29.0           # the chapel nave centre (it runs along x)
 WALL_Y = LANE + 1.2
 
 
+FAR_Y = 70.0
+
+
 def land(X, Y):
+    """the churchyard on its low rise; behind it the hamlet climbs a slope, left and right (no flat plain)"""
     rise = 1.4 * np.exp(-(((X - CX) / 22.0) ** 2 + ((Y - CY) / 14.0) ** 2)) * np.clip((Y - WALL_Y) / 3, 0, 1)
-    fall = -np.clip((Y - 60) / 120, 0, 1) * 6.0
-    return rise + fall + (util.noise2(X * .08, Y * .08, 1201, 3) - .5) * 0.3 * np.clip((Y - WALL_Y) / 3, 0, 1)
+    slope = np.clip((Y - 44) / 50, 0, 1) ** 1.3 * (3.5 + 2.5 * np.tanh((np.abs(X) - 40) / 30))
+    return rise + slope + (util.noise2(X * .08, Y * .08, 1201, 3) - .5) * 0.3 * np.clip((Y - WALL_Y) / 3, 0, 1)
+
+
+def terrain(X, Y):
+    return FF.ridge_land(X, Y, FAR_Y, base=2.0, seed=2610, near=land)
 
 
 def build(quality='final', light=None, wide=False):
@@ -42,23 +51,32 @@ def build(quality='final', light=None, wide=False):
     xs = np.arange(-xw, xw + 0.01, 0.2); ys = np.arange(-7, 44.0, 0.25)
     util.grid_mesh('ground', xs, ys, ground_h, M['grass_dry'], C['terrain'], mat2=M['cobble'],
                    mat_fn=lambda X, Y: (track(X, Y) + (util.noise2(X * .25, Y * .5, 1204, 2) - .5) * 0.3) > 0.5)
-    def far_h(X, Y):          # continuous with the churchyard ground, easing into the far farmland (no seam)
-        w_ = np.clip((Y - 42.0) / 150.0, 0, 1)
-        return land(X, Y) * (1 - w_) + farmland(X, Y, 42.0, -6.0) * w_
-    xs2 = np.concatenate([np.arange(-3000, -100, 12.0), np.arange(-100, 100, 1.0), np.arange(100, 3000.01, 12.0)])
-    ys2 = np.concatenate([np.arange(42.0, 200, 1.0), np.arange(200, 6000.01, 12.0)])
-    far, _ = util.grid_mesh('far', xs2, ys2, far_h, M['grass_dry'], C['far'])
+    xs2 = np.concatenate([np.arange(-6000, -300, 24.0), np.arange(-300, -100, 4.0), np.arange(-100, 100, 1.0), np.arange(100, 300, 4.0), np.arange(300, 6000.01, 24.0)])
+    ys2 = np.concatenate([np.arange(42.0, 200, 1.0), np.arange(200, 800, 4.0), np.arange(800, 9000.01, 24.0)])
+    far, _ = util.grid_mesh('far', xs2, ys2, terrain, M['grass_dry'], C['far'], mats=[M['stubble'], M['plough']],
+                            mat_idx_fn=lambda X, Y: np.where(Y < 46, 0, np.choose(FF.field_kind(X, Y), [0, 1, 1, 2])))
 
     # ------------------------------------------------------------------ the churchyard wall and lychgate
     mb = util.MeshBuilder()
     gx = -3.0
     arch.masonry_wall(mb, (-xw, WALL_Y), (gx - 1.8, WALL_Y), 0, 1.1, 0.6, M, seed=1210, cap=True, snow=False, stone='stone_warm')
     arch.masonry_wall(mb, (gx + 1.8, WALL_Y), (xw, WALL_Y), 0, 1.1, 0.6, M, seed=1211, cap=True, snow=False, stone='stone_warm')
+    # the churchyard gate: two stone piers with cap stones, an iron gate standing open; no roof (owner, review
+    # 20261205-1436: the old lychgate roof read as "a random black box")
     for sx in (-1, 1):
-        for sy in (-1, 1):
-            arch.add_box(mb, (gx + sx * 1.6, WALL_Y + sy * 0.9, 1.3), (0.25, 0.25, 2.6), M['timber'])
-    arch.gable_roof(mb, gx - 2.1, WALL_Y - 1.3, gx + 2.1, WALL_Y + 1.3, 2.6, 50, M, seed=1212, axis='x', over=0.3, mat='shingle', snow_cover=0.0)
-    props.hanging_lantern(mb, sc, (gx, WALL_Y - 1.1, 2.3), M, seed=1213, watts=30)
+        arch.masonry_wall(mb, (gx + sx * 1.8 - 0.35, WALL_Y), (gx + sx * 1.8 + 0.35, WALL_Y), 0, 1.9, 0.75, M, seed=1212 + sx, cap=False, snow=False, stone='stone_warm')
+        arch.add_box(mb, (gx + sx * 1.8, WALL_Y, 2.0), (0.95, 0.95, 0.2), M['stone_warm'])
+        arch.add_box(mb, (gx + sx * 1.8, WALL_Y, 2.25), (0.4, 0.4, 0.3), M['stone_warm'], taper=0.5)
+        a = math.radians(70)
+        hx_ = gx + sx * 1.45
+        for k in range(7):                                     # the gate leaf: iron bars swung inward
+            t = (k + 0.5) / 7 * 1.4
+            arch.add_box(mb, (hx_ - sx * math.cos(a) * t, WALL_Y + math.sin(a) * t, 0.75), (0.04, 0.04, 1.4), M['iron'])
+        for zz in (0.15, 1.35):
+            arch.add_box(mb, (hx_ - sx * math.cos(a) * 0.7, WALL_Y + math.sin(a) * 0.7, zz), (1.4, 0.05, 0.05), M['iron'], rz=-sx * a)
+    arch.add_box(mb, (gx + 1.8, WALL_Y - 0.55, 1.7), (0.08, 0.5, 0.08), M['iron'])
+    props.hanging_lantern(mb, sc, (gx + 1.8, WALL_Y - 0.8, 1.55), M, seed=1213, watts=30)
+
     mb.build('wall', C['architecture'])
 
     # ------------------------------------------------------------------ the chapel
@@ -135,14 +153,48 @@ def build(quality='final', light=None, wide=False):
     for i, (x, y) in enumerate(trees):
         nature.instance(yv[i % 3], f'yew_{i}', (x, y, float(land(np.array([x]), np.array([y]))[0]) - 0.3), rot_z=R.uniform(0, 6.28),
                         scale=R.uniform(1.0, 1.3), collection=C['vegetation'])
-    mb = util.MeshBuilder()
-    for (hx, hy, sd) in [(-30.0, 52.0, 1260), (36.0, 56.0, 1261)]:
-        hz = float(land(np.array([hx]), np.array([hy]))[0])
-        for (p0, p1) in [((hx - 3, hy - 2.5), (hx + 3, hy - 2.5)), ((hx + 3, hy - 2.5), (hx + 3, hy + 2.5)), ((hx + 3, hy + 2.5), (hx - 3, hy + 2.5)), ((hx - 3, hy + 2.5), (hx - 3, hy - 2.5))]:
-            ops = [Opening(3.0, 0.8, 0.8, 0.9, 'window', frame=0.14)] if p0[1] == hy - 2.5 and p1[1] == hy - 2.5 else []
-            arch.masonry_wall(mb, p0, p1, hz, 2.8, 0.5, M, seed=sd, openings=ops, cap=False, snow=False, stone='stone_warm')
-        arch.gable_roof(mb, hx - 3, hy - 2.5, hx + 3, hy + 2.5, hz + 2.8, 50, M, seed=sd + 3, axis='x', over=0.4, mat='thatch', snow_cover=0.0)
+    # the hamlet climbing the slope behind the churchyard, either side of the chapel: cottages along a lane, a few
+    # windows lit; then hedged fields over the first ridge, the windmill (bg_ash's) on it, the farmstead burning far
+    # off to the left, woods and low hills: the far-field plan (owner, review 20261203-0558: no empty far field)
+    mb = util.MeshBuilder(); rc = util.rng(1262)
+    homes = [(-30.0, 52.0), (-41.0, 58.0), (-22.0, 64.0), (-52.0, 66.0), (-34.0, 74.0), (36.0, 56.0), (48.0, 62.0), (28.0, 70.0),
+             (60.0, 72.0), (42.0, 80.0), (-64.0, 54.0), (72.0, 58.0)] + ([(-86.0, 62.0), (-100.0, 72.0), (90.0, 66.0), (104.0, 76.0)] if wide else [])
+    for i, (hx, hy) in enumerate(homes):
+        hz = float(terrain(np.array([hx]), np.array([hy]))[0]); w2, d2 = rc.uniform(2.6, 3.4), rc.uniform(2.2, 2.6)
+        lit = rc.random() < 0.35
+        for (p0, p1) in [((hx - w2, hy - d2), (hx + w2, hy - d2)), ((hx + w2, hy - d2), (hx + w2, hy + d2)), ((hx + w2, hy + d2), (hx - w2, hy + d2)), ((hx - w2, hy + d2), (hx - w2, hy - d2))]:
+            ops = [Opening(w2, 0.8, 0.8, 0.9, 'window', frame=0.14)] if (p0[1] == hy - d2 and p1[1] == hy - d2) else []
+            arch.masonry_wall(mb, p0, p1, hz - 0.6, 3.4, 0.5, M, seed=1260 + i, openings=ops, cap=False, snow=False, stone='stone_warm')
+        if lit: arch.add_box(mb, (hx, hy - d2 + 0.1, hz - 0.6 + 1.25), (0.8, 0.12, 0.9), M['glass_dim'])
+        else: arch.add_box(mb, (hx, hy - d2 + 0.1, hz - 0.6 + 1.25), (0.8, 0.12, 0.9), M['glass_dark'])
+        arch.gable_roof(mb, hx - w2, hy - d2, hx + w2, hy + d2, hz + 2.8, 50, M, seed=1263 + i, axis='x', over=0.4, mat='thatch', snow_cover=0.0)
+        if rc.random() < 0.5: arch.add_box(mb, (hx + w2 * 0.6, hy, hz + 2.8 + d2 * 1.1), (0.6, 0.6, 1.6), M['stone_warm'])
     mb.build('cottages', C['far'])
+    D = FF.Dresser(M, C, terrain, seed=2711)
+    for x0_, y0_, x1_, y1_ in [(-110, 86, 110, 96), (-160, 60, -70, 50), (70, 50, 160, 64)]:
+        xs_ = np.linspace(x0_, x1_, 40); ys_ = np.linspace(y0_, y1_, 40) + (util.noise2(xs_ * 0.05, 1.0, 1270, 2) - .5) * 6
+        D.line(list(zip(xs_, ys_)), 1.6, 'moss', 2.4, skip=0.05, seed=2712)
+    xr = 1.2 if wide else 0.7
+    for i, (gap, kind, H) in enumerate(((5.0, 'moss', 3.5), (9.0, 'leaf_dead', 9.0), (16.0, 'leaf_dead', 16.0))):
+        yc = FF.CRESTS[i][0]
+        xs_ = np.arange(-yc * xr - 40, yc * xr + 40, gap)
+        cx, cy, cz = FF.crest(i, xs_, FAR_Y, 2.0, seed=2610, near=land, back=0.6)
+        keep = util.noise2(cx * 0.01, i * 3.0, 2731 + i, 2) > 0.36
+        for x, y, k in zip(cx, cy, keep):
+            if k: D.put(D.tree(kind, H * D.rg.uniform(0.8, 1.25), seed=2741 + i), x, y)
+        for x, y in zip(cx[::7], cy[::7]):
+            D.copse(x + D.rg.uniform(-gap, gap), y + yc * 0.06, gap * 1.6, 5, kind, H * 1.2, seed=2751 + i)
+    for i in (3, 4):
+        yc = FF.CRESTS[i][0]
+        xs_ = np.arange(-yc * xr, yc * xr, 70.0 if i == 3 else 160.0)
+        cx, cy, cz = FF.crest(i, xs_, FAR_Y, 2.0, seed=2610, near=land, back=0.5)
+        for x, y in zip(cx, cy):
+            if util.noise2(np.array([x * 0.004]), np.array([i * 2.0]), 2761, 2)[0] > 0.42:
+                D.copse(x, y, 60.0 if i == 3 else 140.0, 9, 'leaf_dead', 30.0 if i == 3 else 60.0, seed=2771 + i)
+    mb = util.MeshBuilder()
+    cx, cy, cz = FF.crest(1, np.array([-120.0]), FAR_Y, 2.0, seed=2610, near=land)
+    FF.windmill_far(mb, M, terrain, float(cx[0]), float(cy[0]), k=1.6)
+    mb.build('far_country', C['far'])
 
     lights(sc, M, light, C)
     return sc, M
