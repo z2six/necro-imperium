@@ -1,0 +1,14 @@
+{
+ "x": 319.9,
+ "y": 95.1,
+ "r": 13.2,
+ "glow": "#ffb070",
+ "corona": null,
+ "note": "disc centre and radius in backdrop pixels; draw a soft additive glow here (slow breathing)",
+ "halo": {
+  "colour": "#ff9a5a",
+  "width": 14.0,
+  "strength": 0.55,
+  "bands": 4
+ }
+}

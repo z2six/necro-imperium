@@ -1,0 +1,57 @@
+{
+ "note": "Particle emitters. x, y, w, h: spawn box in backdrop pixels (1040x480). rate per second, life seconds, vx/vy px per second, gravity px/s^2 (+ is down), sway [amplitude px, Hz] side to side. size: px, or [start, end] px over the life. ramp: steps [t, colour, alpha]. em: how much it feeds the bloom. sort_y: the row it sorts at against units (0 behind all, 480 in front of all).",
+ "emitters": [
+  {
+   "id": "spores",
+   "kind": "mote",
+   "x": 0,
+   "y": 200,
+   "w": 1040,
+   "h": 170,
+   "rate": 3,
+   "life": [
+    4,
+    7
+   ],
+   "vx": [
+    -3,
+    3
+   ],
+   "vy": [
+    -4,
+    -1
+   ],
+   "gravity": 0,
+   "sway": [
+    2.0,
+    0.3
+   ],
+   "ramp": [
+    [
+     0.0,
+     "#c8e0a0",
+     0.0
+    ],
+    [
+     0.3,
+     "#d8f0a8",
+     0.9
+    ],
+    [
+     0.7,
+     "#b8d890",
+     0.7
+    ],
+    [
+     1.0,
+     "#b8d890",
+     0.0
+    ]
+   ],
+   "size": 1,
+   "em": 0.8,
+   "sort_y": 0,
+   "note": "pale green motes over the reeds and water, softly glowing"
+  }
+ ]
+}

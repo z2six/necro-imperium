@@ -4,7 +4,7 @@ flickering pool; a lantern (glass, mat 21) breathes; a light with no fixture is 
 FAR_D are skipped (far camp fires and city windows stay baked). Seats (flames_still's format) add hand-drawn flame
 patches, for fires that are not a fixture (the burning barn). Particles: embers and smoke at each fire, plus the
 region's ambient drift (ash for Ashen and Greywall, spores for the bog) in place of Frostgrave's snow.
-usage: stage_fx.py <stage dir> <stem> <region: ash|bog|eclipse> '<converter overrides json>' [seats.json marks.json]
+usage: stage_fx.py <stage dir> <stem> <region: ash|bog|eclipse|none> (eclipse: light rain; none: embers only) '<converter overrides json>' [seats.json marks.json]
   <stage dir> holds conv/, drawn/ and fxd/lights_all.json (tools/fx/dump_lights.py); writes <stage dir>/fx/"""
 import sys, os, json, subprocess
 import numpy as np
@@ -25,8 +25,17 @@ AMBIENT = {
                  sway=[2.0, 0.3], ramp=[[0.0, '#c8e0a0', 0.0], [0.3, '#d8f0a8', 0.9], [0.7, '#b8d890', 0.7], [1.0, '#b8d890', 0.0]],
                  size=1, em=0.8, sort_y=0, note='pale green motes over the reeds and water, softly glowing')],
 }
-AMBIENT['eclipse'] = [dict(e, ramp=[[0.0, '#7a5a5a', 0.5], [0.9, '#7a5a5a', 0.5], [1.0, '#7a5a5a', 0.0]]) if e['id'] == 'ash_far'
-                      else dict(e, ramp=[[0.0, '#a07a72', 0.8], [0.9, '#a07a72', 0.8], [1.0, '#a07a72', 0.0]]) for e in AMBIENT['ash']]
+# Greywall: a light rain, not ash (owner, review 20261205-1742: "no need for the snow particles here, but let's do a bit
+# of rain (not too much)"). streak: the drop is drawn as a line this many px long, back along its velocity.
+AMBIENT['eclipse'] = [dict(id='rain_far', kind='rain', x=-40, y=-12, w=1120, h=10, rate=55, life=[1.6, 2.0], vx=[-40, -30],
+                           vy=[250, 290], gravity=0, sway=[0, 0], streak=5, size=1,
+                           ramp=[[0.0, '#b8a0a8', 0.5], [0.95, '#b8a0a8', 0.5], [1.0, '#8a6a74', 0.0]], em=0.0, sort_y=0,
+                           note='thin, sparse drops behind the units; a 5 px streak slanting left'),
+                      dict(id='rain_near', kind='rain', x=-40, y=-12, w=1120, h=10, rate=14, life=[1.2, 1.5], vx=[-55, -45],
+                           vy=[360, 400], gravity=0, sway=[0, 0], streak=8, size=1,
+                           ramp=[[0.0, '#dcccd0', 0.7], [0.95, '#dcccd0', 0.7], [1.0, '#b49aa2', 0.0]], em=0.0, sort_y=480,
+                           note='a few longer drops in front of the units')]
+AMBIENT['none'] = []      # the chapel: no ambient drift (owner, review 20261205-1742)
 
 
 def comp(mat, x, y, cls):

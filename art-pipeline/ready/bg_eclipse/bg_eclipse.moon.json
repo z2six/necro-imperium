@@ -3,5 +3,6 @@
  "y": 70.9,
  "r": 30.8,
  "glow": "#ff5a48",
+ "corona": "22,0.6,5",
  "note": "disc centre and radius in backdrop pixels; draw a soft additive glow here (slow breathing)"
 }

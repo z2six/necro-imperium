@@ -3,5 +3,11 @@
  "y": 60.2,
  "r": 12.5,
  "glow": "#b8ccff",
- "note": "moon disc centre and radius in backdrop pixels; draw a soft additive glow here (slow breathing)"
+ "note": "moon disc centre and radius in backdrop pixels; draw a soft additive glow here (slow breathing)",
+ "halo": {
+  "colour": "#b8ccff",
+  "width": 14.0,
+  "strength": 0.45,
+  "bands": 4
+ }
 }

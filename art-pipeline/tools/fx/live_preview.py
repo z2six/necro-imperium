@@ -1,10 +1,10 @@
-"""Looping GIF preview of a stage's live layers (fire patches, particles, glints, mist) over its backdrop, for Review Desk.
+"""Looping GIF preview of a stage's live layers (fire patches, particles at their spec rates, glints, rain streaks, mist) over its backdrop, for Review Desk.
 usage: live_preview.py <stage dir with fx/> <stem> <out.gif> [backdrop.png]"""
-import json,sys,numpy as np;from PIL import Image
+import json,sys,math,numpy as np;from PIL import Image
 D=sys.argv[1];stem=sys.argv[2]
 bg=np.array(Image.open(sys.argv[4] if len(sys.argv)>4 else f'{D}/fg/drawn/final.png').convert('RGB'))
 J=json.load(open(f'{D}/fx/fire/{stem}.fire.json'))['patches'];S={p['id']:np.array(Image.open(f'{D}/fx/fire/'+p['col'])) for p in J}
-E=[e for e in json.load(open(f'{D}/fx/particles/{stem}.particles.json'))['emitters'] if 'x' in e]
+EA=json.load(open(f'{D}/fx/particles/{stem}.particles.json'))['emitters'];E=[e for e in EA if 'x' in e];GE=[e for e in EA if e['kind']=='glint'];GL=[]
 import os;gp=f"{D}/fx/particles/{stem}_glints.png";gl=np.array(Image.open(gp)) if os.path.exists(gp) else np.zeros((480,1040),np.uint8);gm=(gl[...,-1] if gl.ndim==3 else gl)>0;gy,gx=np.nonzero(gm)
 MJ=None
 if os.path.exists(f'{D}/fx/mist/{stem}.mist.json'):
@@ -24,7 +24,7 @@ frames=[]
 for f in range(-200,60):
   for e in E:
     for _ in range(rng.poisson(e['rate']*dt)):
-      parts.append(dict(x=e['x']+rng.random()*e['w'],y=e['y']+rng.random()*e['h'],vx=rng.uniform(*e['vx']),vy=rng.uniform(*e['vy']),g=e['gravity'],L=rng.uniform(*e['life']),t=0.,r=e['ramp'],s=e['size'],ph=rng.random()*6.3,sw=e['sway']))
+      parts.append(dict(x=e['x']+rng.random()*e['w'],y=e['y']+rng.random()*e['h'],vx=rng.uniform(*e['vx']),vy=rng.uniform(*e['vy']),g=e['gravity'],L=rng.uniform(*e['life']),t=0.,r=e['ramp'],s=e['size'],ph=rng.random()*6.3,sw=e['sway'],st=e.get('streak',0)))
   for p in parts:
     p['t']+=dt;p['vy']+=p['g']*dt;p['x']+=p['vx']*dt+p['sw'][0]*np.cos(p['ph']+p['t']*p['sw'][1]*6.28)*dt*3;p['y']+=p['vy']*dt
   parts=[p for p in parts if p['t']<p['L'] and p['y']<482]
@@ -41,11 +41,24 @@ for f in range(-200,60):
           X,Y=x+i,y+j
           if 0<=X<1040 and 0<=Y<480 and sp[j,i,3]>0:
             a=sp[j,i,3]/255*w[4]*mm[Y,X];im[Y,X]=im[Y,X]*(1-a)+sp[j,i,:3]*a
-  tw=np.random.default_rng(f).random(len(gy))<0.04;im[gy[tw],gx[tw]]=np.minimum(255,im[gy[tw],gx[tw]]*0.4+255*0.6)
+  for ge in GE:                                          # glints as the spec says: rate per second, each a short life
+    if len(gy):
+      for _ in range(rng.poisson(ge['rate']*0.1)): k=int(rng.integers(len(gy)));GL.append([gx[k],gy[k],0.0,rng.uniform(*ge['life']),ge])
+  for g_ in GL:
+    g_[2]+=0.1;c,a=ramp(g_[4]['ramp'],min(.999,g_[2]/g_[3]));x,y=g_[0],g_[1]
+    im[y,x]=im[y,x]*(1-a)+c*a
+    if a>0.9 and g_[4].get('cross',0)>0 and 0<x<1039 and 0<y<479:
+      for (dx,dy) in ((1,0),(-1,0),(0,1),(0,-1)): im[y+dy,x+dx]=im[y+dy,x+dx]*(1-a*0.5)+c*a*0.5
+  GL[:]=[g_ for g_ in GL if g_[2]<g_[3]]
   for p in parts:
     u=p['t']/p['L'];c,a=ramp(p['r'],u);s=p['s'];s=int(round(s[0]+(s[1]-s[0])*u)) if isinstance(s,list) else s
     x,y=int(p['x']),int(p['y'])
-    if 0<=x<1040-s and 0<=y<480-s: im[y:y+s,x:x+s]=im[y:y+s,x:x+s]*(1-a)+c*a
+    if p.get('st'):                                        # rain: a streak back along its fall
+      L=p['st'];n=max(1e-6,math.hypot(p['vx'],p['vy']))
+      for k in range(L):
+        X,Y=int(p['x']-p['vx']/n*k),int(p['y']-p['vy']/n*k)
+        if 0<=X<1040 and 0<=Y<480: im[Y,X]=im[Y,X]*(1-a)+c*a
+    elif 0<=x<1040-s and 0<=y<480-s: im[y:y+s,x:x+s]=im[y:y+s,x:x+s]*(1-a)+c*a
   frames.append(Image.fromarray(im.astype(np.uint8)))
 frames[0].save(sys.argv[3],save_all=True,append_images=frames[1:],duration=100,loop=0)
 print(len(frames),[e['id'] for e in E])

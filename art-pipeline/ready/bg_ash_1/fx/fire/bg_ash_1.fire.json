@@ -1,0 +1,63 @@
+{
+ "note": "Animated light pools and flames. x, y: top-left of the patch in backdrop pixels (1040x480, not world). Each PNG holds the frames side by side (frame width w). col goes over the backdrop, em over the emissive map, both normal alpha. levels: the light's power in each frame relative to the baked backdrop; scale the light's live glow by it. light: the light's lights.json position (world x, y). Start each at a random frame; a random hold of 0-2 frames now and then keeps neighbours from syncing.",
+ "patches": [
+  {
+   "id": "lamp_l01",
+   "kind": "lamp",
+   "x": 573,
+   "y": 277,
+   "w": 66,
+   "h": 47,
+   "frames": 8,
+   "fps": 8,
+   "col": "lamp_l01_col.png",
+   "em": "lamp_l01_em.png",
+   "levels": [
+    0.88,
+    0.936,
+    1.045,
+    1.078,
+    1.069,
+    0.999,
+    1.006,
+    0.987
+   ],
+   "light": [
+    345.0,
+    280.2
+   ],
+   "opaque_px": 170
+  },
+  {
+   "id": "pool_l02",
+   "kind": "pool",
+   "x": 624,
+   "y": 277,
+   "w": 69,
+   "h": 59,
+   "frames": 12,
+   "fps": 10,
+   "col": "pool_l02_col.png",
+   "em": "pool_l02_em.png",
+   "levels": [
+    0.909,
+    1.051,
+    1.152,
+    1.111,
+    1.033,
+    1.071,
+    1.16,
+    1.116,
+    0.946,
+    0.819,
+    0.8,
+    0.831
+   ],
+   "light": [
+    404.8,
+    296.3
+   ],
+   "opaque_px": 361
+  }
+ ]
+}
