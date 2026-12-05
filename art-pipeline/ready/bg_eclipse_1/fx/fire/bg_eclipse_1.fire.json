@@ -1,0 +1,408 @@
+{
+ "note": "Animated light pools and flames. x, y: top-left of the patch in backdrop pixels (1040x480, not world). Each PNG holds the frames side by side (frame width w). col goes over the backdrop, em over the emissive map, both normal alpha. levels: the light's power in each frame relative to the baked backdrop; scale the light's live glow by it. light: the light's lights.json position (world x, y). Start each at a random frame; a random hold of 0-2 frames now and then keeps neighbours from syncing.",
+ "patches": [
+  {
+   "id": "fire_l00",
+   "kind": "fire",
+   "x": 544,
+   "y": 222,
+   "w": 19,
+   "h": 43,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l00_col.png",
+   "em": "fire_l00_em.png",
+   "levels": [
+    1.102,
+    1.064,
+    1.035,
+    1.158,
+    1.3,
+    0.951,
+    0.884,
+    1.009,
+    0.863,
+    0.74,
+    1.015,
+    0.861
+   ],
+   "light": [
+    289.0,
+    230.2
+   ],
+   "opaque_px": 33
+  },
+  {
+   "id": "fire_l01",
+   "kind": "fire",
+   "x": 543,
+   "y": 220,
+   "w": 22,
+   "h": 45,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l01_col.png",
+   "em": "fire_l01_em.png",
+   "levels": [
+    0.805,
+    1.001,
+    1.031,
+    1.088,
+    1.23,
+    0.969,
+    1.056,
+    1.23,
+    0.738,
+    0.866,
+    1.093,
+    0.893
+   ],
+   "light": [
+    292.7,
+    239.7
+   ],
+   "opaque_px": 225
+  },
+  {
+   "id": "fire_l03",
+   "kind": "fire",
+   "x": 347,
+   "y": 69,
+   "w": 140,
+   "h": 79,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l03_col.png",
+   "em": "fire_l03_em.png",
+   "levels": [
+    0.727,
+    1.036,
+    0.982,
+    0.99,
+    1.183,
+    1.178,
+    1.3,
+    0.882,
+    0.887,
+    0.88,
+    0.98,
+    0.936
+   ],
+   "light": [
+    150.6,
+    72.7
+   ],
+   "opaque_px": 4802
+  },
+  {
+   "id": "fire_l04",
+   "kind": "fire",
+   "x": 711,
+   "y": 69,
+   "w": 131,
+   "h": 78,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l04_col.png",
+   "em": "fire_l04_em.png",
+   "levels": [
+    1.063,
+    1.124,
+    1.131,
+    1.205,
+    1.214,
+    1.056,
+    0.953,
+    0.892,
+    0.792,
+    0.7,
+    0.863,
+    1.051
+   ],
+   "light": [
+    533.4,
+    72.7
+   ],
+   "opaque_px": 4917
+  },
+  {
+   "id": "fire_l06",
+   "kind": "fire",
+   "x": 249,
+   "y": 310,
+   "w": 220,
+   "h": 124,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l06_col.png",
+   "em": "fire_l06_em.png",
+   "levels": [
+    1.216,
+    1.035,
+    1.131,
+    1.03,
+    1.035,
+    0.939,
+    1.072,
+    1.0,
+    0.8,
+    0.7,
+    0.925,
+    1.14
+   ],
+   "light": [
+    98.1,
+    353.9
+   ],
+   "opaque_px": 12404
+  },
+  {
+   "id": "fire_l07",
+   "kind": "fire",
+   "x": 573,
+   "y": 311,
+   "w": 244,
+   "h": 126,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l07_col.png",
+   "em": "fire_l07_em.png",
+   "levels": [
+    1.083,
+    1.057,
+    0.964,
+    1.008,
+    1.143,
+    1.081,
+    0.992,
+    0.978,
+    0.984,
+    0.911,
+    0.846,
+    0.954
+   ],
+   "light": [
+    427.3,
+    355.8
+   ],
+   "opaque_px": 8459
+  },
+  {
+   "id": "fire_l08",
+   "kind": "fire",
+   "x": 435,
+   "y": 287,
+   "w": 204,
+   "h": 109,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l08_col.png",
+   "em": "fire_l08_em.png",
+   "levels": [
+    1.166,
+    1.3,
+    1.082,
+    0.953,
+    0.93,
+    0.899,
+    0.79,
+    0.728,
+    0.786,
+    1.003,
+    1.29,
+    1.057
+   ],
+   "light": [
+    280.9,
+    322.5
+   ],
+   "opaque_px": 5886
+  },
+  {
+   "id": "fire_l10",
+   "kind": "fire",
+   "x": 261,
+   "y": 163,
+   "w": 164,
+   "h": 125,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l10_col.png",
+   "em": "fire_l10_em.png",
+   "levels": [
+    1.203,
+    1.195,
+    1.175,
+    1.028,
+    1.206,
+    1.067,
+    0.95,
+    0.817,
+    0.836,
+    0.913,
+    0.876,
+    0.734
+   ],
+   "light": [
+    85.5,
+    239.6
+   ],
+   "opaque_px": 4765
+  },
+  {
+   "id": "fire_l11",
+   "kind": "fire",
+   "x": 456,
+   "y": 162,
+   "w": 110,
+   "h": 129,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l11_col.png",
+   "em": "fire_l11_em.png",
+   "levels": [
+    1.021,
+    1.069,
+    0.96,
+    0.988,
+    1.141,
+    0.967,
+    0.822,
+    1.063,
+    0.883,
+    1.0,
+    0.992,
+    1.093
+   ],
+   "light": [
+    272.2,
+    239.6
+   ],
+   "opaque_px": 2590
+  },
+  {
+   "id": "fire_l12",
+   "kind": "fire",
+   "x": 545,
+   "y": 166,
+   "w": 107,
+   "h": 123,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l12_col.png",
+   "em": "fire_l12_em.png",
+   "levels": [
+    0.903,
+    0.813,
+    0.844,
+    1.063,
+    1.14,
+    1.173,
+    1.235,
+    1.147,
+    0.939,
+    0.957,
+    0.998,
+    0.787
+   ],
+   "light": [
+    317.6,
+    239.6
+   ],
+   "opaque_px": 3787
+  },
+  {
+   "id": "fire_l13",
+   "kind": "fire",
+   "x": 699,
+   "y": 166,
+   "w": 122,
+   "h": 122,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l13_col.png",
+   "em": "fire_l13_em.png",
+   "levels": [
+    0.823,
+    0.944,
+    0.967,
+    0.794,
+    1.054,
+    1.099,
+    1.005,
+    0.935,
+    0.913,
+    1.292,
+    1.135,
+    1.039
+   ],
+   "light": [
+    486.8,
+    239.6
+   ],
+   "opaque_px": 4943
+  },
+  {
+   "id": "fire_l14",
+   "kind": "fire",
+   "x": 926,
+   "y": 165,
+   "w": 114,
+   "h": 119,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l14_col.png",
+   "em": "fire_l14_em.png",
+   "levels": [
+    1.081,
+    1.069,
+    0.967,
+    1.097,
+    1.055,
+    1.002,
+    0.979,
+    0.99,
+    0.914,
+    1.022,
+    0.945,
+    0.879
+   ],
+   "light": [
+    748.5,
+    239.6
+   ],
+   "opaque_px": 2315
+  },
+  {
+   "id": "fire_l15",
+   "kind": "fire",
+   "x": 52,
+   "y": 249,
+   "w": 217,
+   "h": 82,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l15_col.png",
+   "em": "fire_l15_em.png",
+   "levels": [
+    0.878,
+    0.81,
+    0.855,
+    0.926,
+    1.016,
+    1.161,
+    1.173,
+    1.128,
+    0.999,
+    0.984,
+    1.093,
+    0.975
+   ],
+   "light": [
+    -90.8,
+    283.7
+   ],
+   "opaque_px": 5544
+  }
+ ]
+}

@@ -1,0 +1,434 @@
+{
+ "note": "Animated light pools and flames. x, y: top-left of the patch in backdrop pixels (1040x480, not world). Each PNG holds the frames side by side (frame width w). col goes over the backdrop, em over the emissive map, both normal alpha. levels: the light's power in each frame relative to the baked backdrop; scale the light's live glow by it. light: the light's lights.json position (world x, y). Start each at a random frame; a random hold of 0-2 frames now and then keeps neighbours from syncing.",
+ "patches": [
+  {
+   "id": "lantern_post_1",
+   "kind": "lamp",
+   "x": 325,
+   "y": 287,
+   "w": 92,
+   "h": 99,
+   "frames": 8,
+   "fps": 8,
+   "col": "lantern_post_1_col.png",
+   "em": "lantern_post_1_em.png",
+   "levels": [
+    1.053,
+    1.03,
+    1.004,
+    0.97,
+    0.931,
+    0.88,
+    1.011,
+    1.12
+   ],
+   "light": [
+    123.5,
+    329.4
+   ],
+   "opaque_px": 1054
+  },
+  {
+   "id": "lantern_post_2",
+   "kind": "lamp",
+   "x": 414,
+   "y": 326,
+   "w": 72,
+   "h": 60,
+   "frames": 8,
+   "fps": 8,
+   "col": "lantern_post_2_col.png",
+   "em": "lantern_post_2_em.png",
+   "levels": [
+    0.961,
+    1.01,
+    1.033,
+    1.044,
+    1.042,
+    1.066,
+    0.964,
+    0.88
+   ],
+   "light": [
+    191.7,
+    329.4
+   ],
+   "opaque_px": 399
+  },
+  {
+   "id": "lantern_post_3",
+   "kind": "lamp",
+   "x": 484,
+   "y": 326,
+   "w": 72,
+   "h": 59,
+   "frames": 8,
+   "fps": 8,
+   "col": "lantern_post_3_col.png",
+   "em": "lantern_post_3_em.png",
+   "levels": [
+    1.067,
+    0.914,
+    0.88,
+    0.968,
+    1.016,
+    1.057,
+    1.037,
+    1.061
+   ],
+   "light": [
+    260.0,
+    329.4
+   ],
+   "opaque_px": 410
+  },
+  {
+   "id": "lantern_post_4",
+   "kind": "lamp",
+   "x": 554,
+   "y": 326,
+   "w": 76,
+   "h": 60,
+   "frames": 8,
+   "fps": 8,
+   "col": "lantern_post_4_col.png",
+   "em": "lantern_post_4_em.png",
+   "levels": [
+    0.912,
+    0.969,
+    1.092,
+    1.12,
+    1.074,
+    0.93,
+    0.921,
+    0.982
+   ],
+   "light": [
+    328.3,
+    329.4
+   ],
+   "opaque_px": 439
+  },
+  {
+   "id": "lantern_post_5",
+   "kind": "lamp",
+   "x": 625,
+   "y": 288,
+   "w": 60,
+   "h": 95,
+   "frames": 8,
+   "fps": 8,
+   "col": "lantern_post_5_col.png",
+   "em": "lantern_post_5_em.png",
+   "levels": [
+    1.116,
+    1.12,
+    0.992,
+    0.892,
+    0.971,
+    0.941,
+    0.92,
+    1.047
+   ],
+   "light": [
+    396.5,
+    329.4
+   ],
+   "opaque_px": 371
+  },
+  {
+   "id": "torch_gate_l",
+   "kind": "fire",
+   "x": 590,
+   "y": 249,
+   "w": 235,
+   "h": 182,
+   "frames": 12,
+   "fps": 10,
+   "col": "torch_gate_l_col.png",
+   "em": "torch_gate_l_em.png",
+   "levels": [
+    0.873,
+    1.038,
+    1.015,
+    1.075,
+    1.185,
+    0.97,
+    1.063,
+    1.206,
+    0.921,
+    0.68,
+    1.137,
+    0.889
+   ],
+   "light": [
+    447.3,
+    337.9
+   ],
+   "opaque_px": 7406
+  },
+  {
+   "id": "torch_gate_r",
+   "kind": "fire",
+   "x": 697,
+   "y": 260,
+   "w": 206,
+   "h": 170,
+   "frames": 12,
+   "fps": 10,
+   "col": "torch_gate_r_col.png",
+   "em": "torch_gate_r_em.png",
+   "levels": [
+    1.123,
+    1.202,
+    1.166,
+    1.051,
+    1.274,
+    1.216,
+    0.937,
+    0.818,
+    0.773,
+    0.848,
+    0.827,
+    0.764
+   ],
+   "light": [
+    518.0,
+    337.9
+   ],
+   "opaque_px": 7730
+  },
+  {
+   "id": "hall_door",
+   "kind": "pool",
+   "x": 718,
+   "y": 314,
+   "w": 43,
+   "h": 57,
+   "frames": 12,
+   "fps": 10,
+   "col": "hall_door_col.png",
+   "em": "hall_door_em.png",
+   "levels": [
+    0.9,
+    1.033,
+    1.13,
+    1.208,
+    1.22,
+    1.094,
+    0.928,
+    0.898,
+    0.973,
+    0.964,
+    0.849,
+    0.803
+   ],
+   "light": [
+    463.4,
+    333.9
+   ],
+   "opaque_px": 1487
+  },
+  {
+   "id": "hall_torch_1",
+   "kind": "pool",
+   "x": 718,
+   "y": 319,
+   "w": 13,
+   "h": 26,
+   "frames": 12,
+   "fps": 10,
+   "col": "hall_torch_1_col.png",
+   "em": "hall_torch_1_em.png",
+   "levels": [
+    1.074,
+    1.042,
+    0.99,
+    1.074,
+    1.201,
+    1.204,
+    1.102,
+    0.989,
+    0.866,
+    0.75,
+    0.768,
+    0.941
+   ],
+   "light": [
+    444.3,
+    315.8
+   ],
+   "opaque_px": 235
+  },
+  {
+   "id": "hall_torch_2",
+   "kind": "pool",
+   "x": 676,
+   "y": 331,
+   "w": 1,
+   "h": 2,
+   "frames": 12,
+   "fps": 10,
+   "col": "hall_torch_2_col.png",
+   "em": "hall_torch_2_em.png",
+   "levels": [
+    0.988,
+    0.987,
+    1.056,
+    0.994,
+    0.825,
+    0.75,
+    0.824,
+    0.941,
+    1.061,
+    1.195,
+    1.246,
+    1.133
+   ],
+   "light": [
+    436.1,
+    309.7
+   ],
+   "opaque_px": 2
+  },
+  {
+   "id": "hall_torch_4",
+   "kind": "pool",
+   "x": 654,
+   "y": 312,
+   "w": 9,
+   "h": 17,
+   "frames": 12,
+   "fps": 10,
+   "col": "hall_torch_4_col.png",
+   "em": "hall_torch_4_em.png",
+   "levels": [
+    1.08,
+    1.202,
+    1.2,
+    0.995,
+    0.788,
+    0.75,
+    0.815,
+    0.89,
+    0.998,
+    1.111,
+    1.12,
+    1.053
+   ],
+   "light": [
+    408.8,
+    283.4
+   ],
+   "opaque_px": 8
+  },
+  {
+   "id": "far_door_l",
+   "kind": "pool",
+   "x": 444,
+   "y": 227,
+   "w": 18,
+   "h": 14,
+   "frames": 8,
+   "fps": 8,
+   "col": "far_door_l_col.png",
+   "em": "far_door_l_em.png",
+   "levels": [
+    0.97,
+    1.046,
+    1.07,
+    1.171,
+    1.159,
+    0.847,
+    0.8,
+    0.936
+   ],
+   "light": [
+    198.7,
+    234.8
+   ],
+   "opaque_px": 63
+  },
+  {
+   "id": "far_door_r",
+   "kind": "pool",
+   "x": 584,
+   "y": 227,
+   "w": 28,
+   "h": 14,
+   "frames": 8,
+   "fps": 8,
+   "col": "far_door_r_col.png",
+   "em": "far_door_r_em.png",
+   "levels": [
+    1.038,
+    1.09,
+    1.082,
+    1.019,
+    0.897,
+    0.8,
+    0.984,
+    1.091
+   ],
+   "light": [
+    336.6,
+    234.8
+   ],
+   "opaque_px": 55
+  },
+  {
+   "id": "far_lamp_l",
+   "kind": "lamp",
+   "x": 506,
+   "y": 233,
+   "w": 31,
+   "h": 6,
+   "frames": 8,
+   "fps": 8,
+   "col": "far_lamp_l_col.png",
+   "em": "far_lamp_l_em.png",
+   "levels": [
+    1.12,
+    1.026,
+    0.927,
+    0.947,
+    0.956,
+    0.986,
+    0.997,
+    1.041
+   ],
+   "light": [
+    262.7,
+    233.7
+   ],
+   "opaque_px": 44
+  },
+  {
+   "id": "far_lamp_r",
+   "kind": "lamp",
+   "x": 557,
+   "y": 228,
+   "w": 30,
+   "h": 11,
+   "frames": 8,
+   "fps": 8,
+   "col": "far_lamp_r_col.png",
+   "em": "far_lamp_r_em.png",
+   "levels": [
+    0.906,
+    0.951,
+    1.084,
+    1.12,
+    1.006,
+    1.016,
+    1.003,
+    0.913
+   ],
+   "light": [
+    311.0,
+    233.7
+   ],
+   "opaque_px": 34
+  }
+ ]
+}

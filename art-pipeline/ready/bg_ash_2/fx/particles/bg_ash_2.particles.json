@@ -1,0 +1,117 @@
+{
+ "note": "Particle emitters. x, y, w, h: spawn box in backdrop pixels (1040x480). rate per second, life seconds, vx/vy px per second, gravity px/s^2 (+ is down), sway [amplitude px, Hz] side to side. size: px, or [start, end] px over the life. ramp: steps [t, colour, alpha]. em: how much it feeds the bloom. sort_y: the row it sorts at against units (0 behind all, 480 in front of all). A rain drop (kind rain) is drawn as a 1 px line `streak` px long, back along its velocity.",
+ "emitters": [
+  {
+   "id": "embers_fire_l02",
+   "kind": "ember",
+   "x": 586,
+   "y": 286,
+   "w": 3,
+   "h": 2,
+   "rate": 1.6,
+   "life": [
+    0.9,
+    1.8
+   ],
+   "vx": [
+    -4,
+    4
+   ],
+   "vy": [
+    -26,
+    -15
+   ],
+   "gravity": 6,
+   "sway": [
+    1.5,
+    1.6
+   ],
+   "ramp": [
+    [
+     0.0,
+     "#fffd8d",
+     1.0
+    ],
+    [
+     0.2,
+     "#ffc26b",
+     1.0
+    ],
+    [
+     0.5,
+     "#ff8a3a",
+     1.0
+    ],
+    [
+     0.8,
+     "#d9502a",
+     0.8
+    ],
+    [
+     0.95,
+     "#7a2a1a",
+     0.5
+    ]
+   ],
+   "size": 1,
+   "em": 1.0,
+   "sort_y": 295
+  },
+  {
+   "id": "embers_fire_l03",
+   "kind": "ember",
+   "x": 625,
+   "y": 286,
+   "w": 3,
+   "h": 2,
+   "rate": 1.6,
+   "life": [
+    0.9,
+    1.8
+   ],
+   "vx": [
+    -4,
+    4
+   ],
+   "vy": [
+    -26,
+    -15
+   ],
+   "gravity": 6,
+   "sway": [
+    1.5,
+    1.6
+   ],
+   "ramp": [
+    [
+     0.0,
+     "#fffd8d",
+     1.0
+    ],
+    [
+     0.2,
+     "#ffc26b",
+     1.0
+    ],
+    [
+     0.5,
+     "#ff8a3a",
+     1.0
+    ],
+    [
+     0.8,
+     "#d9502a",
+     0.8
+    ],
+    [
+     0.95,
+     "#7a2a1a",
+     0.5
+    ]
+   ],
+   "size": 1,
+   "em": 1.0,
+   "sort_y": 295
+  }
+ ]
+}

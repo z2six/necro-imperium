@@ -1,0 +1,268 @@
+{
+ "note": "Animated light pools and flames. x, y: top-left of the patch in backdrop pixels (1040x480, not world). Each PNG holds the frames side by side (frame width w). col goes over the backdrop, em over the emissive map, both normal alpha. levels: the light's power in each frame relative to the baked backdrop; scale the light's live glow by it. light: the light's lights.json position (world x, y). Start each at a random frame; a random hold of 0-2 frames now and then keeps neighbours from syncing.",
+ "patches": [
+  {
+   "id": "lamp_l00",
+   "kind": "lamp",
+   "x": 447,
+   "y": 335,
+   "w": 119,
+   "h": 55,
+   "frames": 8,
+   "fps": 8,
+   "col": "lamp_l00_col.png",
+   "em": "lamp_l00_em.png",
+   "levels": [
+    1.045,
+    1.033,
+    1.072,
+    1.02,
+    0.956,
+    0.88,
+    0.927,
+    1.067
+   ],
+   "light": [
+    245.2,
+    346.1
+   ],
+   "opaque_px": 1012
+  },
+  {
+   "id": "fire_l02",
+   "kind": "fire",
+   "x": 538,
+   "y": 194,
+   "w": 124,
+   "h": 178,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l02_col.png",
+   "em": "fire_l02_em.png",
+   "levels": [
+    1.079,
+    1.263,
+    1.119,
+    1.015,
+    1.22,
+    1.187,
+    0.967,
+    0.893,
+    0.762,
+    0.811,
+    0.826,
+    0.859
+   ],
+   "light": [
+    327.5,
+    290.8
+   ],
+   "opaque_px": 1597
+  },
+  {
+   "id": "fire_l03",
+   "kind": "fire",
+   "x": 605,
+   "y": 193,
+   "w": 116,
+   "h": 179,
+   "frames": 12,
+   "fps": 10,
+   "col": "fire_l03_col.png",
+   "em": "fire_l03_em.png",
+   "levels": [
+    0.727,
+    0.981,
+    1.074,
+    1.244,
+    1.051,
+    0.884,
+    0.968,
+    0.996,
+    0.902,
+    1.085,
+    0.996,
+    1.093
+   ],
+   "light": [
+    366.7,
+    290.8
+   ],
+   "opaque_px": 1591
+  },
+  {
+   "id": "pool_l04",
+   "kind": "pool",
+   "x": 592,
+   "y": 273,
+   "w": 27,
+   "h": 21,
+   "frames": 12,
+   "fps": 10,
+   "col": "pool_l04_col.png",
+   "em": "pool_l04_em.png",
+   "levels": [
+    1.059,
+    1.033,
+    0.992,
+    1.06,
+    1.161,
+    1.163,
+    1.081,
+    0.991,
+    0.892,
+    0.8,
+    0.815,
+    0.953
+   ],
+   "light": [
+    328.3,
+    270.2
+   ],
+   "opaque_px": 192
+  },
+  {
+   "id": "pool_l05",
+   "kind": "pool",
+   "x": 592,
+   "y": 277,
+   "w": 23,
+   "h": 26,
+   "frames": 12,
+   "fps": 10,
+   "col": "pool_l05_col.png",
+   "em": "pool_l05_em.png",
+   "levels": [
+    0.99,
+    0.99,
+    1.045,
+    0.995,
+    0.86,
+    0.8,
+    0.859,
+    0.953,
+    1.049,
+    1.156,
+    1.197,
+    1.106
+   ],
+   "light": [
+    335.8,
+    258.9
+   ],
+   "opaque_px": 104
+  },
+  {
+   "id": "pool_l06",
+   "kind": "pool",
+   "x": 575,
+   "y": 274,
+   "w": 63,
+   "h": 56,
+   "frames": 12,
+   "fps": 10,
+   "col": "pool_l06_col.png",
+   "em": "pool_l06_em.png",
+   "levels": [
+    1.091,
+    1.052,
+    1.048,
+    1.008,
+    0.96,
+    0.937,
+    0.881,
+    0.8,
+    0.831,
+    1.019,
+    1.188,
+    1.184
+   ],
+   "light": [
+    341.8,
+    287.8
+   ],
+   "opaque_px": 397
+  },
+  {
+   "id": "lamp_l07",
+   "kind": "lamp",
+   "x": 468,
+   "y": 310,
+   "w": 75,
+   "h": 38,
+   "frames": 8,
+   "fps": 8,
+   "col": "lamp_l07_col.png",
+   "em": "lamp_l07_em.png",
+   "levels": [
+    1.056,
+    1.002,
+    0.88,
+    0.929,
+    1.019,
+    1.016,
+    1.044,
+    1.053
+   ],
+   "light": [
+    244.9,
+    312.1
+   ],
+   "opaque_px": 138
+  },
+  {
+   "id": "lamp_l08",
+   "kind": "lamp",
+   "x": 553,
+   "y": 261,
+   "w": 86,
+   "h": 83,
+   "frames": 8,
+   "fps": 8,
+   "col": "lamp_l08_col.png",
+   "em": "lamp_l08_em.png",
+   "levels": [
+    1.038,
+    1.109,
+    0.997,
+    0.88,
+    0.912,
+    0.971,
+    1.053,
+    1.041
+   ],
+   "light": [
+    330.3,
+    312.2
+   ],
+   "opaque_px": 340
+  },
+  {
+   "id": "lamp_l09",
+   "kind": "lamp",
+   "x": 618,
+   "y": 257,
+   "w": 66,
+   "h": 88,
+   "frames": 8,
+   "fps": 8,
+   "col": "lamp_l09_col.png",
+   "em": "lamp_l09_em.png",
+   "levels": [
+    0.982,
+    1.028,
+    1.042,
+    1.102,
+    1.096,
+    0.908,
+    0.88,
+    0.962
+   ],
+   "light": [
+    379.7,
+    312.6
+   ],
+   "opaque_px": 358
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "note": "Slowly drifting mist wisps. Draw each wisp sprite (whole pixels, no smoothing) at alpha x mask (mask grey 0..255 = 0..1, in backdrop pixels 1040x480), right after the backdrop and fire patches, behind everything in the lane. Each band holds count wisps (random sprite, random row in y, random start x within box), drifting at speed px/s (half of them leftward), wrapping from one side of box to the other; fade each in and out over 2 s at the wrap so none pops. Move in whole pixels.",
+ "box": [
+  437,
+  205,
+  623,
+  349
+ ],
+ "mask": "bg_frost_1_mist_mask.png",
+ "sprites": [
+  {
+   "file": "bg_frost_1_wisp_0.png",
+   "w": 56,
+   "h": 12
+  },
+  {
+   "file": "bg_frost_1_wisp_1.png",
+   "w": 56,
+   "h": 10
+  },
+  {
+   "file": "bg_frost_1_wisp_2.png",
+   "w": 96,
+   "h": 14
+  },
+  {
+   "file": "bg_frost_1_wisp_3.png",
+   "w": 44,
+   "h": 8
+  },
+  {
+   "file": "bg_frost_1_wisp_4.png",
+   "w": 63,
+   "h": 11
+  }
+ ],
+ "bands": [
+  {
+   "y": [
+    226,
+    269
+   ],
+   "count": 2,
+   "speed": [
+    2.0,
+    3.5
+   ],
+   "alpha": 0.55
+  },
+  {
+   "y": [
+    269,
+    313
+   ],
+   "count": 3,
+   "speed": [
+    1.2,
+    2.5
+   ],
+   "alpha": 0.7
+  },
+  {
+   "y": [
+    305,
+    345
+   ],
+   "count": 3,
+   "speed": [
+    0.8,
+    1.8
+   ],
+   "alpha": 0.8
+  }
+ ],
+ "tones": [
+  "#8194ba",
+  "#91a3c6",
+  "#a1b2d3"
+ ],
+ "sort_y": 0
+}
