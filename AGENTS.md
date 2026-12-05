@@ -1,6 +1,6 @@
 # AGENTS.md: Necro Imperium: Idle Defense
 
-Last updated 2026-12-02 · Developer 2 · **Pipeline: 2.7** (`AI_DEVELOPMENT_GUIDELINES.md` 2.7, `TOKEN_EFFICIENCY.md` 1.8). Thread roles and the files each owns: the project folder's `AGENTS.md` (`C:\Programming\NecroImperium\AGENTS.md`).
+Last updated 2026-12-05 · Coordinator · **Pipeline: 2.11** (`AI_DEVELOPMENT_GUIDELINES.md`, `TOKEN_EFFICIENCY.md` 1.12, `ENTRY_GAME_COORDINATOR.md` 2.11). Thread roles and the files each owns: the project folder's `AGENTS.md` (`C:\Programming\NecroImperium\AGENTS.md`).
 
 How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio process, binding). Project documents live only on the owner's PC in `C:\Programming\NecroImperium\docs\` (studio docs layout, `C:\Programming\DevManagement\Process\PROJECT_DOCS_LAYOUT.md`): product `MASTER_GAME_DESIGN_DOCUMENT.md`, status `STATE.md`, decisions `DECISIONS.md`, gate tracker `PROJECT_MASTER_CHECKLIST.md`, economy `ECONOMY.md`, art rules `MASTER_ART_DIRECTION_DOCUMENT.md` (MADD), operator trips in `operator\`. Working documents (WORLD, ENTITIES, ANIMATION_SPEC, ALPHA_SYSTEMS, ART_INVENTORY, DEVICE_TEST, sim-latest, store) are in `C:\Programming\NecroImperium\notes\`, next to `docs\`. This repository keeps no copies of them.
 
@@ -61,7 +61,7 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 1. Next free `alpha\tmpNNN`; `git clone -q necro-alpha-<prev> tmpNNN/necro`, set `origin` to GitHub, `git fetch`, `git checkout -B main origin/main`, then cherry-pick any local-only commits of the previous folder (a plain `pull --rebase` in the clone dropped them once; check `git log`); `mv` it to `necro-alpha-X`; copy `android/local.properties`, both `google-services.json` and `game/.env` from the previous folder (never print them).
 2. `npm ci` fails in Claude's shell (`'node' is not recognized` from cmd). If `package-lock.json` is unchanged (compare ignoring CRLF), copy `game/node_modules` from the previous folder instead.
 3. Verify from Git bash: `npm run verify --script-shell="C:\Program Files\Git\bin\bash.exe"`.
-4. Bump as in step 1 above; commit locally (push only when the owner asks).
+4. Bump as in step 1 above; commit, and push to `main` at the end of the working session (pipeline 2.11; never force-push).
 5. Build from PowerShell in the background with JDK 21 and a short PATH: `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.9.10-hotspot'; $env:Path="C:\Program Files\nodejs;$env:JAVA_HOME\bin;C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Program Files\Git\cmd"`, then `powershell -ExecutionPolicy Bypass -File tools\release.ps1 *> ..\tmpNNN\release.log`. The short PATH is what lets cmd find node. Ends with `== OK: ...apk-X`.
 6. foetest on the PC: no `playwright` in this repo; make a patched copy in `tmpNNN` with `sed`: import from `file:///C:/Programming/ReviewDesk/node_modules/playwright/index.mjs`, `dir` = this folder's `game/dist-dev`, Chrome `C:/Program Files/Google/Chrome/Application/chrome.exe`, shots into `tmpNNN/shots`. The battle sits at y ≈ 430-560 of the 412x915 shot.
 
@@ -72,7 +72,7 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 - Dev tooling only behind `__DEV_TOOLS__`; prod stays free of `src/dev/` (`verify-prod.mjs`).
 - One owner per file (guidelines 1.5): art and audio folders, `art-pipeline/` and the MADD/MSDD belong to Art and Sound; balance numbers (`content/store.ts` prices and rewards, `ECONOMY.md`) to Balance. Developer wires them in, never redraws or retunes.
 - Each build is its own folder `alpha/necro-alpha-X` and `alpha/apk-X`; `README.md` holds the per-build "What changed in X".
-- **Testing (pipeline 2.7):** `verify` on every commit; otherwise only the test-map checks for the areas the diff touches. No full smoke run, full UI walkthrough or full test suite without the owner's OK: ask in one line with the reason and rough cost. Last full smoke run: `docs/STATE.md`.
+- **Testing (pipeline 2.7, still in force):** `verify` on every commit; otherwise only the test-map checks for the areas the diff touches. No full smoke run, full UI walkthrough or full test suite without the owner's OK: ask in one line with the reason and rough cost. Last full smoke run: `docs/STATE.md`.
 - Anything in Play Console, Firebase, AdMob, Google Cloud, Cloudflare or the Z2SIX API config goes into the next operator request (`docs/operator/`), never done directly (guidelines 1.1a).
 
 **Traps.**
