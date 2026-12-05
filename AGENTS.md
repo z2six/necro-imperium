@@ -54,10 +54,10 @@ How to work in this repository. Rules: `AI_DEVELOPMENT_GUIDELINES.md` (studio pr
 2. `cd game && npm run verify`, commit (`git pull --rebase origin main` first, never force-push), `git -c push.negotiate=true push origin HEAD:main`.
 3. Zip the repo including `.git`: `(cd necro && { git ls-files; find .git -type f; } | sed 's#^#necro/#') | zip -q necro-src-X.zip -@`, copy it to the project files `necro-alpha/`, wait ~10 s and compare sha256 (network mount).
 4. Commit the zip to `C:\Programming\NecroImperium\alpha\`. With `device_bash` in `alpha`: create the next free `tmpNNN` folder, unzip there, `mv necro ../necro-alpha-X`, `mkdir -p android/src/dev android/src/prod`, copy `android/local.properties`, both `google-services.json` and `game/.env` from the previous `necro-alpha-*` (never print them).
-5. Start Remote Control on folder `C:\Programming` (never a subfolder) and have it run `tools\release.ps1` in `necro-alpha-X` with JDK 21, a shortened PATH, Start-Process with logs in a new `tmpNNN`; it confirms versionCode/versionName and the signatures. Outputs go to `alpha\apk-X\`. Stop Remote Control afterwards.
+5. Start Remote Control on the project folder `C:\Programming\NecroImperium` (never `C:\Programming` itself) and have it run `tools\release.ps1` in `necro-alpha-X` with JDK 21, a shortened PATH, Start-Process with logs in a new `tmpNNN`; it confirms versionCode/versionName and the signatures. Outputs go to `alpha\apk-X\`. Stop Remote Control afterwards.
 6. Update `docs\STATE.md` (Latest build, New in, Owner queue) on the PC.
 
-**Release directly on the PC (Remote Control session in `C:\Programming`).** No zip or upload round trip:
+**Release directly on the PC (Remote Control session in `C:\Programming\NecroImperium`).** No zip or upload round trip:
 1. Next free `alpha\tmpNNN`; `git clone -q necro-alpha-<prev> tmpNNN/necro`, set `origin` to GitHub, `git fetch`, `git checkout -B main origin/main`, then cherry-pick any local-only commits of the previous folder (a plain `pull --rebase` in the clone dropped them once; check `git log`); `mv` it to `necro-alpha-X`; copy `android/local.properties`, both `google-services.json` and `game/.env` from the previous folder (never print them).
 2. `npm ci` fails in Claude's shell (`'node' is not recognized` from cmd). If `package-lock.json` is unchanged (compare ignoring CRLF), copy `game/node_modules` from the previous folder instead.
 3. Verify from Git bash: `npm run verify --script-shell="C:\Program Files\Git\bin\bash.exe"`.
