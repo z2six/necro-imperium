@@ -312,13 +312,8 @@ def gnome(src):
 # ============================================================ bg_eclipse_1: the lazy militiaman at the tent
 def militia(src):
     st = A.Stage(f'{src}/greywall/bg_eclipse_1.png', f'{src}/greywall/bg_eclipse_1_e.png', (788, 246, 836, 290))
-    L = st.BG.astype(np.float32).mean(-1)
-    st.FRONT[254:261, 813:836] = True                       # the ridge end above the flaps
-    edge = []
-    for y in range(261, 282):                                # the tent and both flaps, outlined row by row
-        xs = np.nonzero(L[y, 800:836] > 38)[0]; edge.append(800 + (xs[0] if len(xs) else 36))
-    for i, y in enumerate(range(261, 282)):
-        st.FRONT[y, int(np.median(edge[max(i - 1, 0):i + 2])):836] = True
+    st.FRONT[250:284, 814:836] = True       # the tent from its opening (the dark slit, owner: x 814) rightwards;
+    #                                          he leans out of the slit, in front of the lit left flap and the rest
     pal = lit(dict(i='#a4a6b0', I='#5c5e68', s='#e4a47a', S='#a4643e', l='#5a2a18', u='#7a4e38', e='#1e0e08',
                    E='#fff4dc', o='#3a1008', g='#b8945c', G='#6c5232', m='#9a9ca6', M='#50525c', c='#3a2010',
                    C='#7a4a20'), '#ff9a5a', 0.3)
@@ -347,27 +342,27 @@ def militia(src):
         d.append(('mug', mf, x + 1, my + 7 if mf == 0 else my + 4))
         if steam is not None: d.append(('steam', steam % 3, x + 1, my + (4 if mf == 0 else 1)))
         return d
-    for x in (809, 807, 805): add(man(0, x))
+    for x in (812, 809, 807): add(man(0, x))
     seq = ([(0, 0)] * 4 + [(2, 0)] * 3 + [(0, 0)] * 2 + [(1, 0)] * 5 + [(0, 0)] * 2 + [(0, 1)] * 5 + [(0, 0)] * 3 +
            [(2, 0)] * 4 + [(0, 0)] * 3)
-    for k, (f, mf) in enumerate(seq): add(man(f, 803, mf, k), True)
-    for x in (805, 807, 809): add(man(2, x))
+    for k, (f, mf) in enumerate(seq): add(man(f, 805, mf, k), True)
+    for x in (807, 809, 812): add(man(2, x))
     add([]); add([])
     ci = 3 + 8
-    stl = [man(3, 803, 0) + [('bang', 0, 804, my - 9)],
-           [('man', 3, 803, my - 1), ('mug', 2, 799, my + 3), ('splash', 0, 797, my + 1), ('bang', 0, 804, my - 10)],
-           [('man', 3, 805, my), ('mug', 3, 796, my + 9), ('splash', 1, 794, my + 7), ('bang', 0, 805, my - 9)],
-           [('man', 2, 807, my), ('mug', 4, 793, my + 15)],
-           [('man', 2, 810, my), ('mug', 4, 793, my + 15)],
-           [('man', 2, 814, my), ('mug', 4, 793, my + 15)]]
-    for _ in range(4): stl.append([('man', 2, 840, my), ('mug', 4, 793, my + 15)])
+    stl = [man(3, 805, 0) + [('bang', 0, 806, my - 9)],
+           [('man', 3, 805, my - 1), ('mug', 2, 801, my + 3), ('splash', 0, 799, my + 1), ('bang', 0, 806, my - 10)],
+           [('man', 3, 807, my), ('mug', 3, 798, my + 9), ('splash', 1, 796, my + 7), ('bang', 0, 807, my - 9)],
+           [('man', 2, 809, my), ('mug', 4, 795, my + 15)],
+           [('man', 2, 812, my), ('mug', 4, 795, my + 15)],
+           [('man', 2, 816, my), ('mug', 4, 795, my + 15)]]
+    for _ in range(4): stl.append([('man', 2, 840, my), ('mug', 4, 795, my + 15)])
     ks_img = st.lib['mug'][4][0]
     note = ('bg_eclipse_1, the tent in the trench (owner mark at 784,255). Now and then a sleepy militiaman leans out of '
             'the tent flap, helmet askew, a steaming tin mug of coffee in hand; he dozes, yawns, sips, nods off and leans '
             'back in. A tap while he is out: his eyes snap open with a "!", the mug flies out of his hand and splashes '
             'down by the tent, and he ducks back inside. The Lazy Coffee lies there in its puddle until collected. '
-            'front.png is the tent and its right flap he leans out from behind.')
-    return st, peek, click, stl, dict(id='lazy_coffee', img=ks_img, x=793, y=my + 15, click=ci), [0, 0, 7, 12], None, note
+            'front.png is the tent from its opening (the dark slit at x 814) to the right; he leans out of the slit, in front of the lit left flap.')
+    return st, peek, click, stl, dict(id='lazy_coffee', img=ks_img, x=795, y=my + 15, click=ci), [0, 0, 7, 12], None, note
 
 
 # ============================================================ bg_eclipse_2: the princess lets down her hair
