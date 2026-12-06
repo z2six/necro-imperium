@@ -32,9 +32,11 @@ def convert(src, S, prefix, extra=None, hole_class=None):
     """hole_class: a material class (e.g. mats.CLASS['portal']) whose pixels are cut out of the sprite and written as
     <prefix>_hole.png (white = hole) + <prefix>_hole.json (bbox), for an animated layer drawn behind the sprite"""
     D = id_downsample(exr.load(src), S)
-    cfg = dict(SPRITE_CFG); cfg.update(extra or {})
+    extra = dict(extra or {}); drop = extra.pop('drop_obj', None)   # drop_obj: an object index to cut away (a holdout)
+    cfg = dict(SPRITE_CFG); cfg.update(extra)
     img, info = stylise2.stylise(D, cfg)
     alpha = D['key'] != 0
+    if drop is not None: alpha &= D['obj'] != drop
     if hole_class is not None:
         hole = alpha & (D['mat'] == hole_class)
         alpha = alpha & ~hole
