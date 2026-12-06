@@ -26,7 +26,13 @@ RUF = dict(ST, jag=0.3)                                                         
 STYLE = dict(outline=None, inner=True, halo=0.0)
 
 
-def new(w, h): return Sprite(w, h, PAL, light=(-0.75, -1.0))
+CANVAS = None   # (W, H) while an upgrade stage is drawn: the base design sits bottom-centre on the bigger canvas
+
+
+def new(w, h):
+    if CANVAS is None: return Sprite(w, h, PAL, light=(-0.75, -1.0))
+    W, H = CANVAS; dx, dy = (W - w) / 2, H - h
+    S = Sprite(W, H, PAL, light=(-0.75, -1.0)); S.warp = lambda x, y: (x + dx, y + dy); return S
 
 
 def block(S, x0, y0, x1, y1, d, r='stone', tone=3, top=True, **o):
@@ -361,15 +367,168 @@ def catacomb_door(open_=False):
     return S
 
 
+# ================================================================ upgrade stages (MGDD "Visual evolution": bigger silhouettes,
+# more torches, banners, runes, spires). Stage 1 is the building above; stages 2 and 3 draw it on a bigger canvas and add
+# to it, behind (back) and in front (front), in the base design's own coordinates (y < 0 is above the old top).
+def staged(base, W, H, back=None, front=None):
+    global CANVAS
+    CANVAS = (W, H)
+    try:
+        S = base(); n = len(S.shapes)
+        if back: back(S); S.shapes = S.shapes[n:] + S.shapes[:n]
+        if front: front(S)
+    finally: CANVAS = None
+    return S
+
+
+def torch(S, x, y, h=6):
+    """an iron torch stand with a jade flame"""
+    S.stroke([(x, y), (x, y - h)], 0.9, 'iron', 3, **FL); S.stroke([(x - 1, y - h), (x + 1, y - h)], 0.8, 'iron', 4, **FL)
+    jade_flame(S, (x, y - h - 0.2), h=4.5, w=1.8)
+
+
+def pennant(S, x, top, L=10, col='cloth'):
+    S.stroke([(x, top), (x, top + L + 6)], 0.8, 'iron', 3, **FL)
+    S.poly([(x + 0.4, top + 0.5), (x + 4.5, top + 1.5), (x + 3, top + 3.5), (x + 4.5, top + 5.5), (x + 0.4, top + 6)], col, 3, **CL)
+
+
+def well_2():
+    """soul well, stage 2: a little teal roof over it on its bone posts, a jade lantern hanging from the beam"""
+    def front(S):
+        S.poly([(1, 4), (15, -5), (29, 4)], 'roof', 3, **ST); S.stroke([(1, 4), (15, -5), (29, 4)], 0.8, 'roof', 4, **FL)
+        S.stroke([(15, 6), (15, 8)], 0.5, 'iron', 3, **FL); S.ellipse((15, 9.5), 1.4, 1.8, 'glow_jade', 4, **FL)
+    return staged(well, 32, 36, front=front)
+
+
+def well_3():
+    """stage 3: a ring of skulls round the well-head, a pillar of soul light rising out of it, torches either side"""
+    def back(S):
+        S.poly([(10, 16), (12, -8), (18, -8), (20, 16)], 'glow_jade', 2, **FL); S.poly([(13, 16), (14, -6), (16, -6), (17, 16)], 'glow_jade', 4, **FL)
+    def front(S):
+        S.poly([(1, 4), (15, -5), (29, 4)], 'roof', 3, **ST); S.stroke([(1, 4), (15, -5), (29, 4)], 0.8, 'roof', 4, **FL)
+        for x in (6, 11.5, 18.5, 24): skull(S, (x, 18.5), 0.75)
+        torch(S, -2, 27.5, 8); torch(S, 32, 27.5, 8)
+    return staged(well, 40, 44, back=back, front=front)
+
+
+def reliq_2():
+    """reliquary, stage 2: a taller gilded spire, gold trim on the roof, candles burning at its foot"""
+    def back(S):
+        S.poly([(10, 4), (12, -7), (14, 4)], 'roof', 3, **ST)
+    def front(S):
+        S.stroke([(2.5, 13), (12, 2), (21.5, 13)], 0.6, 'gold', 2, **FL); S.pix([(12, -7.5)], 'gold', 3)
+        for x in (1.5, 22.5): S.stroke([(x, 33.5), (x, 30)], 1.1, 'bone', 4, **FL); S.pix([(x, 29.2)], 'glow_ember', 4)
+    return staged(reliquary, 30, 46, back=back, front=front)
+
+
+def reliq_3():
+    """stage 3: side niches added, each with a relic of its own, the spire tipped with a jade star"""
+    def back(S):
+        S.poly([(10, 4), (12, -9), (14, 4)], 'roof', 3, **ST)
+        for x0 in (-6, 21): block(S, x0, 18, x0 + 9, 33.5, 1.5, tone=2); S.poly([(x0 - 0.5, 18.5), (x0 + 4.5, 13), (x0 + 9.5, 18.5)], 'roof', 3, **ST)
+    def front(S):
+        S.stroke([(2.5, 13), (12, 2), (21.5, 13)], 0.6, 'gold', 2, **FL)
+        for x in (-1.5, 25.5): S.poly([(x - 2, 30), (x - 2, 23), (x, 21), (x + 2, 23), (x + 2, 30)], 'void', 1, **FL); S.pix([(x, 26)], 'glow_ember', 4); S.pix([(x, 25)], 'glow_ember', 3)
+        S.pix([(12, -9.5), (11, -9), (13, -9), (12, -8.5)], 'glow_jade', 5)
+    return staged(reliquary, 42, 48, back=back, front=front)
+
+
+def throne_2():
+    """throne of night, stage 2: its back grown taller with iron spikes, black banners hung either side"""
+    def back(S):
+        for x in (8, 11, 14, 17, 20): S.poly([(x - 1.3, 2), (x, -6 - (x == 14) * 4), (x + 1.3, 2)], 'iron', 4, **MT)
+        for x in (-1, 27): pennant(S, x, 4, 14, col='violet')
+    return staged(throne, 38, 54, back=back)
+
+
+def throne_3():
+    """stage 3: an arch of great bones over it, a skull at its crown, braziers burning at the dais"""
+    def back(S):
+        for x in (8, 11, 14, 17, 20): S.poly([(x - 1.3, 2), (x, -6 - (x == 14) * 4), (x + 1.3, 2)], 'iron', 4, **MT)
+        S.stroke([(-3, 43), (-4, 10), (2, -6), (14, -13), (26, -6), (32, 10), (31, 43)], 3.2, 'bone', 3, **BN)
+        skull(S, (14, -13), 1.3)
+    def front(S):
+        for x in (-2, 30): torch(S, x, 43.5, 7)
+    return staged(throne, 46, 62, back=back, front=front)
+
+
+def library_3():
+    """library of ash, stage 3: the tower and a side wing of stacked shelves under its own roof, more windows lit, ash
+    blowing off the roofs"""
+    def back(S):
+        block(S, -8, 44, 4, 61.5, 2, tone=2)
+        S.poly([(-9.5, 44.5), (-2, 37), (5.5, 44.5)], 'roof', 3, **ST)
+    def front(S):
+        S.poly([(-5, 49), (0, 49), (0, 55), (-5, 55)], 'glow_jade', 3, **FL); S.stroke([(-2.5, 49), (-2.5, 55)], 0.5, 'stone', 1, **FL)
+        S.pix([(20, 15.5)], 'glow_jade', 5); S.scatter((14, -6, 28, 4), 4, 'bone', (2, 3), seed=9)
+        S.pix([(20, -1.5), (20, -3)], 'glow_jade', 4)
+    return staged(lambda: chapel(True), 42, 66, back=back, front=front)
+
+
+def plaguelab_2():
+    """Plague Lab, stage 2: a big copper vat on legs beside it, a pipe from the roof into it, more bile smoke"""
+    def back(S):
+        S.ellipse((38, 34), 6, 7, 'rust', 3, **MT); S.stroke([(34, 40), (34, 49.5)], 0.9, 'iron', 2, **FL); S.stroke([(42, 40), (42, 49.5)], 0.9, 'iron', 2, **FL)
+    def front(S):
+        S.stroke([(24, 20), (31, 20), (36, 27.5)], 1.0, 'rust', 4, **FL)
+        S.ellipse((38, 28.5), 4.5, 1.4, 'glow_bile', 3, **FL)
+        for x, y, r in ((26.5, -3.5, 2.0), (24, -6, 1.4)): S.ellipse((x, y), r, r * 0.8, 'glow_bile', 2, **FL)
+    return staged(plague_lab, 46, 56, back=back, front=front)
+
+
+def plaguelab_3():
+    """stage 3: a glasshouse on its roof full of sickly light, the vat bubbling, a second chimney"""
+    def back(S):
+        S.ellipse((38, 34), 6, 7, 'rust', 3, **MT); S.stroke([(34, 40), (34, 49.5)], 0.9, 'iron', 2, **FL); S.stroke([(42, 40), (42, 49.5)], 0.9, 'iron', 2, **FL)
+        S.stroke([(6, 14), (6, 4)], 2.6, 'stone', 2, **ST)
+        S.ellipse((6, 1.5), 1.6, 1.2, 'glow_bile', 2, **FL)
+    def front(S):
+        S.stroke([(24, 20), (31, 20), (36, 27.5)], 1.0, 'rust', 4, **FL)
+        S.ellipse((38, 28.5), 4.5, 1.4, 'glow_bile', 4, **FL); S.pix([(36, 26.5), (39.5, 25.5), (38, 24)], 'glow_bile', 5)
+        S.poly([(8, 18), (10, 11), (17, 11), (19, 18)], 'glow_bile', 2, **FL)          # the glasshouse
+        for x in (10.5, 13.5, 16.5): S.stroke([(x, 11), (x - 0.5, 18)], 0.4, 'iron', 3, **FL)
+        S.stroke([(10, 11), (17, 11)], 0.5, 'iron', 3, **FL)
+    return staged(plague_lab, 46, 58, back=back, front=front)
+
+
+def mausoleum_2():
+    """Mausoleum, stage 2: stone mourners on the roof corners, jade braziers on the steps"""
+    def front(S):
+        for x in (4.5, 35.5):
+            S.stroke([(x, 15.5), (x, 9)], 2.6, 'stone', 4, **ST); S.ellipse((x, 8), 1.4, 1.5, 'stone', 4, **ST)
+            S.poly([(x - 1.8, 15.5), (x - 1.2, 10), (x + 1.2, 10), (x + 1.8, 15.5)], 'stone', 3, **CL)
+        for x in (2, 38): torch(S, x, 51.5, 6)
+    return staged(mausoleum, 46, 56, front=front)
+
+
+def mausoleum_3():
+    """stage 3: a domed second storey rising behind the pediment with jade lancet windows, the mourners, the braziers"""
+    def back(S):
+        block(S, 9, -2, 31, 16, 2, tone=2)
+        S.poly([(8, -2), (10, -8), (15, -12), (20, -13.5), (25, -12), (30, -8), (32, -2)], 'roof', 3, **ST)
+        S.stroke([(20, -13.5), (20, -18)], 0.7, 'iron', 4, **FL); S.pix([(20, -18.5)], 'glow_jade', 5)
+        for x in (13, 20, 27): S.poly([(x - 1.3, 12), (x - 1.3, 3), (x, 1.2), (x + 1.3, 3), (x + 1.3, 12)], 'glow_jade', 3, **FL)
+    def front(S):
+        for x in (4.5, 35.5):
+            S.stroke([(x, 15.5), (x, 9)], 2.6, 'stone', 4, **ST); S.ellipse((x, 8), 1.4, 1.5, 'stone', 4, **ST)
+            S.poly([(x - 1.8, 15.5), (x - 1.2, 10), (x + 1.2, 10), (x + 1.8, 15.5)], 'stone', 3, **CL)
+        for x in (2, 38): torch(S, x, 51.5, 6)
+    return staged(mausoleum, 48, 72, back=back, front=front)
+
+
 PROPS = dict(brazier=brazier, banner=banner, palisade=palisade, well=well, chapel=lambda: chapel(False), chapel2=lambda: chapel(True),
              throne=throne, reliq=reliquary, wseg0=lambda: wall_seg(0), wseg1=lambda: wall_seg(1), wseg2=lambda: wall_seg(2),
              stone0=lambda: stone(0), stone1=lambda: stone(1), stone2=lambda: stone(2), skullcrown=skullcrown,
              grave0=lambda: grave(0), grave1=lambda: grave(1), grave2=lambda: grave(2), circle=circle, corpse=corpse, bones=bones, mound=mound,
-             plaguelab=plague_lab, mausoleum=mausoleum, catadoor=lambda: catacomb_door(False), catadoor_open=lambda: catacomb_door(True))
+             plaguelab=plague_lab, mausoleum=mausoleum, catadoor=lambda: catacomb_door(False), catadoor_open=lambda: catacomb_door(True),
+             well_2=well_2, well_3=well_3, reliq_2=reliq_2, reliq_3=reliq_3, throne_2=throne_2, throne_3=throne_3, chapel3=library_3,
+             plaguelab_2=plaguelab_2, plaguelab_3=plaguelab_3, mausoleum_2=mausoleum_2, mausoleum_3=mausoleum_3)
 SIZE = dict(brazier=(14, 26), banner=(16, 50), palisade=(60, 46), well=(30, 28), chapel=(30, 48), chapel2=(30, 62), throne=(30, 44),
             reliq=(26, 34), wseg0=(16, 28), wseg1=(16, 31), wseg2=(16, 34), stone0=(10, 18), stone1=(10, 22), stone2=(10, 26),
             skullcrown=(34, 22), grave0=(16, 20), grave1=(16, 20), grave2=(16, 20), circle=(56, 16), corpse=(26, 10), bones=(18, 8), mound=(18, 6),
-            plaguelab=(34, 50), mausoleum=(40, 52), catadoor=(36, 30), catadoor_open=(36, 30))
+            plaguelab=(34, 50), mausoleum=(40, 52), catadoor=(36, 30), catadoor_open=(36, 30),
+            well_2=(32, 36), well_3=(40, 44), reliq_2=(30, 46), reliq_3=(42, 48), throne_2=(38, 54), throne_3=(46, 62), chapel3=(42, 66),
+            plaguelab_2=(46, 56), plaguelab_3=(46, 58), mausoleum_2=(46, 56), mausoleum_3=(48, 72))
 
 
 def draw(key):

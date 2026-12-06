@@ -125,20 +125,29 @@ def hound():
     return beast('hound_b', D.hound_b, 0.7, tip=('head', (49.0, 23.5)), stride=12.7, run_k=0.8)   # 38 px/s
 
 
+def fall_down(J):
+    """struck: the head snaps back, the legs fold under it and it drops where it stands, slumping onto its belly, the
+    head sinking to the ground (owner, 6 December: no fall onto its side)"""
+    from scenes.anim_quad_cfg import FALL
+    jaw = (0.9, 0.6, 0.45, 0.4, 0.5, 0.5, 0.5, 0.5); tail = (0.3, 0.1, -0.05, -0.15, -0.25, -0.3, -0.3, -0.3)
+    return [dict({k: v for k, v in f.items() if k != 'flare'}, jaw=J(j), tail=tl) for f, j, tl in zip(FALL, jaw, tail)]
+
+
 def brann_hound():
-    """Huntmaster Brann's own boarhound (scenes/living_designs_brann_hound.py, option B, approved 6 December), drawn
-    1.2x like its still"""
+    """Huntmaster Brann's own grey wolfhound (scenes/living_designs_brann_hound.py, option A, legs shortened; owner,
+    6 December), drawn 1.2x like its still; it collapses where it stands"""
     from scenes import living_designs_brann_hound as BH
-    return beast('brann_hound_b', BH.brann_hound_b, 0.3, tip=('head', (48.0, 18.5)), stride=11.5, run_k=0.8, k=BH.K,
+    J = lambda j: j - 0.2
+    return beast('brann_hound_a', BH.brann_hound_a, 0.2, tip=('head', (49.0, 17.0)), stride=11.5, run_k=0.8, k=BH.K, fall=fall_down(J),
                  flash=False, dust=False)          # no white flash, no dust puffs on the living (MADD 6, mistake 7)
 
 
-UNITS = dict(wolf_a=wolf, hound_b=hound, brann_hound_b=brann_hound)
-SPRITE = dict(wolf_a='wolf', hound_b='hound', brann_hound_b='brann_hound')
-NAME = dict(wolf_a='Tracker wolf', hound_b='War hound', brann_hound_b="The Huntmaster's hound")
+UNITS = dict(wolf_a=wolf, hound_b=hound, brann_hound_a=brann_hound)
+SPRITE = dict(wolf_a='wolf', hound_b='hound', brann_hound_a='brann_hound')
+NAME = dict(wolf_a='Tracker wolf', hound_b='War hound', brann_hound_a="The Huntmaster's hound")
 NOTES = dict(
-    brann_hound_b=dict(idle="at Brann's side, panting, the tail swaying", attack='gathers, springs with the jaws wide, bites, worries and tears free',
-                       death='yelps, the legs fold, it drops onto its side; the eye shuts'),
+    brann_hound_a=dict(idle="at Brann's side, panting, the tail swaying", attack='gathers, springs with the jaws wide, bites, worries and tears free',
+                       death='yelps, the legs fold under it and it drops where it stands; the eye shuts'),
     wolf_a=dict(idle='head low on the scent, breathing, panting, the tail swaying', attack='gathers, springs with the jaws wide, bites, worries and tears free',
                 death='yelps, the legs fold, it drops and slumps over; the eye shuts'),
     hound_b=dict(idle='head low, panting, drool, the broken chain swinging', attack='gathers, springs with the jaws wide, bites, worries and tears free',

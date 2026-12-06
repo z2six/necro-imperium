@@ -68,18 +68,26 @@ def scar(S, pts, tone=3):
 
 
 # ------------------------------------------------------------ A: the grey wolfhound
+LEG_A = 0.92   # the wolfhound's legs, a little shorter than first drawn (owner, 6 December)
+
+
+def short(pts, k=LEG_A):
+    """a leg chain shortened towards its hip or shoulder"""
+    y0 = pts[0][1]; return [(x, y0 + (y - y0) * k) for x, y in pts]
+
+
 def brann_hound_a():
     """a great rough-coated grey wolfhound, tall and deep in the chest, a long head; old scars across the muzzle and
     the shoulder; the frost-blue collar of the High Pass with brass studs and a brass disc"""
     S = mk(52, 38, K); R = 'fur_grey'
     tail(S, [(9, 14), (6, 16.5), (4.6, 21), (5.4, 25.5)], [2.0, 2.2, 1.8, 0.9], R, 2, seed=601)
-    leg(S, 'hf', [(14, 16), (18, 24), (14, 30), (15.5, 35.5)], [8, 3.8, 2.1, 1.7], R, 2, True, seed=602)
-    leg(S, 'ff', [(30, 16), (29, 25), (30.5, 35.5)], [6.6, 3.2, 2.2], R, 2, True, seed=603)
+    leg(S, 'hf', short([(14, 16), (18, 24), (14, 30), (15.5, 35.5)]), [8, 3.8, 2.1, 1.7], R, 2, True, seed=602)
+    leg(S, 'ff', short([(30, 16), (29, 25), (30.5, 35.5)]), [6.6, 3.2, 2.2], R, 2, True, seed=603)
     body(S, [(8.5, 15.5), (11.5, 12.2), (19, 13.6), (27, 11.6), (33, 13.8), (33, 22.5), (27, 23.4), (19, 20.4), (11, 20.6)], R, 3, 604)
     for k in range(6): S.stroke([(12 + k * 3.4, 12.8 + (k % 2) * 0.4), (11.6 + k * 3.4, 14.6)], 0.5, R, 4, **FL)   # the wiry coat
     S.stroke([(28, 20.6), (31.5, 21.8)], 0.8, R, 2, **FL)                                                           # the deep chest
     rot(S, (20.5, 17.0), w=4.4, h=3.0, spine=[(13, 12.4), (16, 13.0), (20.5, 13.2), (24, 12.2)]); scar(S, [(24.4, 13.6), (27.6, 18.2)]); scar(S, [(26.2, 13.2), (29.2, 17.4)]); scar(S, [(28, 13.0), (30.6, 16.2)])                                      # claw scars on the shoulder
-    leg(S, 'hn', [(12.5, 16.5), (16.5, 24.5), (12, 30.5), (13.5, 35.5)], [8.4, 4.0, 2.2, 1.8], R, 3, True, seed=605)
+    leg(S, 'hn', short([(12.5, 16.5), (16.5, 24.5), (12, 30.5), (13.5, 35.5)]), [8.4, 4.0, 2.2, 1.8], R, 3, True, seed=605)
     nk = qc(S, 'neck', [(31, 14.5), (34.5, 13.6), (37.5, 13.6)]); S.stroke(nk, [7.4, 6.4, 5.4], R, 3, seed=606, **FUR)
     UD.carry(S, 'head'); c = (40.5, 14); wolf_head(S, c, 0.3, R, 3, jaw=UD.qjaw(0.2), ear=0.55, eye=E('gold'), seed=607)
     scar(S, [at(c, 0.3, (3.4, -2.2)), at(c, 0.3, (5.6, -0.4))])                                                     # across the muzzle
@@ -87,7 +95,7 @@ def brann_hound_a():
     jaw_soul(S, c, 0.3)
     qc(S, 'head', c)
     UD.carry(S, 'front'); collar(S, [(34.2, 10.8), (35.8, 11.6), (36.4, 17.6), (34.6, 18.6)])
-    leg(S, 'fn', [(29, 16.5), (27.5, 25.5), (28, 35.5)], [7, 3.4, 2.3], R, 3, True, seed=608)
+    leg(S, 'fn', short([(29, 16.5), (27.5, 25.5), (28, 35.5)]), [7, 3.4, 2.3], R, 3, True, seed=608)
     return S
 
 
