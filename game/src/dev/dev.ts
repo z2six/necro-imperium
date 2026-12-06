@@ -67,6 +67,21 @@ export function install(c: Ctx) {
   const hud = document.createElement('div'); hud.id = 'devhud'; document.getElementById('app')!.appendChild(hud);
   const panel = document.createElement('div'); panel.id = 'devpanel'; document.getElementById('app')!.appendChild(panel);
   ui.devHook = () => open();
+  // screenshots without a test driver: ?shot=<profile>,<view>[,cata] where view = battle | drawer | halls | hall-<id>
+  // (headless Chrome --screenshot; the dev badge and chip are hidden so the shot shows the game as players see it)
+  const shot = new URLSearchParams(location.search).get('shot');
+  if (shot) {
+    const [pid, view, extra] = shot.split(',');
+    setTimeout(() => {
+      const p = (PROFILES as any[]).find(x => x.id === pid); if (p) loadState(p.state, p.name);
+      if (extra === 'cata') { g.st.unl.catacombs = 1; g.st.cata.keys = 3; }
+      document.title = `shot ${innerWidth}x${innerHeight} dpr ${devicePixelRatio}`; hud.style.display = 'none'; const db = document.querySelector('[data-a="dev"]') as HTMLElement | null; if (db) db.style.display = 'none';
+      document.getElementById('toast')!.style.display = 'none'; ui.closeModal(); ui.coach(null); if ((ui as any).halls) (ui as any).halls.seen = null;
+      if (view === 'drawer') ui.setOpen(true);
+      else if (view === 'halls') ui.act('halls', true);
+      else if (view?.startsWith('hall-')) ui.act('hall:' + view.slice(5), true);
+    }, 1500);
+  }
 
   let tab = 'time', busy = '', autoBot = false, botT = 0;
   const TABS = ['time', 'profiles', 'grants', 'store', 'diag', 'state', 'qa'];

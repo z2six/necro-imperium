@@ -9,7 +9,13 @@ import type { UI } from './ui';
 const ROWS = Math.max(...DOORS.map(d => d.y));
 const COLS = Math.max(...DOORS.map(d => d.x)) + 1;
 
+/** the Catacombs in a modal card (kept for callers outside the halls) */
 export function cataCard(ui: UI, sel?: string) {
+  ui.modalCard(`<h2>the catacombs</h2>${cataBody(ui, sel)}
+    <div class="btns"><button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);
+}
+/** the Catacombs' content, shown in its hall (ui/halls.ts) */
+export function cataBody(ui: UI, sel?: string) {
   const g = ui.g, st = g.st, c = st.cata; const cur = sel ?? (ui as any).cataSel ?? ''; (ui as any).cataSel = cur;
   // the map: wings are columns (one per region), passages run downward from the spine at the top
   let cells = `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:3px;margin:6px 0">`;
@@ -45,10 +51,9 @@ export function cataCard(ui: UI, sel?: string) {
       ${dualSlots(st) ? `<button class="cta" data-a="dual:${id}:${dual === undefined ? 50 : dual >= 100 ? 'off' : dual + 25}"><span class="l">twin</span><span class="c">${dual === undefined ? 'set 50/50' : dual >= 100 ? 'off' : `${Math.min(100, dual + 25)}% b`}</span></button>` : ''}</div>`;
   }
   const dualUsed = Object.keys(c.dual).length;
-  ui.modalCard(`<h2>the catacombs</h2><div class="mute"><span class="amber">${c.keys} tomb key${c.keys === 1 ? '' : 's'}</span> · ${c.writs} exhumation writ${c.writs === 1 ? '' : 's'}${dualSlots(st) ? ` · twin graves ${dualUsed}/${dualSlots(st)}` : ''}</div>
+  return `<div class="mute"><span class="amber">${c.keys} tomb key${c.keys === 1 ? '' : 's'}</span> · ${c.writs} exhumation writ${c.writs === 1 ? '' : 's'}${dualSlots(st) ? ` · twin graves ${dualUsed}/${dualSlots(st)}` : ''}</div>
     ${cells}${info}${tombs ? `<h3>unit tombs</h3>${tombs}` : ''}
-    <div class="dim">keys come from first conquests, first boss kills and dominions, and are never lost. doors and form picks reset when your dominion ends.</div>
-    <div class="btns"><button class="cta ok" data-a="close"><span class="l">close</span></button></div>`);
+    <div class="dim">keys come from first conquests, first boss kills and dominions, and are never lost. doors and form picks reset when your dominion ends.</div>`;
 }
 function effText(e?: import('../content/catacombs').CataEff) {
   if (!e) return '';

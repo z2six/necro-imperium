@@ -19,7 +19,7 @@ import { SAVE_NS } from '../core/save';
 import { track } from '../platform/telemetry';
 import type { UI } from './ui';
 import { objReward, objText } from '../content/objectives';
-import { $, RES_ICON, TABS } from './shared';
+import { $, RES_ICON, TABS, HALL_STRUCTS } from './shared';
 import type { Tab } from './shared';
 import { necroRow } from './talents';
 import { FORM_STATS, formDef } from '../content/forms';
@@ -29,17 +29,9 @@ import { TRAIT_INFO } from '../content/traits';
 import { DOMINION_GATE, DOCTRINES, DOCTRINE_MAX, DOCTRINE_GROW, EDICTS, CORONATION, doctrineRankCost } from '../content/dominion';
 import { CHALLENGE, CONTRACTS, CONTRACT, MUT, TIERS, CHALLENGES_FROM_GW, challengeGw, challengeReward } from '../content/challenges';
 
-/** the Catacombs' entry in the legion tab: keys to spend and tombs waiting for a pick */
-function cataRow(ui: UI) {
-  const st = ui.g.st; if (!isOpen(st, 'catacombs')) return '';
-  const waiting = Object.keys(FORM_STATS).filter(id => tombOpen(st, id) && !formOf(st, id)).length;
-  return `<div class="row"><div class="mid"><span class="nm">the catacombs</span><span class="mute">${st.cata.keys} tomb key${st.cata.keys === 1 ? '' : 's'}${waiting ? ` · ${waiting} form${waiting > 1 ? 's' : ''} to choose` : ''}</span></div>
-    <button class="cta ${st.cata.keys > 0 || waiting ? 'amb ok' : ''}" data-a="cata"><span class="l">enter</span></button></div>`;
-}
-
 export function paneLegion(ui: UI) {
     const g = ui.g, st = g.st, m = g.m; const bm = st.settings.buyMult;
-    let h = necroRow(ui) + cataRow(ui) + `<div class="ph"><span>legion ${usedCap(st, m)}/${m.cap}</span><span class="opts">${[1, 10, 0].map(v => `<button data-a="mult:${v}" class="${bm === v ? 'on' : 'mute'}">${v ? 'x' + v : 'max'}</button>`).join('')}</span></div>`;
+    let h = necroRow(ui) + `<div class="ph"><span>legion ${usedCap(st, m)}/${m.cap}</span><span class="opts">${[1, 10, 0].map(v => `<button data-a="mult:${v}" class="${bm === v ? 'on' : 'mute'}">${v ? 'x' + v : 'max'}</button>`).join('')}</span></div>`;
     if (st.tut.done) h += `<div class="note" title="formation and dual splits">presets ${st.presets.map((p, i) => `<button class="chip" data-a="psave:${i}">save ${i + 1}</button><button class="chip ${p ? '' : 'mute'}" data-a="pload:${i}">load ${i + 1}</button>`).join('')}</div>`;
     for (const u of UNITS) {
       const us = st.units[u.id]; const unl = g.unitUnlocked(u.id);
@@ -63,9 +55,17 @@ export function paneLegion(ui: UI) {
 export function paneCrypt(ui: UI) {
     const g = ui.g, st = g.st;
     let h = `<div class="ph"><span>crypt structures</span><span class="mute">crypt hp ${fmt(g.battle.crypt.max)}</span></div>`;
-    for (const s of STRUCTS) {
+    // the halls' own buildings (library, reliquary, throne) are built and upgraded inside their hall (ui/halls.ts)
+    for (const s of STRUCTS) if (!HALL_STRUCTS.includes(s.id)) h += structRow(ui, s.id);
+    return h;
+}
+
+/** one structure's row: level, effect and its build or upgrade button (crypt tab, and the top of each hall) */
+export function structRow(ui: UI, id: string) {
+    const g = ui.g, st = g.st, s = STRUCT[id]; let h = '';
+    {
       const l = st.structs[s.id] ?? 0; const unl = g.structUnlocked(s.id);
-      if (!unl) { h += `<div class="row locked"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(s.icon)}</div><div class="mid"><span class="nm">${s.name}</span><span class="mute">${s.id === 'throne' ? (g.st.codex.bosses.lantern ? 'complete the rite of succession (research)' : 'defeat the lantern priest') : s.id === 'library' ? UNLOCK.research.tease : 'reach wave ' + ((s.unlockGw % 30) + 1) + ' of ' + REGIONS[Math.floor(s.unlockGw / 30)].name}</span></div><div class="cta"><span class="l">locked</span></div></div>`; continue; }
+      if (!unl) { return `<div class="row locked"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(s.icon)}</div><div class="mid"><span class="nm">${s.name}</span><span class="mute">${s.id === 'throne' ? (g.st.codex.bosses.lantern ? 'complete the rite of succession (research)' : 'defeat the lantern priest') : s.id === 'library' ? UNLOCK.research.tease : 'reach wave ' + ((s.unlockGw % 30) + 1) + ' of ' + REGIONS[Math.floor(s.unlockGw / 30)].name}</span></div><div class="cta"><span class="l">locked</span></div></div>`; }
       const c = structCost(s.id, l); const max = l >= s.max;
       h += `<div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico(s.icon)}</div><div class="mid"><span class="nm">${s.name} <span class="jade">lv ${l}</span></span>
         <span class="mute">${l ? s.effect(l) : s.desc}</span>${s.id === 'well' && l ? `<span data-a="refine" class="${st.refine ? 'jade' : 'mute'}">[${st.refine ? 'x' : ' '}] refine 30% of souls into essence</span>` : ''}</div>
@@ -76,7 +76,7 @@ export function paneCrypt(ui: UI) {
 
 export function paneResearch(ui: UI) {
     const g = ui.g, st = g.st;
-    if ((st.structs.library ?? 0) < 1) return `<div class="note">build the library of ash in the crypt tab to begin research.</div>`;
+    if ((st.structs.library ?? 0) < 1) return `<div class="note">build the library of ash above to begin research.</div>`;
     let h = `<div class="ph"><span>research</span><span class="mute">${st.research.active.length}/${g.m.desks} desks · speed x${g.m.research.toFixed(2)}</span></div>`;
     for (const a of st.research.active) {
       const d = RESEARCH.find(r => r.id === a.id)!;
@@ -105,7 +105,7 @@ export function paneRelics(ui: UI) {
       const id = st.relics.equipped[s]; const lock = !id && used >= m.slots;
       h += `<button class="slot ${lock ? 'lock' : ''}" ${id ? `data-a="unequip:${s}"` : ''}>${id ? ui.ico('relic') : ''}<span class="${id ? '' : 'mute'}" style="font-size:calc(var(--p)*8)">${id ? 'lv ' + st.relics.owned[id] : s}</span></button>`;
     }
-    h += `</div><div class="note">${used}/${m.slots} slots in use. tap an equipped slot to remove it.${(st.structs.reliquary ?? 0) < 1 ? ' build the reliquary in the crypt tab for more slots.' : ''}</div>` + ui.relicList(true);
+    h += `</div><div class="note">${used}/${m.slots} slots in use. tap an equipped slot to remove it.${(st.structs.reliquary ?? 0) < 1 ? ' build the reliquary above for more slots.' : ''}</div>` + ui.relicList(true);
     return h;
 }
 
@@ -185,7 +185,7 @@ export function paneThrone(ui: UI) {
     const gain = sigilsForSuccession(st, m); const built = (st.structs.throne ?? 0) > 0;
     let h = `<div class="ph"><span>throne succession</span><span>${ui.ico('crown')}${fmt(st.res.sigils)} sigils</span></div>
       <div class="row"><div class="pt" style="display:flex;align-items:center;justify-content:center">${ui.ico('crown')}</div><div class="mid"><span class="nm">seal your power into the throne</span>
-      <span class="mute">${built ? `furthest wave this reign: ${st.maxGw}. succession now grants <span class="jade">${gain} sigils</span>.` : !st.codex.bosses.lantern ? 'defeat the lantern priest (ashen hamlet, wave 30), then perform the rite of succession and build the throne of night.' : !st.research.done.rite ? 'perform the rite of succession in the research tab (16 hours, runs while you are away), then build the throne of night.' : 'build the throne of night in the crypt tab.'}</span>
+      <span class="mute">${built ? `furthest wave this reign: ${st.maxGw}. succession now grants <span class="jade">${gain} sigils</span>.` : !st.codex.bosses.lantern ? 'defeat the lantern priest (ashen hamlet, wave 30), then perform the rite of succession and build the throne of night.' : !st.research.done.rite ? 'perform the rite of succession in the library of ash (16 hours, runs while you are away), then build the throne of night.' : 'build the throne of night above.'}</span>
       <span class="ds">resets gold, souls, corpses, bones, essence, legion, structures, regions and non-permanent research. keeps sigils, relics, shards, permanent research, codex and purchases.</span></div>
       <button class="cta amb ${g.canSucceed() ? 'ok' : ''}" data-a="succeed"><span class="l">succeed</span><span class="c">+${gain}</span></button></div>
       <div class="sec"><span>sigil tree</span><span>reigns: ${st.prestige.count}</span></div>`;

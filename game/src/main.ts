@@ -146,6 +146,7 @@ async function boot() {
   // android back button: close a modal, then the drawer, before leaving the app
   (window as any).__back = () => {
     const m = document.getElementById('modal')!; if (m.classList.contains('show')) { ui.closeModal(); return true; }
+    if (ui.hallsBack()) return true;
     if (ui.open) { ui.setOpen(false); return true; }
     persist(); return false;
   };

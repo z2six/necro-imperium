@@ -507,9 +507,7 @@ export class Scene {
       if (lv('yard') >= 5) props.push(['bones', -104, 472, 0]);
       if (lv('yard') >= 10) props.push(['bones', -64, 479, 0]);
       if (lv('well') >= 1) props.push(['well', -34, 477, 0]);
-      if (lv('library') >= 1) back.push([lv('library') >= 5 ? 'chapel2' : 'chapel', -214, 416, 0]);
-      if (lv('reliquary') >= 1) back.push(['reliq', -176, 424, 0]);
-      if (lv('throne') >= 1) back.push(['throne', -238, 432, 0]);
+      // the library, reliquary and throne are menu-only: they live in the crypt halls, not on the battlefield (owner 2026-12-06)
       for (let i = 0; i < Math.min(8, Math.ceil(lv('graveyard') / 2)); i++) back.push(['grave' + (i % 3), -250 + (i % 4) * 26 + (i >= 4 ? 13 : 0), 446 + (i >= 4 ? 20 : 0) + (i % 2) * 3, 0]);
     } else {
       if (heart >= 3) props.push(C3 ? ['brazier', 26, 474, 0] : ['brazier', 80, CRYPT_BASE + 2, 0]);
@@ -520,9 +518,6 @@ export class Scene {
       if (lv('yard') >= 5) props.push(['bones', 46, CRYPT_BASE + 6, 0]);
       if (lv('yard') >= 10) props.push(['bones', 74, CRYPT_BASE + 14, 0]);
       if (lv('well') >= 1) props.push(['well', 64, CRYPT_BASE + 10, 0]);
-      if (lv('library') >= 1) back.push([lv('library') >= 5 ? 'chapel2' : 'chapel', 132, 360, 0]);
-      if (lv('reliquary') >= 1) back.push(['reliq', 160, 362, 0]);
-      if (lv('throne') >= 1) back.push(['throne', 104, 358, 0]);
       for (let i = 0; i < Math.min(8, Math.ceil(lv('graveyard') / 2)); i++) back.push(['grave' + (i % 3), 186 + i * 13 + (i % 2) * 4, 352 + (i % 3) * 3, 0]);
     }
     if (lv('circle') >= 5) { props.push(['stone0', 76, 450, 0]); props.push(['stone1', 132, 452, 0]); }

@@ -21,6 +21,7 @@ import * as P from './panes';
 import * as M from './menus';
 import * as W from './worldmap';
 import { cataCard } from './catacombs';
+import { HallsView, openHall, closeHalls, hallsBack, hallsFrame, renderHalls, anyHallOpen, anyHallDot } from './halls';
 import { DOOR } from '../content/catacombs';
 import { FORM_STATS } from '../content/forms';
 import { talentCard } from './talents';
@@ -38,6 +39,8 @@ export class UI {
   hud = $('#hud'); drawer = $('#drawer'); stage = $('#stage'); modal = $('#modal'); app = $('#app');
   expanded: string | null = null; coachStep = -1; holdTimer = 0; lastPaneHtml = '';
   devHook: (() => void) | null = null;
+  /** the crypt halls layer (ui/halls.ts) */
+  halls: HallsView = { shown: false, id: null, t: 0, seen: null, last: '' };
   onSave: () => void = () => {};
 
   constructor(public g: Game, public scene: Scene, public A: Assets) {
@@ -60,7 +63,7 @@ export class UI {
       sx = lx = e.clientX; sy = e.clientY; st = performance.now(); audio.start(); down = true; panning = false;
       const t = e.target as HTMLElement;
       // drags that start on the battlefield (not on the drawer, buttons or the right-edge drawer zone in landscape) pan the camera
-      onScene = !t.closest('#drawer, button, [data-a], #modal, #coach') && !(this.land && sx > window.innerWidth - 48);
+      onScene = !t.closest('#drawer, button, [data-a], #modal, #coach, #halls') && !(this.land && sx > window.innerWidth - 48);
     }, { passive: true });
     this.app.addEventListener('pointermove', e => {
       if (!down || !onScene || this.modal.classList.contains('show')) return;
@@ -86,7 +89,7 @@ export class UI {
         const r = this.sceneRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
         if (this.scene.glimpseTap(fx, fy)) { this.g.catchGlimpse(); return; }
       }
-      if (!fast || this.modal.classList.contains('show')) return;
+      if (!fast || this.modal.classList.contains('show') || this.halls.shown) return;
       const inDrawer = (e.target as HTMLElement).closest('#drawer');
       if (!this.land) {
         if (dy < -40 && Math.abs(dy) > Math.abs(dx) && !inDrawer) this.setOpen(true);
@@ -161,7 +164,7 @@ export class UI {
   buildHud() {
     this.hud.innerHTML = `
       <div class="tl t"><div class="region"></div><div class="wave"><span class="big" id="wv">1</span><span class="mute">wave</span></div><div class="wbar"><i id="wp"></i></div>
-        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button><button class="chip on" id="ordb" data-a="orders" style="display:none"></button><button class="chip on" id="talbtn" data-a="talents" style="display:none"></button><button class="chip warn" id="chalb" data-a="chalquit" style="display:none">leave challenge</button><button class="chip warn" id="reclb" data-a="reclaimquit" style="display:none">back to the front</button></div></div>
+        <div class="chips"><button class="chip warn" id="farm" data-a="advance" style="display:none">farming · advance ▸</button><span class="chip on" id="surge" style="display:none"></span><button class="chip" id="mapb" data-a="map">map</button><button class="chip" id="hallb" data-a="halls" style="display:none">halls</button><button class="chip on" id="ordb" data-a="orders" style="display:none"></button><button class="chip on" id="talbtn" data-a="talents" style="display:none"></button><button class="chip warn" id="chalb" data-a="chalquit" style="display:none">leave challenge</button><button class="chip warn" id="reclb" data-a="reclaimquit" style="display:none">back to the front</button></div></div>
       <div class="tr t"><div class="res" id="r-souls"></div><div class="rest"><div class="res mute" id="r-gold"></div><div class="res mute" id="r-corpses"></div><div class="res mute" id="r-bones"></div><div class="res mute" id="r-essence"></div><div class="res mute" id="r-vials"></div><div class="res mute" id="r-lore"></div></div>
         <div class="rate jade" id="rate"></div></div>
       <div id="boss" class="t"><div class="bh"><span class="amber" id="bn"></span><span id="bl"></span></div><div class="bar"><i id="bh"></i><b style="left:25%"></b><b style="left:50%"></b><b style="left:75%"></b></div><div class="sub mute" id="bt"></div></div>
@@ -195,6 +198,7 @@ export class UI {
     set('rate', st.rates.souls > 0 ? `+${fmt(st.rates.souls)}/s` : '');
     const farm = $('#farm'); farm.style.display = st.farming ? '' : 'none';
     $('#mapb').classList.toggle('locked', !isOpen(st, 'map'));
+    { const hb = $('#hallb'), on = anyHallOpen(this), html = 'halls' + (on && anyHallDot(this) ? '<span class="dot"></span>' : ''); hb.style.display = on ? '' : 'none'; if (hb.innerHTML !== html) hb.innerHTML = html; }
     const tb = $('#talbtn'), tp = pointsFree(st); tb.style.display = tp > 0 ? '' : 'none'; if (tp > 0 && tb.textContent !== `grimoire ${tp}`) tb.textContent = `grimoire ${tp}`;
     const ordb = $('#ordb'); const oc = g.claimable(); ordb.style.display = oc > 0 ? '' : 'none'; if (oc > 0 && ordb.textContent !== `orders ${oc}`) ordb.textContent = `orders ${oc}`;
     const surge = $('#surge'); const sl = st.surgeUntil - st.clock; surge.style.display = sl > 0 ? '' : 'none'; if (sl > 0) surge.textContent = `soul surge ${fmtTime(sl)}`;
@@ -230,7 +234,7 @@ export class UI {
   buildDrawer() {
     this.drawer.innerHTML = `<div class="head"><div class="grab"></div><span class="mute" id="hidetxt"></span><button class="chip" data-a="pin" id="pin">pin</button></div>
       <div class="skills">${SPELLS.map(s => this.skillHtml(s.id, false)).join('')}<button class="chip on auto" data-a="auto" id="dautochip">auto on</button></div>
-      <div id="tabs">${TABS.map(t => `<button data-a="tab:${t}" id="tab-${t}">${t}</button>`).join('')}</div><div id="pane"></div>`;
+      <div id="tabs">${TABS.map(t => `<button data-a="tab:${t}" id="tab-${t}">${t}</button>`).join('')}<button data-a="halls" id="tab-halls" class="halls">halls ▸</button></div><div id="pane"></div>`;
   }
   updateDrawerHead() {
     const s = this.g.st.settings;
@@ -242,19 +246,18 @@ export class UI {
       const dot = this.tabDot(t); const html = t + (dot ? '<span class="dot"></span>' : '');
       if (b.innerHTML !== html) b.innerHTML = html;
     }
+    const hb = $('#tab-halls'), on = anyHallOpen(this), hh = 'halls ▸' + (on && anyHallDot(this) ? '<span class="dot"></span>' : '');
+    hb.style.display = on ? '' : 'none'; if (hb.innerHTML !== hh) hb.innerHTML = hh;
   }
   tabDot(t: Tab) {
     const g = this.g, st = g.st;
     if (t === 'rites') return st.exps.some(e => e.end <= st.clock);
-    if (t === 'research') return (st.structs.library ?? 0) > 0 && st.research.active.length < g.m.desks && RESEARCH.some(r => g.researchAvailable(r.id) && canAfford(st, r.cost));
-    if (t === 'throne') return g.canSucceed();
     if (t === 'shop') return !st.daily.claimed;
     return false;
   }
   renderPane(force = false) {
     const fn: Record<Tab, () => string> = {
-      legion: () => this.paneLegion(), crypt: () => this.paneCrypt(), research: () => this.paneResearch(), relics: () => this.paneRelics(),
-      rites: () => this.paneRites(), throne: () => this.paneThrone(), codex: () => this.paneCodex(), shop: () => this.paneShop(),
+      legion: () => this.paneLegion(), crypt: () => this.paneCrypt(), rites: () => this.paneRites(), codex: () => this.paneCodex(), shop: () => this.paneShop(),
     };
     const html = fn[this.tab]();
     if (force || html !== this.lastPaneHtml) { const p = $('#pane'); const sc = p.scrollTop; p.innerHTML = html; p.scrollTop = force ? 0 : sc; this.lastPaneHtml = html; }
@@ -304,7 +307,7 @@ export class UI {
       case 'claim': { const r = g.claimExpedition(Number(v)); if (r) { audio.play('victory'); this.toast('expedition returned: ' + Object.entries(r.rw).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); if (r.relic) this.relicFound(r.relic); } break; }
       case 'succeed': this.confirmSuccession(); break;
       case 'ascend': this.confirmAscend(); break;
-      case 'confirmascend': { const n = g.ascend(); this.closeModal(); if (n) { this.banner(`dominion · +${n} dominion shards`, 'amber'); audio.play('victory'); native.vibrate(40); this.tab = 'throne'; this.renderPane(true); } break; }
+      case 'confirmascend': { const n = g.ascend(); this.closeModal(); if (n) { this.banner(`dominion · +${n} dominion shards`, 'amber'); audio.play('victory'); native.vibrate(40); openHall(this, 'throne'); } break; }
       case 'doctrine': if (g.chooseDoctrine(v)) audio.play('relic'); break;
       case 'drank': if (g.rankDoctrine(v)) audio.play('relic'); break;
       case 'edict': if (g.buyEdict(v)) audio.play('relic'); break;
@@ -332,12 +335,15 @@ export class UI {
       case 'oclaim': { const r = g.claimObjective(v); if (r) { audio.play('relic'); this.toast('reward: ' + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_claim', { id: v }); } break; }
       case 'obonus': { const r = g.claimBonus(v === 'w'); if (r) { audio.play('victory'); this.toast(`${v === 'w' ? 'weekly' : 'daily'} set complete: ` + Object.entries(r).map(([a, b]) => `${fmt(b!)} ${a}`).join(', ')); track('objective_set', { kind: v === 'w' ? 'weekly' : 'daily' }); } break; }
       case 'talents': talentCard(this); break;
-      case 'cata': if (!isOpen(st, 'catacombs')) { this.toast(`the catacombs open when you ${UNLOCK.catacombs.tease}.`); break; } cataCard(this); break;
-      case 'door': cataCard(this, v); break;
-      case 'dooropen': if (g.openDoor(v)) { audio.play('level'); native.vibrate(14); this.toast(`the door groans open: ${DOOR[v].name}`); } cataCard(this, v); break;
-      case 'pick': if (g.pickForm(v, Number(w))) { audio.play('summon'); native.vibrate(20); this.toast(`the ${UNIT[v].name} rises anew as ${FORM_STATS[v][Number(w) - 1].name}`); } cataCard(this); break;
-      case 'exhume': if (g.exhume(v)) this.toast(`the ${UNIT[v].name} is exhumed. choose its form again.`); cataCard(this); break;
-      case 'dual': g.setDual(v, w === 'off' ? null : Number(w)); cataCard(this); break;
+      case 'halls': openHall(this, null); track('tab_open', { tab: 'halls' }); break;
+      case 'hall': openHall(this, v); if (this.halls.id) track('tab_open', { tab: 'hall_' + v }); break;
+      case 'hallsclose': closeHalls(this); break;
+      case 'cata': openHall(this, 'catacombs'); break;
+      case 'door': this.cataShow(v); break;
+      case 'dooropen': if (g.openDoor(v)) { audio.play('level'); native.vibrate(14); this.toast(`the door groans open: ${DOOR[v].name}`); } this.cataShow(v); break;
+      case 'pick': if (g.pickForm(v, Number(w))) { audio.play('summon'); native.vibrate(20); this.toast(`the ${UNIT[v].name} rises anew as ${FORM_STATS[v][Number(w) - 1].name}`); } this.cataShow(); break;
+      case 'exhume': if (g.exhume(v)) this.toast(`the ${UNIT[v].name} is exhumed. choose its form again.`); this.cataShow(); break;
+      case 'dual': g.setDual(v, w === 'off' ? null : Number(w)); this.cataShow(); break;
       case 'chal': { const [id, t] = v.split('.'); if (g.startChallenge(id, Number(t))) { this.setOpen(false); audio.play('summon'); track('challenge_start', { id, tier: Number(t) }); } break; }
       case 'chalquit': g.abandonChallenge(); this.toast('you left the challenge. back to the campaign.'); break;
       case 'pact': if (g.signContract(v)) { audio.play('relic'); this.toast(`${CONTRACT[v].name} signed: ${CONTRACT[v].reward}`); track('contract_sign', { id: v }); } break;
@@ -424,6 +430,12 @@ export class UI {
   }
 
   // ------------------------------------------------------------------ modals
+  /** redraw the Catacombs where they are shown: their hall, else the old card */
+  cataShow(sel?: string) {
+    if (sel !== undefined) (this as any).cataSel = sel;
+    if (this.halls.shown && this.halls.id === 'catacombs') renderHalls(this, false); else cataCard(this, sel);
+  }
+  hallsBack() { return hallsBack(this); }
   modalCard(html: string) { this.modal.innerHTML = `<div class="card">${html}</div>`; this.modal.classList.add('show'); }
   closeModal() {
     this.modal.classList.remove('show'); this.modal.innerHTML = '';
@@ -568,6 +580,7 @@ export class UI {
       if (s.autoHide && !this.modal.classList.contains('show')) { this.idle += dt; if (this.idle > s.hideDelay) this.setOpen(false); }
       this.paneT += dt; if (this.paneT > .25) { this.paneT = 0; this.renderPane(); }
     }
+    hallsFrame(this, dt);
     this.battleEvents();
     if (!this.g.st.tut.done) { this.coachT += dt; if (this.coachT > .4) { this.coachT = 0; this.coachCheck(); } }
   }
