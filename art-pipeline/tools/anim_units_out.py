@@ -140,8 +140,9 @@ def export_unit(key, name, out, title):
     R = {k: [(img.crop(box), em.crop(box)) for img, em in v] for k, v in R.items()}
     w, h = R['idle'][0][0].size; slug = SLUG(name)
     mid = u.mid_x() if hasattr(u, 'mid_x') else (u.J0['an_n'][0] + u.J0['an_f'][0]) / 2     # four legs: the middle of the body
-    cx = int(round(mid + u.ox)) + 1 - box[0]
-    foot = int(round(u.G + u.oy)) + 1 - box[1]
+    k = getattr(u, 'k', 1.0)                                          # a beast drawn k times bigger (the Huntmaster's hound)
+    cx = int(round((mid + u.ox) * k)) + 1 - box[0]
+    foot = int(round((u.G + u.oy) * k)) + 1 - box[1]
     ncol = max(len(v) for v in R.values())
     ST = states_of(R)
     sheet = Image.new('RGBA', (w * ncol, h * len(ST)), (0, 0, 0, 0)); sheet_e = Image.new('RGB', sheet.size, (0, 0, 0))

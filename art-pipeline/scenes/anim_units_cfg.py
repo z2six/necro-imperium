@@ -332,3 +332,5 @@ from scenes.anim_spirit_cfg import UNITS as _SPIRIT                     # noqa: 
 UNITS.update(_SPIRIT)
 from scenes.anim_caster_cfg import UNITS as _CASTER
 UNITS.update(_CASTER)
+from scenes.anim_brann_hound_cfg import UNITS as _CHAMP                # noqa: E402  (captured champions)
+UNITS.update(_CHAMP)

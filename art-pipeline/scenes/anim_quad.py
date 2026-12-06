@@ -28,7 +28,20 @@ HIND, FORE = ('hf', 'hn'), ('ff', 'fn')
 def ang(a, b): return math.atan2(b[1] - a[1], b[0] - a[0])
 
 
+class KDSprite(AU.DSprite):
+    """a frame drawn k times bigger (cfg k: a boss's beast drawn at its still's k), the still's noise in whole pixels"""
+    def __init__(self, nw, nh, ox, oy, k):
+        Sprite.__init__(self, AU.FW, AU.FH, AU.APAL, light=AU.LIGHT, k=k)
+        self.nw, self.nh = int(round(nw * k)), int(round(nh * k)); self.nox, self.noy = int(round(ox * k)), int(round(oy * k))
+
+
 class QCtx(Ctx):
+    def sprite(self, w, h):
+        k = getattr(self.u, 'k', 1.0)
+        if k == 1.0 or self.A is None: return super().sprite(w, h)
+        self.size = (w, h); sx, sy = self.u.shift
+        self.S = KDSprite(w, h, self.u.ox - sx, self.u.oy - sy, k); self.S.warp = self.warp(None); return self.S
+
     def chain(self, S, name, pts):
         if self.A is None:                                  # the still: remember the chain as drawn
             if self.J0 is None: self.J0 = {}
@@ -57,6 +70,8 @@ class QuadUnit:
         self.G = max(self.feet0[k][1] for k in HIND) + 0.5           # the hind soles rest here (design coordinates)
         mx = (self.H0[0] + self.S0[0]) / 2 + cfg.get('mid_dx', 0.0)
         self.ox, self.oy = int(round(FX - mx)), int(round(FY - (self.G + 0.5)))
+        self.k = k = cfg.get('k', 1.0)                               # drawn k times bigger: the feet still land on FX, FY
+        if k != 1.0: self.ox, self.oy = round(FX - mx * k) / k, round(FY - (self.G + 0.5) * k) / k
         self.mid = mx
 
     def mid_x(self): return self.mid
@@ -151,7 +166,11 @@ class QuadUnit:
         return S, ctx
 
     def layer(self):
-        S = frame(); S.warp = Ctx(self).base(); return S
+        S = frame() if self.k == 1.0 else Sprite(AU.FW, AU.FH, AU.APAL, light=AU.LIGHT, k=self.k); S.warp = Ctx(self).base(); return S
+
+    def gy(self):
+        """the ground line in frame pixels"""
+        return (self.G + self.oy) * self.k
 
     def eye(self, A):
         p = A['_T']['head'](add(self.J0['head'], self.cfg.get('eye_off', (1.5, -1.4))))
@@ -213,7 +232,7 @@ def compose(u, P, A, i, B=None, F=None, M=None, flare=0, opts=None, eye=True, cl
     if eye: eyes(S, u, A, flare)
     motes(F, u, A, (i / 8) if t is None else t, idle_motes)
     body = S.render(**STYLE)
-    if clip: body = clip_below(body, u.G + u.oy)
+    if clip: body = clip_below(body, u.gy())
     layers = [B.render(**STYLE)] + ([M.render(**STYLE)] if M is not None else []) + [body, F.render(**STYLE)]
     return stack(*layers)
 
@@ -274,7 +293,7 @@ def walk(u, n=8):
         t = i / n; P = gait_pose(u, t); P, A = u.solve(P); F = u.layer()
         for k in LEGS:                                       # a puff of grave dust where a foot strikes
             ph = (t - c.get('gait', GAIT)[k]) % 1
-            if ph < 1 / n: dust(F, A[k][-1][0], u.feet0[k][1] + 0.5 + (0 if k in HIND else 1), k=0.8, tone=1)
+            if ph < 1 / n and c.get('dust', True): dust(F, A[k][-1][0], u.feet0[k][1] + 0.5 + (0 if k in HIND else 1), k=0.8, tone=1)
         if 'walk_fx' in c: c['walk_fx'](u, P, A, None, F, i)
         out.append(compose(u, P, A, i, F=F, t=t))
     return out
@@ -300,7 +319,7 @@ def attack(u):
             Pp, Ap = poses[i - 1]; tp = u.tip(Pp, Ap)
             streaks(F if f.get('smear_front') else M, tp, tip, n=3, w=4, seed=i, ramp=c.get('smear_ramp', 'glow_soul'))
         if f.get('fade'):
-            Pp, Ap = poses[i - 1]; tp = u.tip(Pp, Ap); T_ = frame(); T_.warp = Ctx(u).base()
+            Pp, Ap = poses[i - 1]; tp = u.tip(Pp, Ap); T_ = u.layer()
             streaks(T_, tp, tip, n=3, w=3, seed=i, ramp=c.get('smear_ramp', 'glow_soul'))
         if c.get('splash'): splash(u, F, poses, i, HIT)
         elif i == HIT: star(F, add(tip, c.get('flash_off', (0, 0))), r=c.get('flash_r', 5))
@@ -372,13 +391,13 @@ def death(u):
         if 'death_fx' in c: c['death_fx'](u, P, A, B, F, i)
         S, ctx = u.draw(P, A, opts=o, tick=20 + i)
         if i < 2: eyes(S, u, A, f.get('flare', 0))
-        out.append(stack(B.render(**STYLE), clip_below(S.render(**STYLE), u.G + u.oy), F.render(**STYLE)))
+        out.append(stack(B.render(**STYLE), clip_below(S.render(**STYLE), u.gy()), F.render(**STYLE)))
     return out
 
 
 # ------------------------------------------------------------ spawn: claws first out of the grave, then a shake
 def spawn(u):
-    c = u.cfg; out = []; cx = u.mid + c.get('grave_dx', 0); G = u.G; Gf = G + u.oy; W = c.get('grave_w', 17)
+    c = u.cfg; out = []; cx = u.mid + c.get('grave_dx', 0); G = u.G; Gf = u.gy(); W = c.get('grave_w', 17)
     for i, f in enumerate(c['rise']):
         if f is None: out.append(idle(u)[0]); break
         Bk, Fr = u.layer(), u.layer()
@@ -391,7 +410,7 @@ def spawn(u):
             o = {} if f.get('eye') else dict(eye=None, soul=False)
             S, ctx = u.draw(P, A, opts=o, tick=40 + i)
             if f.get('eye'): eyes(S, u, A, f.get('flare', 0))
-            body = clip_below(S.render(**STYLE), Gf - 0.5)
+            body = clip_below(S.render(**STYLE), Gf - 0.5 * u.k)
             if f.get('shake'):                                          # dirt flung off as it shakes itself
                 rng = np.random.default_rng(90 + i); sg = f['shake']
                 for _ in range(10):

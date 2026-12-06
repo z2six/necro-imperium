@@ -27,7 +27,6 @@ def blood(F, p, t, seed, G, n=6):
 
 
 class LQuad(QuadUnit):
-    k = 1.0
 
     def attack_frames(self):
         c = self.cfg; poses = self.attack_poses(); out = []; HIT = c['hit']
@@ -37,8 +36,8 @@ class LQuad(QuadUnit):
             if f.get('smear'):
                 Pp, Ap = poses[i - 1]; streaks(M, self.tip(Pp, Ap), tip, n=3, w=4, seed=i, ramp='white')
             if f.get('fade'):
-                Pp, Ap = poses[i - 1]; T_ = frame(); T_.warp = Ctx(self).base(); streaks(T_, self.tip(Pp, Ap), tip, n=3, w=3, seed=i, ramp='white')
-            if i == HIT: AL.star(F, hp, r=c.get('flash_r', 4), ramp='white', core='white')
+                Pp, Ap = poses[i - 1]; T_ = self.layer(); streaks(T_, self.tip(Pp, Ap), tip, n=3, w=3, seed=i, ramp='white')
+            if i == HIT and c.get('flash', True): AL.star(F, hp, r=c.get('flash_r', 4), ramp='white', core='white')
             if HIT < i <= HIT + 2: blood(F, hp, i - HIT, 40, self.G, n=4)
             S, ctx = self.draw(P, A, tick=i); motes(F, self, A, i / 8)
             layers = [B.render(**STYLE), M.render(**STYLE), S.render(**STYLE)]
@@ -53,11 +52,11 @@ class LQuad(QuadUnit):
             P.setdefault('wave', 1.0); P.setdefault('leash', -0.4)
             P, A = self.solve(P); B = self.layer(); F = self.layer()
             o = dict(eye=None) if i >= c.get('eye_shut', 4) else {}
-            if f.get('impact'):
+            if f.get('impact') and c.get('dust', True):
                 for x in (A['_T']['rear'](self.H0)[0] - 2, (self.H0[0] + self.S0[0]) / 2 + P.get('root', (0, 0))[0], A['head'][0] + 2):
                     dust(F, x, G + 0.5, k=1.2, tone=2)
             S, ctx = self.draw(P, A, opts=o, tick=20 + i)
-            out.append(stack(B.render(**STYLE), clip_below(S.render(**STYLE), self.G + self.oy), F.render(**STYLE)))
+            out.append(stack(B.render(**STYLE), clip_below(S.render(**STYLE), self.gy()), F.render(**STYLE)))
         return out
 
     def run_living(self):
@@ -126,10 +125,20 @@ def hound():
     return beast('hound_b', D.hound_b, 0.7, tip=('head', (49.0, 23.5)), stride=12.7, run_k=0.8)   # 38 px/s
 
 
-UNITS = dict(wolf_a=wolf, hound_b=hound)
-SPRITE = dict(wolf_a='wolf', hound_b='hound')
-NAME = dict(wolf_a='Tracker wolf', hound_b='War hound')
+def brann_hound():
+    """Huntmaster Brann's own boarhound (scenes/living_designs_brann_hound.py, option B, approved 6 December), drawn
+    1.2x like its still"""
+    from scenes import living_designs_brann_hound as BH
+    return beast('brann_hound_b', BH.brann_hound_b, 0.3, tip=('head', (48.0, 18.5)), stride=11.5, run_k=0.8, k=BH.K,
+                 flash=False, dust=False)          # no white flash, no dust puffs on the living (MADD 6, mistake 7)
+
+
+UNITS = dict(wolf_a=wolf, hound_b=hound, brann_hound_b=brann_hound)
+SPRITE = dict(wolf_a='wolf', hound_b='hound', brann_hound_b='brann_hound')
+NAME = dict(wolf_a='Tracker wolf', hound_b='War hound', brann_hound_b="The Huntmaster's hound")
 NOTES = dict(
+    brann_hound_b=dict(idle="at Brann's side, panting, the tail swaying", attack='gathers, springs with the jaws wide, bites, worries and tears free',
+                       death='yelps, the legs fold, it drops onto its side; the eye shuts'),
     wolf_a=dict(idle='head low on the scent, breathing, panting, the tail swaying', attack='gathers, springs with the jaws wide, bites, worries and tears free',
                 death='yelps, the legs fold, it drops and slumps over; the eye shuts'),
     hound_b=dict(idle='head low, panting, drool, the broken chain swinging', attack='gathers, springs with the jaws wide, bites, worries and tears free',
