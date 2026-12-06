@@ -277,13 +277,14 @@ def hunter_a():
     def torso(S):
         tunic(S, J, 'soot', 3, hem=5.5, w=7.2, seed=742, belt='leather')
         cx, cy = J['chest']; px, py = J['pelvis']; stakes(S, (cx - 3.0, cy - 1.0), (px + 3.6, py - 0.8))
-        S.stroke([(px + 2.6, py + 0.4), (px + 2.8, py + 2.0)], 0.5, 'metal', 3, **FL); lantern(S, (px + 2.8, py + 2.4), size=0.7, light=1.0, seed=743)
     def head(c):
         x, y = c; face(S, c, 'skin', 3, seed=744, mouth=False)
         S.poly([(x - 1.0, y + 0.6), (x + 4.6, y + 0.4), (x + 4.4, y + 4.0), (x - 0.4, y + 4.6)], 'crimson', 2, seed=745, **CL2)       # the scarf
         kettle_hat(S, c, 'leather', 3, brim=6.0, seed=746)
+    def skirt(S):                                                                                              # the lantern on the hip, over the near leg (owner, 1303: not in front of the crotch)
+        px, py = J['pelvis']; S.stroke([(px - 1.6, py + 0.2), (px - 1.4, py + 1.6)], 0.5, 'metal', 3, **FL); lantern(S, (px - 1.4, py + 2.0), size=0.7, light=1.0, seed=743)
     def near_hand_under(S): UD.carry(S, 'hand_n'); hand_axe(S, J['ha_n'], 0.35)
-    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, near_hand_under=near_hand_under), head=head, legs='wool_grey', boots='leather', arms='leather')
+    human(S, J, dict(back=back, far_arm=far_arm, torso=torso, skirt=skirt, near_hand_under=near_hand_under), head=head, legs='wool_grey', boots='leather', arms='leather')
     return S
 
 

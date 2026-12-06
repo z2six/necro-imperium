@@ -131,6 +131,15 @@ class Sprite:
         o.setdefault('shade', 'flat'); o.setdefault('line', False); o.setdefault('mk', False)
         return self._add(m, r, tone, o)
 
+    def pix_pair(self, pt, r, tone=2, **o):
+        """two pixels side by side from one rounded anchor: an eye that never splits or tilts (owner, review 20261206-1303)"""
+        m = np.zeros((self.h, self.w), bool); k = self.k
+        x, y = self._w([pt])[0]; x, y = int(x * k), int(y * k)
+        for xx in (x, x + 1):
+            if 0 <= y < self.h and 0 <= xx < self.w: m[y, xx] = True
+        o.setdefault('shade', 'flat'); o.setdefault('line', False); o.setdefault('mk', False)
+        sh = self._add(m, r, tone, o); sh.top = True; return sh
+
     def tpl(self, rows, origin, key, **o):
         """a hand-pixelled template: rows of characters, key maps a character to (ramp, tone); '.' is empty"""
         x0, y0 = self._w([origin])[0]; groups = {}; wp, self.warp = self.warp, None   # templates move, never stretch
@@ -249,6 +258,8 @@ class Sprite:
         H, W = self.h, self.w
         owner = np.full((H, W), -1, np.int32)
         for i, s in enumerate(self.shapes): owner[s.mask] = i
+        for i, s in enumerate(self.shapes):                                # shapes marked top (a raised eye) stay on top
+            if getattr(s, 'top', False): owner[s.mask] = i
         tone = np.zeros((H, W), np.int32); rmap = {}
         for i, s in enumerate(self.shapes):
             vis = owner == i

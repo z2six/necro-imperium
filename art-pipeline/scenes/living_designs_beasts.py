@@ -54,7 +54,8 @@ def wolf_head(S, c, ang, r, tone, jaw=0.0, snarl=False, ear=1.0, eye='gold', see
         for k in range(3): S.stroke(P((L - 2.4 - k * 1.2, -1.2), (L - 2.0 - k * 1.2, -0.2)), 0.5, r, tone - 2, **FL)            # wrinkles
         S.pix(P((L - 1.4, 1.0), (L - 3.0, 1.2)), 'bone', 5)
     eye = UD.opt('eye', eye)
-    if eye: S.pix(P((0.6, -1.4)), eye, 4); S.pix(P((1.2, -1.4)), 'void', 1)                                                    # the eye
+    if eye == 'glow_soul': S.pix_pair(P((0.6, -1.4))[0], eye, 4)                                                         # a raised eye: two soul pixels side by side
+    elif eye: S.pix(P((0.6, -1.4)), eye, 4); S.pix(P((1.2, -1.4)), 'void', 1)                                                  # the eye
     else: S.stroke(P((0.0, -1.2), (1.4, -1.2)), 0.5, r, tone - 2, **FL)                                                   # shut (dead)
     S.stroke(P((-0.2, -2.0), (1.8, -1.9)), 0.5, r, tone + 1, **FL)                                                             # the brow
 
