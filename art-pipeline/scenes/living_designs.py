@@ -308,7 +308,7 @@ def aldren_a():
             x, y = b; S.poly([(x - 3.4, y + 2.4), (x + 4.4, y + 2.0), (x + 4.4, y + 1.0), (x + 3.6, y - 0.2), (x + 2.8, y + 0.9), (x + 0.6, y - 0.6),
                               (x - 1.4, y + 1.0), (x - 2.4, y - 0.2), (x - 3.4, y + 1.2)], 'gold', 3, **MT)     # a thin coronet
         lit = RAISED and UD.opt('lit', 1.0) > 0.5
-        great_helm(S, c, 'steel', 3, crest=crown, seed=64, w=1.1, **(dict(slit='glow_soul', slit_tone=5, visor_glow='glow_soul') if lit else {}))
+        great_helm(S, c, 'steel', 3, crest=crown, seed=64, w=1.1, **(dict(slit='glow_soul', slit_tone=5) if lit else {}))
     def near_hand_under(S):
         if not UD.opt('sword_behind', False): UD.carry(S, 'hand_n'); blade(S)
     def near_arm(S): pauldron(S, J['sh_n'], 'steel', 3, s=1.2, seed=66)

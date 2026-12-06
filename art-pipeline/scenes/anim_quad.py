@@ -219,7 +219,7 @@ def motes(F, u, A, t, idle=False):
 
 
 def eyes(S, u, A, flare=0):
-    if u.cfg.get('eye', 'glow_soul') is None: return                  # the living's beasts: the design draws its own eye
+    if u.cfg.get('eye', 'glow_soul') is None or u.cfg.get('rig_eye') is False: return   # the design draws its own eye
     if u.cfg.get('eye', 'glow_soul') == 'glow_soul': eye_glow(S, u, A, flare)
     else:
         x, y = u.eye(A); r = u.cfg['eye']; S.pix([(x, y)], r, 5)

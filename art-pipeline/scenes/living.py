@@ -117,6 +117,7 @@ def great_helm(S, c, r='steel', tone=3, crest=None, visor_glow=None, seed=0, w=1
             (x + 5.2 * w, y - 1.8), (x + 5.0 * w, y + 3.6), (x + 0.4, y + 4.6)], r, tone, seed=seed, **dict(MT, hi=0.22))
     S.stroke([(x - 0.2, y - 1.2), (x + 5.0 * w, y - 1.4)], 1.0, slit, slit_tone, **FL)      # the slit (raised: soul light)
     S.stroke([(x + 3.0, y - 5.4), (x + 3.4, y + 4.0)], 0.9, r, min(5, tone + 1), **FL)   # the ridge down the face
+    if slit != 'void': S.poly([(x + 2.2, y - 2.0), (x + 3.4, y - 2.0), (x + 3.4, y - 0.6), (x + 2.2, y - 0.6)], r, min(5, tone + 1), **FL)   # raised: the ridge parts the lit slit into two eyes (owner, 1241)
     S.pix([(x + 4.2, y + 1.4), (x + 4.2, y + 2.8)], 'void', 1)
     if visor_glow: S.pix([(x + 3.8, y - 1.3)], visor_glow, 4)
     if crest: crest(S, (x, y - 6.0))

@@ -27,7 +27,7 @@ class RaisedQuad(QuadUnit):
 def brann_hound_raised_a():
     J = lambda j: j - 0.2
     u = RaisedQuad('brann_hound_raised_a', raised_a, k=BH.K, stride=11.5, duty=0.4,
-                   fps=dict(idle=8, walk=12, attack=12, death=10, spawn=10), hit=3, flash_r=4, eye_off=(1.3, -1.5),
+                   fps=dict(idle=8, walk=12, attack=12, death=10, spawn=10), hit=3, flash_r=4, rig_eye=False, eye_off=(1.3, -1.5),   # one soul-cyan eye, the design's own, in every frame (owner, 1330: no white eye, no cross)
                    idle_jaw=0.35, idle=lambda t: dict(tail=0.06 * s(t - 0.2), jaw=J(0.32 + 0.18 * s(2 * t))),
                    run=lambda t: dict(tail=0.28 + 0.08 * s(t - 0.5), jaw=J(0.3 + 0.12 * s(2 * t - 0.3))),
                    attack=bite(J), fall=fall_down(J), tip=('head', (49.0, 17.0)))
