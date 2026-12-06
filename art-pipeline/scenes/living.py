@@ -110,12 +110,12 @@ def kettle_hat(S, c, r='steel', tone=3, rust=0.0, brim=6.4, seed=0):
     S.pix([(x - 0.8, y - 5.0)], r, min(5, tone + 2))
 
 
-def great_helm(S, c, r='steel', tone=3, crest=None, visor_glow=None, seed=0, w=1.0):
+def great_helm(S, c, r='steel', tone=3, crest=None, visor_glow=None, seed=0, w=1.0, slit='void', slit_tone=1):
     """a closed great helm facing right: flat-topped, an eye slit, breaths, a reinforcing cross"""
     x, y = c
     S.poly([(x - 4.4 * w, y + 3.6), (x - 4.6 * w, y - 3.0), (x - 3.4 * w, y - 5.4), (x + 1.0, y - 6.0), (x + 4.2 * w, y - 5.0),
             (x + 5.2 * w, y - 1.8), (x + 5.0 * w, y + 3.6), (x + 0.4, y + 4.6)], r, tone, seed=seed, **dict(MT, hi=0.22))
-    S.stroke([(x - 0.2, y - 1.2), (x + 5.0 * w, y - 1.4)], 1.0, 'void', 1, **FL)          # the slit
+    S.stroke([(x - 0.2, y - 1.2), (x + 5.0 * w, y - 1.4)], 1.0, slit, slit_tone, **FL)      # the slit (raised: soul light)
     S.stroke([(x + 3.0, y - 5.4), (x + 3.4, y + 4.0)], 0.9, r, min(5, tone + 1), **FL)   # the ridge down the face
     S.pix([(x + 4.2, y + 1.4), (x + 4.2, y + 2.8)], 'void', 1)
     if visor_glow: S.pix([(x + 3.8, y - 1.3)], visor_glow, 4)

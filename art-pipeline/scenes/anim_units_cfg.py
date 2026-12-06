@@ -334,3 +334,5 @@ from scenes.anim_caster_cfg import UNITS as _CASTER
 UNITS.update(_CASTER)
 from scenes.anim_brann_hound_cfg import UNITS as _CHAMP                # noqa: E402  (captured champions)
 UNITS.update(_CHAMP)
+from scenes.anim_aldren_raised_cfg import UNITS as _ALDREN                # noqa: E402  (Sir Aldren raised)
+UNITS.update(_ALDREN)

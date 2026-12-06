@@ -8,6 +8,8 @@ from scenes.living import *
 from scenes.living import _dir
 import scenes.undead as UD
 
+RAISED = False   # True: Sir Aldren raised into the legion (scenes/anim_aldren_raised_cfg.py): soul light in the helm's slit and the fuller
+
 
 def J_(x, foot, h=1.0, lean=0.0, wide=1.0, **moves):
     J = stance(x, foot, h=h, lean=lean, wide=wide); J.update(moves); return J
@@ -293,7 +295,7 @@ def aldren_a():
     def blade(S):
         flat = UD.opt('sword_flat', False)                                         # animated: lying on the ground, seen edge-on
         greatsword_planted(S, (30, 25.4), 50.2, 'steel', 3, w=1.6 if flat else 3.8, guard=1.0 if flat else 5.0, seed=65,
-                           glow='glow_holy' if UD.opt('lit', 1.0) > 0.5 else None)
+                           glow=('glow_soul' if RAISED else 'glow_holy') if UD.opt('lit', 1.0) > 0.5 else None)
     def back(S):
         cloak(S, (J['chest'][0] - 5, J['chest'][1] - 2), (J['chest'][0] + 2, J['chest'][1] - 2.5), (J['pelvis'][0] - 9, 50),
               (J['pelvis'][0] - 1, 50.5), 'frost', 2, seed=60, ragged_hem=True, fly=1.5)
@@ -305,7 +307,8 @@ def aldren_a():
         def crown(S, b):
             x, y = b; S.poly([(x - 3.4, y + 2.4), (x + 4.4, y + 2.0), (x + 4.4, y + 1.0), (x + 3.6, y - 0.2), (x + 2.8, y + 0.9), (x + 0.6, y - 0.6),
                               (x - 1.4, y + 1.0), (x - 2.4, y - 0.2), (x - 3.4, y + 1.2)], 'gold', 3, **MT)     # a thin coronet
-        great_helm(S, c, 'steel', 3, crest=crown, seed=64, w=1.1)
+        lit = RAISED and UD.opt('lit', 1.0) > 0.5
+        great_helm(S, c, 'steel', 3, crest=crown, seed=64, w=1.1, **(dict(slit='glow_soul', slit_tone=5, visor_glow='glow_soul') if lit else {}))
     def near_hand_under(S):
         if not UD.opt('sword_behind', False): UD.carry(S, 'hand_n'); blade(S)
     def near_arm(S): pauldron(S, J['sh_n'], 'steel', 3, s=1.2, seed=66)
