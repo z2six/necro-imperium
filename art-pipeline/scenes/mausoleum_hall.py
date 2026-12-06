@@ -31,6 +31,8 @@ RZ = 6.4          # the relic niches' sill
 RS = (-4.4, -3.2, 3.2, 4.4)
 BY = (7.2, 10.2)  # banners down each side wall
 VW, VH = 270, 480
+OX = W2 + T / 2    # masonry_wall measures openings from the wall's left end (x = -OX): world x + OX
+GW, SW, SX = 2.8, 2.9, 3.65   # great niche width, side niche width, side niche centre (all three fit between the shafts)
 
 
 def library_hall():
@@ -123,17 +125,19 @@ def build(quality='final', light=None, wide=False):
 
     # ------------------------------------------------------------------ the end wall and its niches
     mb = util.MeshBuilder()
-    big = Opening(W2, 0.6, 3.0, 4.6, 'passage', arch='pointed', frame=0.3)
-    side = [Opening(W2 + sx * 3.75, 0.25, 3.2, 2.6, 'passage', arch=True, frame=0.2) for sx in (-1, 1)]   # wide: beasts too
-    relic = [Opening(W2 + s, RZ, 0.8, 0.6, 'passage', arch=True, frame=0.14) for s in RS]
+    # review 1303: every opening is placed in world x + OX, so the great niche is centred and the sills sit under
+    # their openings (they were all 0.7 m to the left, which clipped the left niche and showed its side wall)
+    big = Opening(OX, 0.6, GW, 4.6, 'passage', arch='pointed', frame=0.3)
+    side = [Opening(OX + sx * SX, 0.25, SW, 2.6, 'passage', arch=True, frame=0.2) for sx in (-1, 1)]   # wide: beasts too
+    relic = [Opening(OX + s, RZ, 0.8, 0.6, 'passage', arch=True, frame=0.14) for s in RS]
     arch.masonry_wall(mb, (-W2 - T / 2, Y1 + T / 2), (W2 + T / 2, Y1 + T / 2), 0, H, T, M, seed=7010,
                       openings=[big] + side + relic, cap=False, snow=False, quoins=False)
     nn = (0, -1)
-    niche(mb, sc, M, (0, Y1 + T / 2, 0), (1, 0), nn, 3.0, 4.6, 0.6, 1.4, 7011, kind='champion')
-    marks['niche_great'] = (0, Y1 - 0.4, 0.6 + 0.35)
+    niche(mb, sc, M, (0, Y1 + T / 2, 0), (1, 0), nn, GW, 4.6, 0.6, 1.4, 7011, kind='champion')
+    marks['niche_great'] = (0, Y1 + T + 1.4 * 0.45, 0.6 + 0.35)          # the plinth top, inside the niche
     for sx in (-1, 1):
-        niche(mb, sc, M, (sx * 3.75, Y1 + T / 2, 0), (1, 0), nn, 3.2, 2.6, 0.25, 1.2, 7012 + sx, kind='champion')
-        marks['niche_end_' + ('l' if sx < 0 else 'r')] = (sx * 3.75, Y1 - 0.3, 0.25 + 0.35)
+        niche(mb, sc, M, (sx * SX, Y1 + T / 2, 0), (1, 0), nn, SW, 2.6, 0.25, 1.2, 7012 + sx, kind='champion')
+        marks['niche_end_' + ('l' if sx < 0 else 'r')] = (sx * SX, Y1 + T + 1.2 * 0.45, 0.25 + 0.35)
     for i, s in enumerate(RS):
         niche(mb, sc, M, (s, Y1 + T / 2, 0), (1, 0), nn, 0.8, 0.6, RZ, 0.5, 7020 + i, lamp=False, plinth=False, kind='relic')
         arch.add_box(mb, (s, Y1 - 0.1, RZ - 0.1), (1.05, 0.35, 0.12), M['stone_lt'])                    # its little sill
@@ -217,6 +221,8 @@ def build(quality='final', light=None, wide=False):
     stage.world_sky(sc, zenith='#05060c', horizon='#080a14', strength=0.4, ground='#05060a')
     for i, o in enumerate(sorted(bpy.data.objects, key=lambda o: o.name)):
         o.pass_index = i + 1
+    global OPENINGS
+    OPENINGS = {'niche_great': big, 'niche_end_l': side[0], 'niche_end_r': side[1]}
     return sc, M, marks
 
 
@@ -241,6 +247,12 @@ def run():
     for nm, p in marks.items():
         x, y, z = stage.project(sc, cam, p); mk[nm] = [round(x / a.scale, 1), round(y / a.scale, 1)]
         print(f'{nm:14s} -> px ({mk[nm][0]:6.1f}, {mk[nm][1]:6.1f})')
+    # review 1303: a champion is drawn only where its niche's opening shows (the wall clips it). The outline of each
+    # opening's front face goes into the marks json as a polygon; tools/hall_clip.py turns it into the clip mask.
+    for nm, o in OPENINGS.items():
+        zs = [o.z + (o.top() - o.z) * i / 64 for i in range(65)]
+        pts = [(o.s - OX + o.half_width_at(z), z) for z in zs] + [(o.s - OX - o.half_width_at(z), z) for z in reversed(zs)]
+        mk[nm + '_poly'] = [[round(c / a.scale, 2) for c in stage.project(sc, cam, (x, Y1, z))[:2]] for x, z in pts]
     if a.marks: json.dump(mk, open(a.marks, 'w'), indent=1)
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))
     if a.passes:

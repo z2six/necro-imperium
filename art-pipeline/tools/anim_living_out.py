@@ -12,6 +12,7 @@ from scenes.anim_living_cfg import UNITS as FROST_UNITS
 from scenes import anim_living_cfg_ash as ASH
 from scenes import anim_living_cfg_grey as GREY
 from scenes import anim_living_cfg_beasts as BEASTS
+from scenes import anim_living_cfg_warrant as WARRANT
 from scenes import anim_projectiles_living as PJ
 from tools.unit_sheet import depth_scale, FONT, FONTB
 
@@ -41,6 +42,7 @@ UNITS = dict(FROST_UNITS, **ASH.UNITS, **GREY.UNITS, **BEASTS.UNITS)   # Frostgr
 SPRITE.update(ASH.SPRITE); NAME.update(ASH.NAME); NOTES.update(ASH.NOTES)
 SPRITE.update(GREY.SPRITE); NAME.update(GREY.NAME); NOTES.update(GREY.NOTES)
 SPRITE.update(BEASTS.SPRITE); NAME.update(BEASTS.NAME); NOTES.update(BEASTS.NOTES)
+UNITS.update(WARRANT.UNITS); SPRITE.update(WARRANT.SPRITE); NAME.update(WARRANT.NAME); NOTES.update(WARRANT.NOTES)   # the Death Warrant heroes
 
 
 def preview(img, k, bg=BG):
