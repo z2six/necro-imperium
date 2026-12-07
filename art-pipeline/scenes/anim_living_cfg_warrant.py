@@ -93,7 +93,7 @@ def hunter_a():
                     dict(root=(-0.5, 0.5), lean=0.2, head=(-0.2, 0.1), hn=(10, 12), wa=0.3, hf=(5, -2), wa_f=-1.5),
                     dict(root=(-2.5, 1.2), lean=0.02, head=(-0.6, 0.2), hn=(9, 7), wa=0.0, hf=(-3, -8), wa_f=-2.5, foot=(1, -1)),
                     dict(root=(-3, 1.4), lean=-0.06, head=(-0.8, 0.3), hn=(10, 6), wa=-0.1, hf=(-5.5, -6), wa_f=3.1, foot=(1, -1)),
-                    dict(root=(3, 1.5), lean=0.36, head=(0.5, 0.3), hn=(8, 11), wa=0.4, hf=(10, -3), wa_f=-0.5, foot=(6, -1),
+                    dict(root=(3, 1.5), lean=0.36, head=(0.5, 0.3), hn=(8, 11), wa=0.4, hf=(10, -3), wa_f=2 * PI - 0.5, foot=(6, -1),   # 1433: the axe goes up and over the top (the sweep follows the table angle), not down through the head
                          smear='sweep', sweep_w=0.5, opts=no),
                     dict(root=(4, 2.2), lean=0.44, head=(0.7, 0.5), hn=(7, 12), wa=0.5, hf=(8, 7), wa_f=0.6, foot=(7, 0), opts=no),
                     dict(root=(3.4, 2.0), lean=0.4, head=(0.6, 0.6), hn=(8, 12.5), wa=0.45, hf=(7.5, 5), wa_f=0.3, foot=(7, 0), opts=no),

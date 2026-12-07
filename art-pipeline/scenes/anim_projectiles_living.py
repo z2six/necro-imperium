@@ -139,11 +139,18 @@ def sapper_bomb(k):
     return flip(S.render(**STYLE))
 
 
+def _anew():
+    """the hunter's axe is drawn at the hunter's own scale (K 1.3), so it is the same size as the axe in his hand (review
+    1433: "make larger, like original axe"); design coordinates are the frame's divided by K"""
+    from scenes.living_designs_warrant import K
+    return Sprite(BW / K, BH / K, LPAL, light=LIGHT_L, k=K), K                # the canvas stays BW x BH
+
+
 def hero_hunter_axe(k):
     """the hunter's hand axe in flight, end over end (a quarter turn a frame, forward over the top), its centre on the
     pivot; a faint silver trail of its last turn"""
     from scenes.living_designs_warrant import hand_axe
-    S = _bnew(); x, y = BX, BY; a = -math.pi / 2 + k * math.pi / 2; L = 7.5
+    S, K = _anew(); x, y = BX / K, BY / K; a = -math.pi / 2 + k * math.pi / 2; L = 7.5
     c = (x - math.cos(a) * L * 0.45, y - math.sin(a) * L * 0.45)        # the hand's place, so the axe turns about its middle
     hand_axe(S, c, a, L=L)
     return flip(S.render(**STYLE))
@@ -152,16 +159,16 @@ def hero_hunter_axe(k):
 def axe_bite():
     """the axe bites in, blade first, and judders; bone chips fly back and fall (no white flash), then it drops away"""
     from scenes.living_designs_warrant import hand_axe
-    out = []; x, y = BX, BY; rng = np.random.default_rng(11)
+    out = []; rng = np.random.default_rng(11)
     bits = [(rng.uniform(-2.8, -1.2), rng.uniform(2.5, 5.0)) for _ in range(7)]
     for f in range(6):
-        S = _bnew()
+        S, K = _anew(); x, y = BX / K, BY / K
         if f < 4:
             a = 0.25 + (0.12, -0.08, 0.05, 0.0)[f]; c = (x - 5.5 + 0.4 * f, y - 2.5 + 0.5 * f)
             hand_axe(S, c, a if f < 3 else 0.9, L=7.5)
         for a, sp in bits:
             d = sp * (0.5 + f * 1.1); px_, py_ = x + 1 + math.cos(a) * d, y + math.sin(a) * d + 0.35 * f * f
-            if py_ < BH - 1: S.pix([(px_, py_)], 'bone', 4 if f < 3 else 3)
+            if py_ * K < BH - 1: S.pix([(px_, py_)], 'bone', 4 if f < 3 else 3)
         out.append(flip(S.render(**STYLE)))
     return out
 
