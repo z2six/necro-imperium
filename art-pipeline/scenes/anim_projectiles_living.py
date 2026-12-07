@@ -10,6 +10,8 @@ cx/foot) on the hit frame.
   xbow_bolt     the Greywall arbalester's quarrel: heavier than the warden's, a square steel head, black iron vanes
   sapper_bomb   the siege sapper's bomb: a round iron ball tumbling, its fuse spitting sparks; bursts into fire and smoke
                 (its own frame: 32x32, the pivot at the bomb's centre, so the burst has room)
+  hero_hunter_axe the monster hunter's thrown hand axe (review 1402): the same silvered axe as in his right hand,
+                spinning end over end; bites in, bone chips fly (its own 32x32 frame, the pivot at the axe's centre)
   exorcist_light the Sunlit Exorcist's beam of noon: a hard white-gold sun with short rays, a straight bright trail
 
 Each has two rows: fly (4 frames, 12 fps, loop) and impact (6 frames, 14 fps, once). Frames are 32x24 and are stored
@@ -26,9 +28,9 @@ from scenes.anim_projectiles import flame_tail
 PW, PH = 32, 24
 PX, PY = 24, 12                              # drawn facing right ...
 PIVOT = (PW - 1 - PX, PY)                    # ... stored facing left
-NAMES = ('warden_bolt', 'ranger_arrow', 'holy_light', 'scout_arrow', 'lantern_flame', 'xbow_bolt', 'exorcist_light', 'sapper_bomb')
-SPEED = dict(warden_bolt=300.0, ranger_arrow=260.0, holy_light=220.0, scout_arrow=270.0, lantern_flame=200.0, xbow_bolt=320.0, exorcist_light=240.0, sapper_bomb=150.0)
-ARC = dict(warden_bolt=0.3, ranger_arrow=1.0, holy_light=0.0, scout_arrow=0.9, lantern_flame=0.0, xbow_bolt=0.2, exorcist_light=0.0, sapper_bomb=2.5)
+NAMES = ('warden_bolt', 'ranger_arrow', 'holy_light', 'scout_arrow', 'lantern_flame', 'xbow_bolt', 'exorcist_light', 'sapper_bomb', 'hero_hunter_axe')
+SPEED = dict(warden_bolt=300.0, ranger_arrow=260.0, holy_light=220.0, scout_arrow=270.0, lantern_flame=200.0, xbow_bolt=320.0, exorcist_light=240.0, sapper_bomb=150.0, hero_hunter_axe=230.0)
+ARC = dict(warden_bolt=0.3, ranger_arrow=1.0, holy_light=0.0, scout_arrow=0.9, lantern_flame=0.0, xbow_bolt=0.2, exorcist_light=0.0, sapper_bomb=2.5, hero_hunter_axe=0.6)
 
 
 def new():
@@ -118,7 +120,7 @@ def exorcist_light(k):
 
 
 BW, BH, BX, BY = 32, 32, 16, 19                   # the bomb's own frame, drawn facing right; its centre is the pivot
-PIVOTS = dict(sapper_bomb=(BW - 1 - BX, BY))
+PIVOTS = dict(sapper_bomb=(BW - 1 - BX, BY), hero_hunter_axe=(BW - 1 - BX, BY))
 
 
 def _bnew():
@@ -135,6 +137,33 @@ def sapper_bomb(k):
     S.stroke([n, e], 0.6, 'linen', 2, **FL)
     S.ellipse(e, 1.1, 1.1, 'glow_fire', 4, **GLOW((0, -1), (3, 5)))
     return flip(S.render(**STYLE))
+
+
+def hero_hunter_axe(k):
+    """the hunter's hand axe in flight, end over end (a quarter turn a frame, forward over the top), its centre on the
+    pivot; a faint silver trail of its last turn"""
+    from scenes.living_designs_warrant import hand_axe
+    S = _bnew(); x, y = BX, BY; a = -math.pi / 2 + k * math.pi / 2; L = 7.5
+    c = (x - math.cos(a) * L * 0.45, y - math.sin(a) * L * 0.45)        # the hand's place, so the axe turns about its middle
+    hand_axe(S, c, a, L=L)
+    return flip(S.render(**STYLE))
+
+
+def axe_bite():
+    """the axe bites in, blade first, and judders; bone chips fly back and fall (no white flash), then it drops away"""
+    from scenes.living_designs_warrant import hand_axe
+    out = []; x, y = BX, BY; rng = np.random.default_rng(11)
+    bits = [(rng.uniform(-2.8, -1.2), rng.uniform(2.5, 5.0)) for _ in range(7)]
+    for f in range(6):
+        S = _bnew()
+        if f < 4:
+            a = 0.25 + (0.12, -0.08, 0.05, 0.0)[f]; c = (x - 5.5 + 0.4 * f, y - 2.5 + 0.5 * f)
+            hand_axe(S, c, a if f < 3 else 0.9, L=7.5)
+        for a, sp in bits:
+            d = sp * (0.5 + f * 1.1); px_, py_ = x + 1 + math.cos(a) * d, y + math.sin(a) * d + 0.35 * f * f
+            if py_ < BH - 1: S.pix([(px_, py_)], 'bone', 4 if f < 3 else 3)
+        out.append(flip(S.render(**STYLE)))
+    return out
 
 
 def draw_burst(S, x, y, f, seed=90, ground=None):
@@ -177,8 +206,9 @@ def impact(kind):
     """where it strikes the dead. Bolt and arrow: no white flash (review 20261201-1706), only splinters and bone chips
     flying and falling and a puff of bone dust. Holy light (approved as it is): a flash, a ring, its motes rising"""
     if kind == 'sapper_bomb': return bomb_burst()
+    if kind == 'hero_hunter_axe': return axe_bite()
     out = []; x, y = PX, PY; holy = kind in ('holy_light', 'lantern_flame', 'exorcist_light'); fl = 'glow_holy' if holy else 'white'
-    rng = np.random.default_rng({'warden_bolt': 5, 'ranger_arrow': 3, 'holy_light': 7, 'scout_arrow': 4, 'lantern_flame': 8, 'xbow_bolt': 6, 'exorcist_light': 9}[kind])
+    rng = np.random.default_rng({'hero_hunter_axe': 11, 'warden_bolt': 5, 'ranger_arrow': 3, 'holy_light': 7, 'scout_arrow': 4, 'lantern_flame': 8, 'xbow_bolt': 6, 'exorcist_light': 9}[kind])
     bits = [(rng.uniform(-2.9, -0.5) if rng.random() < 0.75 else rng.uniform(-0.5, 0.6), rng.uniform(2.5, 5.0)) for _ in range(8 if holy else 7)]
     for f in range(6):
         S = new()
@@ -208,7 +238,7 @@ def impact(kind):
 
 
 FLY = dict(warden_bolt=warden_bolt, ranger_arrow=ranger_arrow, holy_light=holy_light, scout_arrow=scout_arrow, lantern_flame=lantern_flame,
-           xbow_bolt=xbow_bolt, exorcist_light=exorcist_light, sapper_bomb=sapper_bomb)
+           xbow_bolt=xbow_bolt, exorcist_light=exorcist_light, sapper_bomb=sapper_bomb, hero_hunter_axe=hero_hunter_axe)
 
 
 def frames(kind):

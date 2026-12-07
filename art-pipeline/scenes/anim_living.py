@@ -213,7 +213,9 @@ def staff_step(u, P, t, stride, ws):
 
 def walk(u, n=8):
     """the march on the dead: feet on a contact-pass cycle, the pelvis lowest at each contact, leaning in, the head
-    and arms lagging, cloth streaming back"""
+    and arms lagging, cloth streaming back. A unit with its own gait (cfg walk_table, a pose table like the attack's
+    whose feet are set against the ground moving under it) plays that instead (the duellist's advance, review 1402)"""
+    if 'walk_table' in u.cfg: return table(u, 'walk_table')
     out = []; c = u.cfg; a0n, a0f = u.a0.get('n', 0.0), u.a0.get('f', 0.0)
     px = u.J0['pelvis'][0] + c.get('walk_dx', 0); sep = c.get('walk_sep', 0.5); cn = px - sep; cf = px + sep    # both feet track under the hips: equal contacts
     stride = c.get('stride', 10.0); sw_n, sw_f = c.get('arm_swing', (0.6, 1.2))
@@ -364,6 +366,18 @@ def death(u):
     return out
 
 
+def table(u, key):
+    """a looping row played from a pose table (no smear): frame i's flame and cloth phase run once round the loop"""
+    out = []; PS = poses(u, key); n = len(PS)
+    for i, ((P, A), f) in enumerate(zip(PS, u.cfg[key])):
+        B, F = u.layer(), u.layer()
+        if 'fx' in f: f['fx'](u, P, A, B, F, i)
+        S, ctx = u.draw(dict(P, ft=2 * i / n), A, tick=i)
+        AU.drift_motes(F, u, i / n, k=0.6)
+        out.append(render(u, [B.render(**STYLE), S.render(**STYLE), F.render(**STYLE)]))
+    return out
+
+
 def heal(u):
     """the sister's prayer over an ally (the casters' extra row): her own table and effects (cfg heal, heal_fx)"""
     out = []; PS = poses(u, 'heal')
@@ -375,11 +389,18 @@ def heal(u):
     return out
 
 
-STATES = dict(idle=idle, walk=walk, attack=attack, death=death, heal=heal)
+def throw(u):
+    """a unit's opening throw (cfg throw: a table like attack, throw_hit, throw_cfg: settings for this row only, such as
+    the weapon hand and its tip), played once before it closes in (the monster hunter, review 1402)"""
+    import copy
+    v = copy.copy(u); v.cfg = dict(u.cfg, attack=u.cfg['throw'], hit=u.cfg['throw_hit'], **u.cfg.get('throw_cfg', {})); return attack(v)
+
+
+STATES = dict(idle=idle, walk=walk, attack=attack, death=death, heal=heal, throw=throw)
 
 
 def run(u, states=None):
-    states = states or (('idle', 'walk', 'attack', 'death') + (('heal',) if 'heal' in u.cfg else ()))
+    states = states or (('idle', 'walk', 'attack', 'death') + (('heal',) if 'heal' in u.cfg else ()) + (('throw',) if 'throw' in u.cfg else ()))
     with living_light():
         return {st: STATES[st](u) for st in states}
 

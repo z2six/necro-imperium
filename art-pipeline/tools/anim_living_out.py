@@ -17,7 +17,7 @@ from scenes import anim_projectiles_living as PJ
 from tools.unit_sheet import depth_scale, FONT, FONTB
 
 BG = (6, 52, 74)
-STATES = [('idle', 6, True), ('walk', 8, True), ('attack', 12, False), ('death', 10, False), ('heal', 12, False)]
+STATES = [('idle', 6, True), ('walk', 8, True), ('attack', 12, False), ('death', 10, False), ('heal', 12, False), ('throw', 12, False)]
 FPS = {s: f for s, f, _ in STATES}
 SPRITE = dict(recruit_a='recruit', torchbearer_a='torchbearer', warden_a='warden', ranger_b='ranger', sister_b='sister', paladin_a='paladin', aldren_a='aldren', huntmaster_a='huntmaster')
 NAME = dict(recruit_a='Militia recruit', torchbearer_a='Torchbearer', warden_a='Pass warden', ranger_b='Snow ranger', sister_b='Holy sister',
@@ -90,9 +90,13 @@ def export_unit(key, out):
         d = dict(row=r, frames=len(R[st]), fps=fps, loop=loop)
         if st == 'attack':
             d.update(hit=u.cfg['hit'])
+            if 'hits' in u.cfg: d.update(hits=list(u.cfg['hits']))        # an attack that strikes more than once (the duellist)
             if 'emit' in u.cfg:                                       # where the projectile starts, from (cx, foot)
                 ex, ey = u.cfg['emit'](u)
                 d.update(emit=[col(u, ex, W, box) - cx, int(round((ey + u.oy) * u.k)) + 1 - box[1] - foot], projectile=u.cfg['projectile'].removeprefix(slug + '_'))   # the game loads units/proj/<sprite>_<projectile>
+        if st == 'throw':                                             # the opening throw: its own hit, emit and projectile
+            ex, ey = u.cfg['throw_emit'](u); d.update(hit=u.cfg['throw_hit'])
+            d.update(emit=[col(u, ex, W, box) - cx, int(round((ey + u.oy) * u.k)) + 1 - box[1] - foot], projectile=u.cfg['throw_projectile'].removeprefix(slug + '_'))
         if st == 'death': d.update(hold=True)
         meta['states'][st] = d
     os.makedirs(out, exist_ok=True)
@@ -110,7 +114,8 @@ def export_unit(key, out):
                 walk=f"{len(R['walk'])} frames, {fp('walk')} fps, loop; {speed:g} px/s on the ground" + (f"; {N['walk']}" if 'walk' in N else ''),
                 attack=f"{len(R['attack'])} frames, {fp('attack')} fps; hit on frame index {c['hit']}" + ('; the projectile leaves on the hit frame' if c.get('ranged') else '') + f"; {N['attack']}",
                 death=f"{len(R['death'])} frames, {fp('death')} fps; hold the last; {N['death']}",
-                heal=f"{len(R.get('heal', []))} frames, {FPS['heal']} fps; the cast on an ally; {N.get('heal', '')}")
+                heal=f"{len(R.get('heal', []))} frames, {FPS['heal']} fps; the cast on an ally; {N.get('heal', '')}",
+                throw=f"{len(R.get('throw', []))} frames, {FPS['throw']} fps; leaves the hand on frame {c.get('throw_hit')}; {N.get('throw', '')}")
     LW = 250
     pv = Image.new('RGB', (LW + ncol * w * K, 50 + len(ST) * (h * K + 8)), (18, 22, 30)); dr = ImageDraw.Draw(pv)
     dr.text((14, 12), f"{NAME[key]} (3x): one row per state, as the game loads it", font=f, fill=(232, 234, 242))

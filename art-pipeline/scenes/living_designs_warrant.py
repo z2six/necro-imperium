@@ -59,7 +59,7 @@ def armet(S, c, r='steel', tone=3, seed=0):
     x, y = c
     S.poly([(x - 4.2, y + 3.8), (x - 4.6, y - 1.4), (x - 3.0, y - 5.2), (x + 0.6, y - 6.2), (x + 3.4, y - 5.0), (x + 4.6, y - 2.4),
             (x + 6.4, y + 0.4), (x + 4.4, y + 2.4), (x + 3.6, y + 4.6), (x - 0.4, y + 5.0)], r, tone, seed=seed, **dict(MT, hi=0.24))
-    S.stroke([(x + 0.4, y - 1.6), (x + 5.2, y - 1.0)], 1.0, 'void', 1, **FL)
+    S.stroke([(x + 0.4, y - 1.6), (x + 3.0, y - 1.2)], 1.0, 'void', 1, **FL)       # the slit stops short of the visor's point (owner's edit, reviews 1303 and 1402)
     S.stroke([(x - 0.2, y + 0.4), (x + 4.4, y + 1.0)], 0.7, r, min(5, tone + 2), **FL)
     S.pix([(x + 3.4, y + 2.4)], 'void', 1)
     S.ellipse((x - 4.2, y + 2.4), 1.2, 1.2, 'gold', 3, **MT)
@@ -273,7 +273,9 @@ def hunter_a():
     def back(S):
         cloak(S, (J['chest'][0] - 3.0, J['chest'][1] - 2.4), (J['chest'][0] + 2.6, J['chest'][1] - 2.8), (J['pelvis'][0] - 13, J['pelvis'][1] + 6),
               (J['pelvis'][0] - 3, J['pelvis'][1] + 10), 'leather', 2, seed=741, ragged_hem=True, fly=3.0)
-    def far_arm(S): UD.carry(S, 'hand_f'); hand_axe(S, J['ha_f'], -1.1)
+    def far_arm(S):
+        UD.carry(S, 'hand_f')
+        if UD.opt('axe_f', True): hand_axe(S, J['ha_f'], -1.1)                 # animated: thrown first (review 1402)
     def torso(S):
         tunic(S, J, 'soot', 3, hem=5.5, w=7.2, seed=742, belt='leather')
         cx, cy = J['chest']; px, py = J['pelvis']; stakes(S, (cx - 3.0, cy - 1.0), (px + 3.6, py - 0.8))
